@@ -15,6 +15,31 @@ const NOTE_OFFSETS = {
   B: 11,
 };
 
+const beforediv = {
+  0: <>很多人以為死亡就像電器關機，按鈕一按，一切便歸於沉寂。<br/><br/>事實上，在人類斷氣後的三十秒內，大腦會爆發一場絕無僅有的神經風暴，其強度甚至比清醒時高出十倍。在那短暫的瞬間，時間感知會被無限拉長，大腦會傾盡最後的餘電，強制讀取一生中最珍貴的記憶。那些最刻骨銘心的畫面——初戀的青澀、與親人生離死別、或是埋藏最深的遺憾——會像幻燈片一樣，在意識熄滅前一一放映。<br/><br/>而我的工作，就是捕捉這些餘燼。我是一個「回憶解碼師」。<br/><br/>「回憶機」是這幾年才普及的尖端科技。它能像黑盒子一樣在人類經歷走馬燈之時，將大腦皮層中尚未消散的電信號提取出來，並將一生刻骨銘心的瞬間數位化。但人類的意識極其複雜，越是深重的情感，機主往往會下意識地加上一層「意願鎖」，讓別人難以窺探其記憶深處。<br/><br/>這一天，我的工作室迎來了一台沉重的委託。<br/><br/>「這是我爺爺的回憶。」年輕的委託人將一個散發著金屬冷光的精密黑盒放在桌上，與我這個凌亂破舊的工作室顯得格格不入。<br/><br/>「我還小的時候，一家就已經移民到了外國生活，但爺爺不願跟我們離開，不知在堅持著甚麼。沒有想到時間過得這麼快，轉眼就幾十年。我們得知他有病，趕回到香港之際，他已經病到說不出話來，只有捉著我手，彷彿想讓我幫助他甚麼事。但我對他的往事一無所知，也不知他有甚麼遺願，還好他同意使用回憶機，或者將回憶都解開後，我就能知道他有甚麼遺願。」<br/><br/>「我會努力嘗試，回憶的解鎖需要兩個主要步驟，先要在回憶機主人生前去過的一些重要的地點收集回憶鎖匙，收集完所有的回憶鎖匙後，再將「意願鎖」一層層解開就能夠完整地回顧回憶機主人的一生。讓我來看看該從哪裏開始⋯⋯」我戴上回憶機，所有回憶都幾乎朦朧一片，除了感受到這些回憶片段都圍繞著大角咀這個地方外，沒有甚麼其他有用的資訊。<br/><br/>看來我要動身前往大角咀去收集這些回憶鎖匙了。</>,
+  1: <>樂群街公園在密集的大角咀住宅區中算得上是一處獨特的「綠洲」，最特別的是它採用了傳統的中式園林設計——園內建有亭台樓閣、小橋流水與池塘，四周被竹林與綠樹環繞。<br/><br/>對於附近的街坊來說，這裡是一天之中晨運、散步或下棋聊天的好去處；而對我這個尋找線索的人來說，這種隱身於現代與舊式住宅區之間的古典空間，本身就帶著一種探索的神秘感。看著池塘裡的錦鯉與雕樑畫棟的涼亭，在這些精心佈置的園林細節中，或許也藏著等待被發現的線索。</>,
+  2: <>詩歌舞街的環境如其名，帶有一種文藝的氣息。除了學校林立以外，這裡最引人注目的，莫過於那幾棟興建於 1960 年代、樓高 6 層的公務員合作社房屋。這些建築擁有簡約的線條與寬闊的陽台，展現了當時典型的現代主義建築風格。</>,
+  3: <>來到今天的利奧坊·凱岸，眼前是充滿現代感的精品住宅與時尚商圈，但在八十多年前，這片土地曾是亞細亞火油公司大角咀油庫（Asiatic Petroleum Company Depot）的所在地。在1940年代，這裡並非如今的內陸，而是緊鄰大角咀海旁的戰略重地，巨大的儲油罐整齊排列，源源不絕地為鄰近的大同船塢及九龍西區提供工業與航海命脈。</>,
+  4: <>走到大角咀道與荔枝角道的交界處，很難不被路口那座宏偉優雅的「雷生春」吸引目光。這座落成於 1930 年代的一級歷史建築，憑著獨特的四層高貫通式騎樓與古典風格，成為了這區最耀眼的地標。<br/><br/>這座建築過去曾是雷氏家族的祖業，地下曾開辦跌打藥館，上層則為家族住所。經歷過歲月的洗禮與長期的閒置後，雷氏後人將其捐贈給政府。2012 年，建築完成活化，交由香港浸會大學中醫藥學院負責營運，除了提供中醫療程，地下還設有涼茶鋪與展覽區，開放給公眾參觀。<br/><br/>站在這個路口抬頭仰望，看著那些寬闊的走廊與雕花欄杆，依然能感受到濃厚的舊時代氣息。這座由大學經營並融入社區的古蹟，不僅見證了九龍近百年來的變遷，也是所有來到這裡的人絕不會錯過的風景。</>,
+  5: <>我來到這個叫大同新邨的地方，這個1974年至1976年期間落成的私人屋苑，一共由15幢大廈組成，共提供超過2000個單位，主要為約200呎至400呎的一房至兩房單位，實用率近8成，勻不設窗台。在屋苑落成的時候，還有好些單位是可以看到海景的。<br/><br/>不知客戶的爺爺是不是曾經在這裏生活過呢？</>,
+  6: <>港灣豪庭這個大型屋苑的樓下是一個商場，以豪華郵輪為設計概念，走進其中，隨處可見甲板、船舵與欄杆等還原郵輪細節的元素。這個獨特的航海主題並非單純的裝飾，而是為了呼應這片土地的過去——港灣豪庭的原址，前身正是創立於 1920 年代的「香港小輪大角咀船廠」。<br/><br/>在過去大半個世紀裡，這座船廠負責製造與維修無數穿梭維多利亞港的渡輪，見證了香港海上交通的發展。雖然船廠早已結業，並改建為現今的住宅與商場，但設計師將船隻的意象融入商場的角落，讓這段屬於香港渡輪歷史的記憶，以另一種形式保留在居民的日常生活中。</>,
+  7: <>當我在街巷間有些失去方向時，一抬頭就看見了橫亙在半空中的大角咀道行車天橋。<br/><br/>對於大角咀的居民或常來這裡的人來說，這條天橋是個極其重要、甚至可以說是賴以認路的地標。大角咀一帶的街道密集且縱橫交錯，要辨別自己所在的位置不容易，但坊間一直有個心照不宣的認路法則——如果在附近迷失方向，只要向著這條天橋走，就一定能重新找回大角咀的核心區域。這條巨大的混凝土巨龍穿梭於高樓與唐樓之間，不僅分流了繁忙的交通，也在無形中成為了這個社區的地理坐標。<br/><br/>此時回憶機有提示彈出來，細心留意，牆角隱藏住特別訊息。</>,
+  8: <>站在洋松街與菩提街的交界處，抬頭便能看到極具反差的街景景觀。<br/><br/>一邊是現代感十足的「形品·星寓」，高聳俐落的外觀展現著新一代住宅的精緻與時尚；而斜對角則是帶有歲月痕跡的「麗華商場」，這座老式社區商場走過了幾十年光景，裡面保留著老髮廊、裁縫店與雜貨鋪，默默紀錄著大角咀最真實的街坊日常。<br/><br/>一新一舊、一高一低，兩座風格截然不同的建築就這樣隔街對望，將這個社區的時代交替壓縮在同一個十字路口。站在這個奇妙的交界點，看著新舊建築在陽光下交織出的影子，也讓人迫不及待想走進其中，尋找隱藏在這些歲月縫隙裡的線索。</>,
+  9: <>在前往大角咀的途中，出於職業本能，我搜尋了一些關於這裡的資料。原來香港地名中帶有「咀」字的地方很多，除了大家熟悉的「尖沙咀」和「石塘咀」，還有西貢的「大浪咀」、「白馬咀」，以及港島南部的「鶴咀」。在地理特徵上，「嘴」是指三面環海、向外延伸的陸地，後來民間為了書寫方便，才多以「咀」字代替。<br/><br/>三面環海？大角咀不是只有西面是海嗎？如何出現三面環海？</>,
+}
+
+const afterdiv = {
+  1: <>看著池塘裡的流泉與假山造景，我不禁想起剛才查到的資料——這片讓大家「樂山樂水」的土地，過去其實是一片汪洋大海，全靠多年的填海工程才變成了今天的陸地與公園。如今波濤洶湧的大海早已找不到一絲蹤跡，在這種滄海桑田的時空交錯感中，我也趕緊加快步伐，前往下一個回憶地點。</>,
+  2: <>詩歌舞街的英文原名 Sycamore Street，指的是無花果樹。但因華人傳統中，「無花無果」被視為不吉利，寓意沒有好結果。為了避開這個不好的意頭，當時的政府官員巧妙地取其諧音，將其翻譯成富含詩意的「詩歌舞街」。這個名字不僅消除了文化禁忌，也為街道增添了一份優雅的格調，反映了香港中西文化交融下獨有的命名智慧。 </>,
+  3: <>大角咀的重建歷程堪稱香港填海史的縮影，從1912起夷平小山丘開闢福全街，1990年代西九龍填海工程，2003年奧運站落成。<br/><br/>亞細亞火油於1906年在香港成立辦事處，大角咀油庫亦為香港戰前主要油庫，位於現在福澤街及角祥街一帶，即為大同船塢的南面。 油庫建有一個大型碼頭，供運油輪停泊。亞細亞火油現為硯殼石油的亞洲公司。</>,
+  4: <>走到大角咀道與荔枝角道的交界處，很難不被路口那座宏偉優雅的「雷生春」吸引目光。這座落成於 1930 年代的一級歷史建築，憑著獨特的四層高貫通式騎樓與古典風格，成為了這區最耀眼的地標。<br/><br/>這座建築過去曾是雷氏家族的祖業，地下曾開辦跌打藥館，上層則為家族住所。經歷過歲月的洗禮與長期的閒置後，雷氏後人將其捐贈給政府。2012 年，建築完成活化，交由香港浸會大學中醫藥學院負責營運，除了提供中醫療程，地下還設有涼茶鋪與展覽區，開放給公眾參觀。<br/><br/>站在這個路口抬頭仰望，看著那些寬闊的走廊與雕花欄杆，依然能感受到濃厚的舊時代氣息。這座由大學經營並融入社區的古蹟，不僅見證了九龍近百年來的變遷，也是所有來到這裡的人絕不會錯過的風景。</>,
+  5: <>回憶中忽然閃過一個船塢的模樣。<br/><br/>img<br/><br/>噢，對了！大同新邨前身是和記黃埔旗下的大同船塢。這片土地的歷史可追溯至 19 世紀。1869 年蘇彝士運河開通後，香港成為歐亞貿易的重要港口，遠洋輪船的停泊與維修需求隨之大增。當時的大角咀擁有獨特的港灣，加上鄰近租界，且對出海域有堅硬海床適合下錨，被認為具備極佳的船務發展優勢。<br/><br/>1871 年，當時的政府拍賣這塊地段並指定作船塢用途，給予長達 999 年的地契年期，以刺激九龍沿岸的航運發展，並支援尖沙咀碼頭的業務。地段最終由史伯公司（W.B. Spratt & Co.）以港幣數百元投得。船塢於 1871 年底動工，1875 年建成，最初命名為「四海船塢」。直到 1880 年，船塢轉售予香港黃埔船塢公司，該區的船塢業務自此全歸於黃埔旗下。<br/><br/>大同船塢經歷了百年的航運興衰。隨著大角咀海岸不斷填海造地，加上香港造船維修業逐漸式微，船塢最終在 1972 年正式結束服務。同年由大昌集團接手，於原址重建為現今的大同新邨。</>,
+  6: <>回憶中忽然閃過疑似是過往的景象。<br/><br/>img<br/><br/>這個地方曾經名為叫福全鄉，曾是九龍半島西岸一座依山傍海的古老華人聚落，村民昔日多以農耕、捕魚及晒鹽為生。鄉內最著名的地標為建於1881年的洪聖廟，當時廟宇開門見海，是水上人出海前祈求風調雨順的精神寄託。</>,
+  7: <>問了舖頭的負責人，原來以上的隱藏訊息是大角咀福全共物的社區藝術創作。</>,
+  8: <>站在洋松街與菩提街的交界處，抬頭便能看到極具反差的街景景觀。<br/><br/>一邊是現代感十足的「形品·星寓」，高聳俐落的外觀展現著新一代住宅的精緻與時尚；而斜對角則是帶有歲月痕跡的「麗華商場」，這座老式社區商場走過了幾十年光景，裡面保留著老髮廊、裁縫店與雜貨鋪，默默紀錄著大角咀最真實的街坊日常。<br/><br/>一新一舊、一高一低，兩座風格截然不同的建築就這樣隔街對望，將這個社區的時代交替壓縮在同一個十字路口。站在這個奇妙的交界點，看著新舊建築在陽光下交織出的影子，也讓人迫不及待想走進其中，尋找隱藏在這些歲月縫隙裡的線索。</>,
+  9: <>沒錯，大角咀除了北面與深水埗接壤外，其餘三面原本都是海洋。但經過政府多年來多次的填海造地，現在的大角咀已經找不到任何原始海岸線的痕跡。如果不是這個地名被保留下來，大概沒有人會想到這裡曾經是一個三面環海的地區吧！<br/><br/>在了解這段歷史的同時，我也抵達了大角咀。地圖上顯示出幾處「回憶鎖匙」所在的地點，看來要將它們全部收集齊全，還需要花上不少時間。</>
+}
+
 // Orange boundary coordinates: [lon, lat] -> converted to [lat, lon]
 const ORANGE_BOUNDARY = [
   [114.16209536142506, 22.326219373571995],
@@ -69,7 +94,7 @@ const INITIAL_TASKS = {
     id:1,
     label: "樂群街公園",
     shape: "polygon",
-    scene: 10,
+    scene: 19,
     vertices: [
       [114.15996034807675, 22.324090568926795],
       [114.1609371326603, 22.324090568926795],
@@ -84,7 +109,7 @@ const INITIAL_TASKS = {
     id:2,
     label: "詩歌舞街",
     shape: "polygon",
-    scene: 20,
+    scene: 29,
     vertices: [
       [114.16311968271641, 22.326227850968706],
       [114.16318945784441, 22.326227850968706],
@@ -97,7 +122,7 @@ const INITIAL_TASKS = {
     id:3,
     label: "嘉善街",
     shape: "polygon",
-    scene: 30,
+    scene: 39,
     vertices: [
       [114.16087514630489, 22.320071683417922],
       [114.161653395424, 22.320076643099384],
@@ -110,7 +135,7 @@ const INITIAL_TASKS = {
     id:4,
     label: "雷生春",
     shape: "polygon",
-    scene: 40,
+    scene: 49,
     vertices: [
       [114.16463017101881, 22.325197235980415],
       [114.16519104710811, 22.324770718381384],
@@ -123,7 +148,7 @@ const INITIAL_TASKS = {
     id:5,
     label: "大同新邨",
     shape: "polygon",
-    scene: 50,
+    scene: 59,
     vertices: [
       [114.160005792551, 22.321989054746762],
       [114.15995480654252, 22.321969216291684],
@@ -138,7 +163,7 @@ const INITIAL_TASKS = {
     id:6,
     label: "港灣豪庭",
     shape: "polygon",
-    scene: 60,
+    scene: 69,
     vertices: [
       [114.16013177883337, 22.324254484291345],
       [114.16022570042793, 22.324162732902625],
@@ -151,7 +176,7 @@ const INITIAL_TASKS = {
     id:7,
     label: "福澤街轉角",
     shape: "polygon",
-    scene: 70,
+    scene: 79,
     vertices: [
       [114.16179292306619, 22.320339505964856],
       [114.16179292306619, 22.32029982858294],
@@ -166,7 +191,7 @@ const INITIAL_TASKS = {
     id:8,
     label: "形品星寓",
     shape: "polygon",
-    scene: 80,
+    scene: 89,
     vertices: [
       [114.16439173697295, 22.321848576636373],
       [114.16548130243321, 22.320988080190077],
@@ -174,6 +199,13 @@ const INITIAL_TASKS = {
       [114.16422803378802, 22.321662590822246],
       [114.16439173697295, 22.321848576636373]
     ]
+  },
+  9: {
+    id:9,
+    label: "大角咀",
+    shape: "polygon",
+    scene: 99,
+    vertices: ORANGE_BOUNDARY
   }
 };
 
@@ -230,7 +262,8 @@ function OSMMap({ coords, taskcomplete }) {
     const isInsideOrange = isPointInPolygon(userPt, ORANGE_BOUNDARY);
     if (orangePolyRef.current) {
       orangePolyRef.current.setStyle({
-        fillOpacity: isInsideOrange ? 0 : 0.35,
+        fillColor: taskcomplete[9] ? '#c2185b' : '#ffeb3b',
+        fillOpacity: (isInsideOrange && taskcomplete[9]) ? 0 : 0.35,
       });
     }
 
@@ -243,67 +276,69 @@ function OSMMap({ coords, taskcomplete }) {
     }
 
     // 4. Render all 8 tasks inside taskGroup
-    Object.entries(INITIAL_TASKS).forEach(([taskId, task]) => {
-      const taskCoords = task.vertices.map(([lon, lat]) => [lat, lon]);
-      const userInTask = isPointInPolygon(userPt, taskCoords);
-      const isComplete = taskcomplete[taskId];
+    if (taskcomplete[9]) {
+      Object.entries(INITIAL_TASKS).forEach(([taskId, task]) => {
+        const taskCoords = task.vertices.map(([lon, lat]) => [lat, lon]);
+        const userInTask = isPointInPolygon(userPt, taskCoords);
+        const isComplete = taskcomplete[taskId];
 
-      let strokeColor, fillColor, badgeClass, dotClass;
+        let strokeColor, fillColor, badgeClass, dotClass;
 
-      if (isComplete) {
-        strokeColor = '#2e7d32';
-        fillColor = '#81c784';
-        badgeClass = 'green-badge-inner';
-        dotClass = 'green-badge-dot';
-      } else if (userInTask) {
-        strokeColor = '#f57f17';
-        fillColor = '#ffeb3b';
-        badgeClass = 'yellow-badge-inner';
-        dotClass = 'yellow-badge-dot';
-      } else {
-        strokeColor = '#ff6600'; 
-        fillColor = '#ffa500'; 
-        badgeClass = null;
-      }
+        if (isComplete) {
+          strokeColor = '#2e7d32';
+          fillColor = '#81c784';
+          badgeClass = 'green-badge-inner';
+          dotClass = 'green-badge-dot';
+        } else if (userInTask) {
+          strokeColor = '#f57f17';
+          fillColor = '#ffeb3b';
+          badgeClass = 'yellow-badge-inner';
+          dotClass = 'yellow-badge-dot';
+        } else {
+          strokeColor = '#ff6600'; 
+          fillColor = '#ffa500'; 
+          badgeClass = null;
+        }
 
-      // Draw task polygon
-      const poly = window.L.polygon(taskCoords, {
-        color: strokeColor,
-        weight: 3,
-        fillColor: fillColor,
-        fillOpacity: 0.6,
-      });
-
-      taskGroupRef.current.addLayer(poly);
-      poly.bringToFront(); // Ensure it renders above the orange boundary
-
-      // Centroid badge if user is inside this specific task
-      if (userInTask) {
-        const centroid = getCentroid(taskCoords);
-        const badgeHtml = `
-          <div class="task-badge-wrapper">
-            <div class="${badgeClass}">
-              <span class="${dotClass}"></span>
-              <span>${task.label}</span>
-            </div>
-          </div>
-        `;
-        /*
-        <div class="${badgeClass}">
-              <span class="${dotClass}"></span>
-              <span>${task.label}</span>
-            </div>
-        */
-        const badgeIcon = window.L.divIcon({
-          className: 'task-yellow-badge',
-          html: badgeHtml,
-          iconSize: [0, 0],
+        // Draw task polygon
+        const poly = window.L.polygon(taskCoords, {
+          color: strokeColor,
+          weight: 3,
+          fillColor: fillColor,
+          fillOpacity: 0.6,
         });
 
-        const badgeMarker = window.L.marker(centroid, { icon: badgeIcon });
-        taskGroupRef.current.addLayer(badgeMarker);
-      }
-    });
+        taskGroupRef.current.addLayer(poly);
+        poly.bringToFront(); // Ensure it renders above the orange boundary
+
+        // Centroid badge if user is inside this specific task
+        if (userInTask) {
+          const centroid = getCentroid(taskCoords);
+          const badgeHtml = `
+            <div class="task-badge-wrapper">
+              <div class="${badgeClass}">
+                <span class="${dotClass}"></span>
+                <span>${task.label}</span>
+              </div>
+            </div>
+          `;
+          /*
+          <div class="${badgeClass}">
+                <span class="${dotClass}"></span>
+                <span>${task.label}</span>
+              </div>
+          */
+          const badgeIcon = window.L.divIcon({
+            className: 'task-yellow-badge',
+            html: badgeHtml,
+            iconSize: [0, 0],
+          });
+
+          const badgeMarker = window.L.marker(centroid, { icon: badgeIcon });
+          taskGroupRef.current.addLayer(badgeMarker);
+        }
+      });
+    }
   };
 
   // Map Initialization
@@ -328,7 +363,7 @@ function OSMMap({ coords, taskcomplete }) {
     const orangePoly = window.L.polygon(ORANGE_BOUNDARY, {
       color: '#800020',
       weight: 3,
-      fillColor: '#c2185b',//#ffa500
+      fillColor: '#ffeb3b', //'#c2185b',//#ffa500
       fillOpacity: isInsideOrange ? 0 : 0.35,
     }).addTo(map);
     orangePolyRef.current = orangePoly;
@@ -473,10 +508,20 @@ function CheckboxesGroup({ config }) {
 }
 
 function WheelColumn({ items, value, onChange, loop = true }) {
-  const ITEM_HEIGHT = 44; 
+  const ITEM_HEIGHT = 44;
   const VISIBLE_ITEMS = 5;
   const containerRef = useRef(null);
   const scrollTimeout = useRef(null);
+
+  // Mouse drag state/refs
+  const [isDragging, setIsDragging] = useState(false);
+  const isDraggingRef = useRef(false);
+  const startYRef = useRef(0);
+  const lastYRef = useRef(0);
+  const lastTimeRef = useRef(0);
+  const velocityRef = useRef(0);
+  const hasDraggedRef = useRef(false);
+  const momentumRafRef = useRef(null);
 
   const repeatedItems = loop ? [...items, ...items, ...items] : items;
   const offset = loop ? items.length : 0;
@@ -488,6 +533,113 @@ function WheelColumn({ items, value, onChange, loop = true }) {
       containerRef.current.scrollTop = targetIndex * ITEM_HEIGHT;
     }
   }, []);
+
+  // Attach global mousemove / mouseup listeners for desktop dragging
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (!isDraggingRef.current || !containerRef.current) return;
+
+      const now = performance.now();
+      const dy = e.clientY - lastYRef.current;
+      const dt = now - lastTimeRef.current;
+
+      if (Math.abs(e.clientY - startYRef.current) > 4) {
+        hasDraggedRef.current = true;
+      }
+
+      // Incremental scroll so infinite loop wrap-around in handleScroll isn't overwritten
+      containerRef.current.scrollTop -= dy;
+
+      if (dt > 0) {
+        const instantVelocity = dy / dt;
+        velocityRef.current = velocityRef.current * 0.4 + instantVelocity * 0.6;
+      }
+
+      lastYRef.current = e.clientY;
+      lastTimeRef.current = now;
+    };
+
+    const handleMouseUp = () => {
+      if (!isDraggingRef.current) return;
+      isDraggingRef.current = false;
+
+      // Clear drag flag after the synchronous click event has had a chance to check it
+      setTimeout(() => {
+        hasDraggedRef.current = false;
+      }, 0);
+
+      const el = containerRef.current;
+      if (!el) {
+        setIsDragging(false);
+        return;
+      }
+
+      const timeSinceMove = performance.now() - lastTimeRef.current;
+      const releaseVelocity = timeSinceMove < 80 ? velocityRef.current : 0;
+
+      // Apply momentum if flicked fast enough
+      if (Math.abs(releaseVelocity) > 0.15) {
+        let scrollVel = -releaseVelocity; // px/ms
+        let prevTime = performance.now();
+
+        const step = (now) => {
+          if (!containerRef.current || isDraggingRef.current) return;
+
+          const dt = Math.min(now - prevTime, 32);
+          prevTime = now;
+
+          containerRef.current.scrollTop += scrollVel * dt;
+          scrollVel *= Math.pow(0.92, dt / 16.67);
+
+          const atEdge =
+            !loop &&
+            (containerRef.current.scrollTop <= 0 ||
+              containerRef.current.scrollTop >=
+                containerRef.current.scrollHeight - containerRef.current.clientHeight);
+
+          if (Math.abs(scrollVel) > 0.05 && !atEdge) {
+            momentumRafRef.current = requestAnimationFrame(step);
+          } else {
+            setIsDragging(false);
+            const targetTop =
+              Math.round(containerRef.current.scrollTop / ITEM_HEIGHT) * ITEM_HEIGHT;
+            containerRef.current.scrollTo({ top: targetTop, behavior: 'smooth' });
+          }
+        };
+
+        momentumRafRef.current = requestAnimationFrame(step);
+      } else {
+        setIsDragging(false);
+        if (hasDraggedRef.current) {
+          const targetTop = Math.round(el.scrollTop / ITEM_HEIGHT) * ITEM_HEIGHT;
+          el.scrollTo({ top: targetTop, behavior: 'smooth' });
+        }
+      }
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+      cancelAnimationFrame(momentumRafRef.current);
+      clearTimeout(scrollTimeout.current);
+    };
+  }, [loop, ITEM_HEIGHT]);
+
+  const handleMouseDown = (e) => {
+    if (e.button !== 0) return; // Left click only
+    cancelAnimationFrame(momentumRafRef.current);
+
+    isDraggingRef.current = true;
+    setIsDragging(true);
+    startYRef.current = e.clientY;
+    lastYRef.current = e.clientY;
+    lastTimeRef.current = performance.now();
+    velocityRef.current = 0;
+    hasDraggedRef.current = false;
+  };
 
   const handleScroll = (e) => {
     const el = e.target;
@@ -519,23 +671,27 @@ function WheelColumn({ items, value, onChange, loop = true }) {
   return (
     <div
       ref={containerRef}
+      className="wheel"
       onScroll={handleScroll}
+      onMouseDown={handleMouseDown}
+      onDragStart={(e) => e.preventDefault()}
       style={{
         height: `${ITEM_HEIGHT * VISIBLE_ITEMS}px`,
         overflowY: 'auto',
-        
+
         /* --- Mobile Touch & Scroll Fixes --- */
-        WebkitOverflowScrolling: 'touch',  // Native iOS momentum flick
-        touchAction: 'pan-y',               // Disables horizontal swipes/navigation
-        overscrollBehaviorY: 'contain',     // Prevents whole page from bouncing
-        scrollSnapType: 'y mandatory',
+        WebkitOverflowScrolling: 'touch',
+        touchAction: 'pan-y',
+        overscrollBehaviorY: 'contain',
+        scrollSnapType: isDragging ? 'none' : 'y mandatory',
         /* ----------------------------------- */
 
+        cursor: isDragging ? 'grabbing' : 'grab',
         scrollbarWidth: 'none',
         msOverflowStyle: 'none',
         width: '50%',
         position: 'relative',
-        zIndex: 3, // Above gradient vignette so touch touches the scroll area
+        zIndex: 3,
       }}
     >
       <style>{`div::-webkit-scrollbar { display: none; }`}</style>
@@ -560,9 +716,11 @@ function WheelColumn({ items, value, onChange, loop = true }) {
               transform: isSelected ? 'scale(1.1)' : 'scale(0.9)',
               transition: 'transform 0.15s ease, color 0.15s ease',
               userSelect: 'none',
-              WebkitUserSelect: 'none', // Prevents iOS text selection highlight on tap
+              WebkitUserSelect: 'none',
             }}
             onClick={() => {
+              // Prevent click-to-select from firing at the end of a drag
+              if (hasDraggedRef.current) return;
               if (containerRef.current) {
                 containerRef.current.scrollTo({
                   top: idx * ITEM_HEIGHT,
@@ -839,6 +997,8 @@ function App() {
     };
   }, []);
 
+  const [blankText, setBlankText] = useState("");
+  const [tutorialStep, setTutorialStep] = useState(1);
   const [currentSceneId, setCurrentSceneId] = useState(1);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [userCoords, setUserCoords] = useState(null);
@@ -846,11 +1006,12 @@ function App() {
   const [textboxValue, setTextboxValue] = useState('');
   const [timeText, setTimeText] = useState('12:00');
   const [selectedModes, setSelectedModes] = useState([]);
+  const [afterdivid, setafterdivid] = useState(9);
 
   const stageRef = useRef(null);
   const watchIdRef = useRef(null);
 
-  const taskcompleteRef = useRef({1:false, 2:false, 3:false, 4:false, 5:false, 6:false, 7:false, 8:false});
+  const taskcompleteRef = useRef({1:false, 2:false, 3:false, 4:false, 5:false, 6:false, 7:false, 8:false, 9:false});
   const [currentOverlayId, setCurrentOverlayId] = useState(null);
 
   const openOverlay = (id) => setCurrentOverlayId(id);
@@ -927,7 +1088,7 @@ function App() {
   }, []);
 
   const goToScene = (sceneId, transition = 'default', time = 600) => {
-    if (sceneId==9) {setTimeout(() => goToScene(5, 'fade', 800), 3500);}
+    if (sceneId==9) {setTimeout(() => goToScene(8, 'fade', 800), 3500);}
     if (isTransitioning) return;
     const durationMs = time <= 20 ? time * 1000 : time;
 
@@ -1068,13 +1229,35 @@ function App() {
         1: {
           type: 'button',
           x: 213, y: 1374, w: 474, h: 138,
-          func: () => goToScene(3, 'fade', 1000),
+          func: () => goToScene(7, 'fade', 1000),
         },
         2: {
           type: 'button',
           x: 43, y: 14, w: 122, h: 119,
           func: () => goToScene(2, 'fade', 1000),
         }
+      },
+    },
+    7: {
+      wallpaper: '/blank.png',
+      divs: {
+        1: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `繼續…`,
+            x: 191, y: 1348, w: 524, h: 170, z: 2,
+            func: () => goToScene(3, 'fade', 1000),
+          },
+        2: {
+            type: 'paragraph',
+            div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '1rem',
+              lineHeight: '1.2',
+              color: '#3A1301',//'#503414',
+            }}>{beforediv[0]}</div>,
+            x: 90, y: 220, w: 740, h: 1100, z: 1,
+          }
       },
     },
     3: {
@@ -1161,7 +1344,6 @@ function App() {
           fontSize: 20,
           x: 93, y: 89, w: 465, h: 98, z: 1,
         },
-        // Button 10 only appears when the user is inside a task
         ...(activeTask && !taskcompleteRef.current[activeTask.id] && {
           11: { 
             type: 'button',
@@ -1174,7 +1356,42 @@ function App() {
             },
           },
         }),
-        
+        ...(tutorialStep<=4 && {
+          12: { 
+            type: 'button',
+            image: `/t${tutorialStep}.png`,
+            x: 0, y: 0, w: 900, h: 1600, z: 10,
+            func: () => {
+              if (tutorialStep<4) {setTutorialStep(n => n+1);}
+              else {}
+            },
+          },
+        })
+      },
+    },
+    8: {
+      wallpaper: '/blank.png',
+      divs: {
+        1: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `繼續…`,
+            x: 191, y: 1348, w: 524, h: 170, z: 2,
+            func: () => {
+              setTextboxValue("");
+              goToScene(5, 'fade', 800);
+            },
+          },
+        2: {
+            type: 'paragraph',
+            div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '1rem',
+              lineHeight: '1.2',
+              color: '#3A1301',//'#503414',
+            }}>{afterdiv[afterdivid]}</div>,
+            x: 90, y: 220, w: 740, h: 1100, z: 1,
+          }
       },
     },
     9: {
@@ -1250,6 +1467,7 @@ function App() {
               document.querySelector('[data-slot-id="8"]')?.style.backgroundImage.includes('/1w8.png');
             if (cor) {
               taskcompleteRef.current[1]=true;
+              setafterdivid(1);
               goToScene(9, 'crossfade', 800);
             }
             else {
@@ -1271,6 +1489,31 @@ function App() {
             openOverlay(5);
           },
         },
+      },
+    },
+    19: {
+      wallpaper: '/blank.png',
+      divs: {
+        1: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `繼續…`,
+            x: 191, y: 1348, w: 524, h: 170, z: 2,
+            func: () => {
+              setTextboxValue("");
+              goToScene(10, 'fade', 800);
+            },
+          },
+        2: {
+            type: 'paragraph',
+            div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '1rem',
+              lineHeight: '1.2',
+              color: '#3A1301',//'#503414',
+            }}>{beforediv[1]}</div>,
+            x: 90, y: 220, w: 740, h: 1100, z: 1,
+          }
       },
     },
     20: {
@@ -1339,6 +1582,7 @@ function App() {
           func: () => {
             if (textboxValue=="彩虹") {
               taskcompleteRef.current[2]=true;
+              setafterdivid(2);
               goToScene(9, 'crossfade', 800);
             }
             else {
@@ -1360,6 +1604,31 @@ function App() {
             openOverlay(5);
           },
         },
+      },
+    },
+    29: {
+      wallpaper: '/blank.png',
+      divs: {
+        1: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `繼續…`,
+            x: 191, y: 1348, w: 524, h: 170, z: 2,
+            func: () => {
+              setTextboxValue("");
+              goToScene(20, 'fade', 800);
+            },
+          },
+        2: {
+            type: 'paragraph',
+            div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '1rem',
+              lineHeight: '1.2',
+              color: '#3A1301',//'#503414',
+            }}>{beforediv[2]}</div>,
+            x: 90, y: 220, w: 740, h: 1100, z: 1,
+          }
       },
     },
     30: {
@@ -1388,6 +1657,7 @@ function App() {
           func: () => {
             if (textboxValue=="無間道") {
               taskcompleteRef.current[3]=true;
+              setafterdivid(3);
               goToScene(9, 'crossfade', 800);
             }
             else {
@@ -1409,6 +1679,31 @@ function App() {
             openOverlay(5);
           },
         },
+      },
+    },
+    39: {
+      wallpaper: '/blank.png',
+      divs: {
+        1: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `繼續…`,
+            x: 191, y: 1348, w: 524, h: 170, z: 2,
+            func: () => {
+              setTextboxValue("");
+              goToScene(30, 'fade', 800);
+            },
+          },
+        2: {
+            type: 'paragraph',
+            div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '1rem',
+              lineHeight: '1.2',
+              color: '#3A1301',//'#503414',
+            }}>{beforediv[3]}</div>,
+            x: 90, y: 220, w: 740, h: 1100, z: 1,
+          }
       },
     },
     40: {
@@ -1437,6 +1732,7 @@ function App() {
           func: () => {
             if (textboxValue=="好世界洋樓") {
               taskcompleteRef.current[4]=true;
+              setafterdivid(4);
               goToScene(9, 'crossfade', 800);
             }
             else {
@@ -1481,6 +1777,31 @@ function App() {
         },
       },
     },
+    49: {
+      wallpaper: '/blank.png',
+      divs: {
+        1: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `繼續…`,
+            x: 191, y: 1348, w: 524, h: 170, z: 2,
+            func: () => {
+              setTextboxValue("");
+              goToScene(40, 'fade', 800);
+            },
+          },
+        2: {
+            type: 'paragraph',
+            div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '1rem',
+              lineHeight: '1.2',
+              color: '#3A1301',//'#503414',
+            }}>{beforediv[4]}</div>,
+            x: 90, y: 220, w: 740, h: 1100, z: 1,
+          }
+      },
+    },
     50: {
       wallpaper: '/50_1.png',
       divs: {
@@ -1494,9 +1815,35 @@ function App() {
             x: 278, y: 1383, w: 534, h: 160, z: 1,
             func: () => {
               taskcompleteRef.current[5]=true;
+              setafterdivid(5);
               goToScene(9, 'crossfade', 800);
             }
           },
+      },
+    },
+    59: {
+      wallpaper: '/blank.png',
+      divs: {
+        1: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `繼續…`,
+            x: 191, y: 1348, w: 524, h: 170, z: 2,
+            func: () => {
+              setTextboxValue("");
+              goToScene(50, 'fade', 800);
+            },
+          },
+        2: {
+            type: 'paragraph',
+            div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '1rem',
+              lineHeight: '1.2',
+              color: '#3A1301',//'#503414',
+            }}>{beforediv[5]}</div>,
+            x: 90, y: 220, w: 740, h: 1100, z: 1,
+          }
       },
     },
     60: {
@@ -1512,9 +1859,35 @@ function App() {
             x: 278, y: 1383, w: 534, h: 160, z: 1,
             func: () => {
               taskcompleteRef.current[6]=true;
+              setafterdivid(6);
               goToScene(9, 'crossfade', 800);
             }
           },
+      },
+    },
+    69: {
+      wallpaper: '/blank.png',
+      divs: {
+        1: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `繼續…`,
+            x: 191, y: 1348, w: 524, h: 170, z: 2,
+            func: () => {
+              setTextboxValue("");
+              goToScene(60, 'fade', 800);
+            },
+          },
+        2: {
+            type: 'paragraph',
+            div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '1rem',
+              lineHeight: '1.2',
+              color: '#3A1301',//'#503414',
+            }}>{beforediv[6]}</div>,
+            x: 90, y: 220, w: 740, h: 1100, z: 1,
+          }
       },
     },
     70: {
@@ -1559,6 +1932,7 @@ function App() {
           func: () => {
             if (timeText=="02:00" && JSON.stringify(selectedModes.sort())==JSON.stringify(['1','10','3','5','6'])) {
               taskcompleteRef.current[7]=true;
+              setafterdivid(7);
               goToScene(9, 'crossfade', 800);
             }
             else {
@@ -1587,6 +1961,31 @@ function App() {
           fontSize: 20,
           x: 329, y: 607, w: 301, h: 88, z: 1,
         },
+      },
+    },
+    79: {
+      wallpaper: '/blank.png',
+      divs: {
+        1: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `繼續…`,
+            x: 191, y: 1348, w: 524, h: 170, z: 2,
+            func: () => {
+              setTextboxValue("");
+              goToScene(70, 'fade', 800);
+            },
+          },
+        2: {
+            type: 'paragraph',
+            div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '1rem',
+              lineHeight: '1.2',
+              color: '#3A1301',//'#503414',
+            }}>{beforediv[7]}</div>,
+            x: 90, y: 220, w: 740, h: 1100, z: 1,
+          }
       },
     },
     80: {
@@ -1685,6 +2084,7 @@ function App() {
           func: () => {
             if (textboxValue.toUpperCase()=="AGE") {
               taskcompleteRef.current[8]=true;
+              setafterdivid(8);
               goToScene(9, 'crossfade', 800);
             }
             else {
@@ -1707,7 +2107,100 @@ function App() {
           },
         },
       },
-    }
+    },
+    89: {
+      wallpaper: '/blank.png',
+      divs: {
+        1: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `繼續…`,
+            x: 191, y: 1348, w: 524, h: 170, z: 2,
+            func: () => {
+              setTextboxValue("");
+              goToScene(80, 'fade', 800);
+            },
+          },
+        2: {
+            type: 'paragraph',
+            div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '1rem',
+              lineHeight: '1.2',
+              color: '#3A1301',//'#503414',
+            }}>{beforediv[8]}</div>,
+            x: 90, y: 220, w: 740, h: 1100, z: 1,
+          }
+      },
+    },
+    90: {
+      wallpaper: '/90_1.png',
+      divs: {
+        1: { 
+            type: 'button',
+            x: 200, y: 1198, w: 496, h: 147, z: 1,
+            func: () => goToScene(91, 'fade', 800),
+          },
+      },
+    },
+    91: {
+      wallpaper: '/90_2.png',
+      divs: {
+        2: { 
+          type: 'button',
+          x: 278, y: 1383, w: 534, h: 160, z: 1,
+          func: () => {
+            if (textboxValue=="無間道") {
+              taskcompleteRef.current[3]=true;
+              setafterdivid(9);
+              goToScene(9, 'crossfade', 800);
+            }
+            else {
+              openOverlay(1);
+            }
+          },
+        },
+        3: { 
+          type: 'button',
+          x: 775, y: 61, w: 94, h: 88, z: 1,
+          func: () => {
+            openOverlay(4);
+          },
+        },
+        4: { 
+          type: 'button',
+          x: 77, y: 1389, w: 154, h: 139, z: 1,
+          func: () => {
+            openOverlay(5);
+          },
+        },
+      },
+    },
+    99: {
+      wallpaper: '/blank.png',
+      divs: {
+        1: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `繼續…`,
+            x: 191, y: 1348, w: 524, h: 170, z: 2,
+            func: () => {
+              setTextboxValue("");
+              goToScene(90, 'fade', 800);
+            },
+          },
+        2: {
+            type: 'paragraph',
+            div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '1rem',
+              lineHeight: '1.2',
+              color: '#3A1301',//'#503414',
+            }}>{beforediv[9]}</div>,
+            x: 90, y: 220, w: 740, h: 1100, z: 1,
+          }
+      },
+    },
   };
 
   const puzzleElements = Object.entries(taskcompleteRef.current).reduce((acc, [x, isComplete]) => {
@@ -1894,6 +2387,8 @@ function App() {
   useEffect(() => {
     const preventDefault = (e) => {
       if (
+        e.target.closest('.action-paragraph') ||
+        e.target.closest('.wheel') ||
         e.target.closest('.map-frame') ||
         e.target.closest('.action-textbox') ||
         e.target.closest('.generator-item') ||
@@ -2004,6 +2499,30 @@ function App() {
             );
           }
 
+          if (item.type === 'paragraph') {
+            const hex = item.color ? (item.color.startsWith('#') ? item.color : `#${item.color}`) : '#ffffff';
+            return (
+              <div
+                key={key}
+                className="action-paragraph"
+                style={{
+                  position: 'absolute',
+                  left: `${(item.x / BASE_WIDTH) * 100}%`,
+                  top: `${(item.y / BASE_HEIGHT) * 100}%`,
+                  width: item.w ? `${(item.w / BASE_WIDTH) * 100}%` : 'auto',
+                  height: item.h ? `${(item.h / BASE_HEIGHT) * 100}%` : 'auto',
+                  zIndex: item.z || 1,
+                  overflowY: 'auto',
+                  overflowX: 'hidden',
+                  whiteSpace: 'pre-wrap',
+                  overflowWrap: 'break-word',
+                }}
+              >
+                {item.div}
+              </div>
+            );
+          }
+
           if (item.type === 'div') {
             return (
               <div key={key} className="action-div" onClick={item.func} style={itemStyle}>
@@ -2013,7 +2532,13 @@ function App() {
           }
 
           return (
-            <button key={key} className="action-button" onClick={item.func} style={itemStyle}>
+            <button key={key} className="action-button" onClick={item.func} style={
+              {...itemStyle,
+                fontFamily: 'MyCustomFont',
+                fontSize: '1.5rem',
+                lineHeight: '1.2',
+                color: '#3A1301',
+              }}>
               {item.label}
             </button>
           );
@@ -2074,7 +2599,12 @@ function App() {
                     key={`overlay-btn-${key}`}
                     className="action-button"
                     onClick={item.func}
-                    style={itemStyle}
+                    style={{...itemStyle,
+                      fontFamily: 'MyCustomFont',
+                      fontSize: '1rem',
+                      lineHeight: '1.2',
+                      color: '#503414',
+                    }}
                   >
                     {item.label}
                   </button>
@@ -2113,6 +2643,30 @@ function App() {
                       fontFamily: 'MyCustomFont',
                       fontSize: item.fontSize || '16px',
                       color: hex,
+                    }}
+                  >
+                    {item.text}
+                  </div>
+                );
+              }
+
+              if (item.type === 'paragraph') {
+                const hex = item.color ? (item.color.startsWith('#') ? item.color : `#${item.color}`) : '#ffffff';
+                return (
+                  <div
+                    key={key}
+                    className="action-paragraph"
+                    style={{
+                      position: 'absolute',
+                      left: `${(item.x / BASE_WIDTH) * 100}%`,
+                      top: `${(item.y / BASE_HEIGHT) * 100}%`,
+                      width: item.w ? `${(item.w / BASE_WIDTH) * 100}%` : 'auto',
+                      height: item.h ? `${(item.h / BASE_HEIGHT) * 100}%` : 'auto',
+                      zIndex: item.z || 1,
+                      overflowY: 'auto',
+                      overflowX: 'hidden',
+                      whiteSpace: 'pre-wrap',
+                      overflowWrap: 'break-word',
                     }}
                   >
                     {item.text}
