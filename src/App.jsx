@@ -199,13 +199,6 @@ const INITIAL_TASKS = {
       [114.16422803378802, 22.321662590822246],
       [114.16439173697295, 22.321848576636373]
     ]
-  },
-  9: {
-    id:9,
-    label: "大角咀",
-    shape: "polygon",
-    scene: 99,
-    vertices: ORANGE_BOUNDARY
   }
 };
 
@@ -242,7 +235,7 @@ function getCentroid(coords) {
 /**
  * OpenStreetMap Component with Tasks and Dynamic Shading
  */
-function OSMMap({ coords, taskcomplete }) {
+function OSMMap({ coords, setcoords, taskcomplete }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markerRef = useRef(null);
@@ -252,6 +245,7 @@ function OSMMap({ coords, taskcomplete }) {
   const syncMapState = (map, currentCoords) => {
     if (!map || !currentCoords || !taskGroupRef.current) return;
     const userPt = [currentCoords.lat, currentCoords.lon];
+    setcoords(currentCoords);
 
     // 1. Move User GPS Dot
     if (markerRef.current) {
@@ -262,7 +256,7 @@ function OSMMap({ coords, taskcomplete }) {
     const isInsideOrange = isPointInPolygon(userPt, ORANGE_BOUNDARY);
     if (orangePolyRef.current) {
       orangePolyRef.current.setStyle({
-        fillColor: taskcomplete[9] ? '#c2185b' : '#ffeb3b',
+        fillColor: (isInsideOrange && !taskcomplete[9]) ? '#ffeb3b' : '#c2185b',
         fillOpacity: (isInsideOrange && taskcomplete[9]) ? 0 : 0.35,
       });
     }
@@ -363,7 +357,7 @@ function OSMMap({ coords, taskcomplete }) {
     const orangePoly = window.L.polygon(ORANGE_BOUNDARY, {
       color: '#800020',
       weight: 3,
-      fillColor: '#ffeb3b', //'#c2185b',//#ffa500
+      fillColor: '#ffeb3b', //'#c2185b', //#ffa500
       fillOpacity: isInsideOrange ? 0 : 0.35,
     }).addTo(map);
     orangePolyRef.current = orangePoly;
@@ -678,14 +672,10 @@ function WheelColumn({ items, value, onChange, loop = true }) {
       style={{
         height: `${ITEM_HEIGHT * VISIBLE_ITEMS}px`,
         overflowY: 'auto',
-
-        /* --- Mobile Touch & Scroll Fixes --- */
         WebkitOverflowScrolling: 'touch',
         touchAction: 'pan-y',
         overscrollBehaviorY: 'contain',
         scrollSnapType: isDragging ? 'none' : 'y mandatory',
-        /* ----------------------------------- */
-
         cursor: isDragging ? 'grabbing' : 'grab',
         scrollbarWidth: 'none',
         msOverflowStyle: 'none',
@@ -902,7 +892,6 @@ function GeneratorsGroup({ config, stageRef }) {
 
       return next;
     });
-
     setDragState(null);
   };
 
@@ -1001,7 +990,7 @@ function App() {
   const [tutorialStep, setTutorialStep] = useState(1);
   const [currentSceneId, setCurrentSceneId] = useState(1);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [userCoords, setUserCoords] = useState(null);
+  const [userCoords, setUserCoords] = useState({ lat: 0, lon: 0 });
 
   const [textboxValue, setTextboxValue] = useState('');
   const [timeText, setTimeText] = useState('12:00');
@@ -1282,59 +1271,54 @@ function App() {
     5: {
       isMap: true,
       divs: {
-        20: { 
-            type: 'button',
-            x: 580, y: 80, w: 119, h: 107, z: 1,
-            func: () => openOverlay(2),
-          },
         30: { 
           type: 'button',
-          x: 706, y: 80, w: 122, h: 110, z: 1,
+          x: 706, y: 80, w: 122, h: 110, z: 199,
           func: () => openOverlay(3),
         },
         1: { 
           type: 'div',
-          x: 49, y: 48, w: 807, h: 176, z: 1, 
+          x: 49, y: 48, w: 807, h: 176, z: 199, 
           image: '/3_1.png'
         },
         2: { 
           type: 'button',
-          x: 600, y: 500, w: 50, h: 50, z: 1,
+          x: 600, y: 500, w: 50, h: 50, z: 199,
           func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat + 0.00005 }))
         },
         3: { 
           type: 'button',
-          x: 550, y: 550, w: 50, h: 50, z: 1,
+          x: 550, y: 550, w: 50, h: 50, z: 199,
           func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon - 0.00005 }))
         },
         4: { 
           type: 'button',
-          x: 600, y: 600, w: 50, h: 50, z: 1,
+          x: 600, y: 600, w: 50, h: 50, z: 199,
           func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat - 0.00005 }))
         },
         5: { 
           type: 'button',
-          x: 650, y: 550, w: 50, h: 50, z: 1,
+          x: 650, y: 550, w: 50, h: 50, z: 199,
           func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon + 0.00005 }))
         },
         6: { 
           type: 'button',
-          x: 600, y: 750, w: 100, h: 100, z: 1,
+          x: 600, y: 750, w: 100, h: 100, z: 199,
           func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat + 0.0005 }))
         },
         7: { 
           type: 'button',
-          x: 500, y: 850, w: 100, h: 100, z: 1,
+          x: 500, y: 850, w: 100, h: 100, z: 199,
           func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon - 0.0005 }))
         },
         8: { 
           type: 'button',
-          x: 600, y: 950, w: 100, h: 100, z: 1,
+          x: 600, y: 950, w: 100, h: 100, z: 199,
           func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat - 0.0005 }))
         },
         9: { 
           type: 'button',
-          x: 700, y: 850, w: 100, h: 100, z: 1,
+          x: 700, y: 850, w: 100, h: 100, z: 199,
           func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon + 0.0005 }))
         },
         10: { 
@@ -1342,7 +1326,7 @@ function App() {
           text: statusText,
           color: "000000",
           fontSize: 20,
-          x: 93, y: 89, w: 465, h: 98, z: 1,
+          x: 93, y: 89, w: 465, h: 98, z: 199,
         },
         ...(activeTask && !taskcompleteRef.current[activeTask.id] && {
           11: { 
@@ -1361,10 +1345,49 @@ function App() {
             type: 'button',
             image: `/t${tutorialStep}.png`,
             x: 0, y: 0, w: 900, h: 1600, z: 10,
+            func: () => {setTutorialStep(n => n+1);},
+          },
+        }),
+        ...(tutorialStep==5 && !isPointInPolygon([userCoords.lat, userCoords.lon], ORANGE_BOUNDARY) && {
+          13: { 
+            type: 'button',
+            image: `/t5.png`,
+            x: 0, y: 0, w: 900, h: 1600, z: 10,
+            func: () => {setTutorialStep(6);},
+          },
+        }),
+        ...([5,6].includes(tutorialStep) && isPointInPolygon([userCoords.lat, userCoords.lon], ORANGE_BOUNDARY) && {
+          14: { 
+            type: 'button',
+            image: `/t6.png`,
+            x: 0, y: 0, w: 900, h: 1600, z: 10,
+            func: () => {setTutorialStep(7);},
+          },
+        }),
+        ...([5,6,7].includes(tutorialStep) && isPointInPolygon([userCoords.lat, userCoords.lon], ORANGE_BOUNDARY) && {
+          15: { 
+            type: 'button',
+            image: '/map_bottom.png',
+            label: `進入大角咀`,
+            x: 191, y: 1248, w: 524, h: 170, z: 11,
             func: () => {
-              if (tutorialStep<4) {setTutorialStep(n => n+1);}
-              else {}
+              setTextboxValue("");
+              goToScene(99, 'fade', 800);
             },
+          },
+        }),
+        ...(taskcompleteRef.current[9] && [12,13].includes(tutorialStep) && {
+          16: { 
+            type: 'button',
+            image: `/t${tutorialStep}.png`,
+            x: 0, y: 0, w: 900, h: 1600, z: 10,
+            func: () => {setTutorialStep(n => n+1);},
+          },
+        }),
+        ...(taskcompleteRef.current[9] && {20: { 
+            type: 'button',
+            x: 580, y: 80, w: 119, h: 107, z: 199,
+            func: () => openOverlay(2),
           },
         })
       },
@@ -2138,7 +2161,7 @@ function App() {
       divs: {
         1: { 
             type: 'button',
-            x: 200, y: 1198, w: 496, h: 147, z: 1,
+            x: 200, y: 1226, w: 496, h: 141, z: 1,
             func: () => goToScene(91, 'fade', 800),
           },
       },
@@ -2146,12 +2169,22 @@ function App() {
     91: {
       wallpaper: '/90_2.png',
       divs: {
+        1: {
+          type: 'checkboxes',
+          onChange: (keys) => {setSelectedModes(keys);},
+          buttons: {
+            1: { x: 376, y: 585, w: 144, h: 145, z: 2},
+            2: { x: 74, y: 846, w: 148, h: 148, z: 2},
+            3: { x: 674, y: 846, w: 148, h: 148, z: 2},
+            4: { x: 376, y: 1116, w: 147, h: 151, z: 2}
+          },
+        },
         2: { 
           type: 'button',
           x: 278, y: 1383, w: 534, h: 160, z: 1,
           func: () => {
-            if (textboxValue=="無間道") {
-              taskcompleteRef.current[3]=true;
+            if (JSON.stringify(selectedModes.sort())==JSON.stringify(['2','3','4'])) {
+              taskcompleteRef.current[9]=true;
               setafterdivid(9);
               goToScene(9, 'crossfade', 800);
             }
@@ -2174,6 +2207,14 @@ function App() {
             openOverlay(5);
           },
         },
+        ...([8,9,10,11].includes(tutorialStep) && {
+          8: { 
+            type: 'button',
+            image: `/t${tutorialStep}.png`,
+            x: 0, y: 0, w: 900, h: 1600, z: 10,
+            func: () => {setTutorialStep(n => n+1);},
+          },
+        }),
       },
     },
     99: {
@@ -2198,7 +2239,15 @@ function App() {
               color: '#3A1301',//'#503414',
             }}>{beforediv[9]}</div>,
             x: 90, y: 220, w: 740, h: 1100, z: 1,
-          }
+          },
+        ...([5,6,7].includes(tutorialStep) && {
+          3: { 
+            type: 'button',
+            image: `/t7.png`,
+            x: 0, y: 0, w: 900, h: 1600, z: 10,
+            func: () => {setTutorialStep(8);},
+          },
+        }),
       },
     },
   };
@@ -2419,7 +2468,7 @@ function App() {
           zIndex,
         }}
       >
-        {scene.isMap && userCoords && <OSMMap coords={userCoords} taskcomplete={taskcompleteRef.current} />}
+        {scene.isMap && userCoords && <OSMMap coords={userCoords} setcoords={setUserCoords} taskcomplete={taskcompleteRef.current} />}
 
         {Object.entries(elements).map(([key, item]) => {
           // 1. Radio Group
