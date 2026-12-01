@@ -14,12 +14,9 @@ const SCENE_ACTION_NAMES = {
   3: { 1: '進入探索地圖', 2: '返回遊戲指南' },
   5: {
     20: '開啟地圖選單', 30: '開啟拼圖收藏',
-    2: '測試位置向北微移', 3: '測試位置向西微移',
-    4: '測試位置向南微移', 5: '測試位置向東微移',
-    6: '測試位置向北移', 7: '測試位置向西移',
-    8: '測試位置向南移', 9: '測試位置向東移',
   },
 };
+
 function actionName(item, sceneId, key) {
   return item.ariaLabel ||
     (typeof item.label === 'string' && item.label.trim()) ||
@@ -60,6 +57,55 @@ const afterdiv = {
   7: <>問了舖頭的負責人，原來以上的隱藏訊息是大角咀福全共物的社區藝術創作。</>,
   8: <>站在洋松街與菩提街的交界處，抬頭便能看到極具反差的街景景觀。<br/><br/>一邊是現代感十足的「形品·星寓」，高聳俐落的外觀展現著新一代住宅的精緻與時尚；而斜對角則是帶有歲月痕跡的「麗華商場」，這座老式社區商場走過了幾十年光景，裡面保留著老髮廊、裁縫店與雜貨鋪，默默紀錄著大角咀最真實的街坊日常。<br/><br/>一新一舊、一高一低，兩座風格截然不同的建築就這樣隔街對望，將這個社區的時代交替壓縮在同一個十字路口。站在這個奇妙的交界點，看著新舊建築在陽光下交織出的影子，也讓人迫不及待想走進其中，尋找隱藏在這些歲月縫隙裡的線索。</>,
   9: <>沒錯，大角咀除了北面與深水埗接壤外，其餘三面原本都是海洋。但經過政府多年來多次的填海造地，現在的大角咀已經找不到任何原始海岸線的痕跡。如果不是這個地名被保留下來，大概沒有人會想到這裡曾經是一個三面環海的地區吧！<br/><br/>在了解這段歷史的同時，我也抵達了大角咀。地圖上顯示出幾處「回憶鎖匙」所在的地點，看來要將它們全部收集齊全，還需要花上不少時間。</>
+}
+
+const hintsdiv = {
+  1: {
+    1: <>先找到風、水、山、月代表的意思。</>,
+    2: <>請留意牌坊的位置。</>
+  },
+  2: {
+    1: <>請觀察圖片，找出缺失的部分。（你可以截圖至手機在上面）</>,
+    2: <>頭四個數字是 7637</>,
+    3: <></>,
+  },
+  22: {
+    1: <>每一個數字對應一幅壁畫。(從左至右)</>,
+    2: <>請找出每幅壁畫共同擁有的元素。</>
+  },
+  3: {
+    1: <>將手機打側，從兩個方向看畫面，找出當中的英文字。</>,
+    2: <>FIND THE THREE CHARACTER MOVIE HIDDEN IN THE IRON GATE</>,
+    3: <>鐵閘之間代表著不同電影。</>,
+  },
+  4: {
+    1: <>每一張電影海報代表一個字。</>,
+    2: <>X代表著字的結構。</>,
+    3: <>留意著色的部分。</>,
+    4: <>先從中間的海報開始會更容易。</>,
+  },
+  5: {
+    1: <></>,
+    2: <></>
+  },
+  6: {
+    1: <></>,
+    2: <></>
+  },
+  7: {
+    1: <>請嘗試以小朋友的角度看看。</>,
+    2: <>請尋找色彩繽紛的地方。</>,
+    3: <>請尋找對應的小人物及零件 (時間: 尋找時鐘/ 尋找目標人物)。</>
+  },
+  8: {
+    1: <>請找到琴鍵代表的小朋友圖案。</>,
+    2: <></>,
+    3: <>每一個小朋友代表一個音符。</>,
+  },
+  9: {
+    1: <>請查看地圖，對比現今及舊時的大角咀。</>,
+    2: <>答案是東面、南面及西面。</>
+  },
 }
 
 // Orange boundary coordinates: [lon, lat] -> converted to [lat, lon]
@@ -1070,6 +1116,8 @@ function App() {
   const [blankText, setBlankText] = useState("");
   const [tutorialStep, setTutorialStep] = useState(1);
   const [currentSceneId, setCurrentSceneId] = useState(1);
+  const [taskId, setTaskId] = useState(9);
+  const [hintId, setHintId] = useState(1);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [userCoords, setUserCoords] = useState({ lat: 0, lon: 0 });
 
@@ -1152,6 +1200,10 @@ function App() {
 
     if (!inOrange) {
       return { text: "💡前往大角咀", activeTask: null };
+    }
+
+    if (!taskcompleteRef.current[9]) {
+      return { text: "📍已到達大角咀", activeTask: null };
     }
 
     for (const task of Object.values(INITIAL_TASKS)) {
@@ -1382,41 +1434,49 @@ function App() {
         2: { 
           type: 'button',
           x: 600, y: 500, w: 50, h: 50, z: 199,
+          noeffect: true,
           func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat + 0.00005 }))
         },
         3: { 
           type: 'button',
           x: 550, y: 550, w: 50, h: 50, z: 199,
+          noeffect: true,
           func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon - 0.00005 }))
         },
         4: { 
           type: 'button',
           x: 600, y: 600, w: 50, h: 50, z: 199,
+          noeffect: true,
           func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat - 0.00005 }))
         },
         5: { 
           type: 'button',
           x: 650, y: 550, w: 50, h: 50, z: 199,
+          noeffect: true,
           func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon + 0.00005 }))
         },
         6: { 
           type: 'button',
           x: 600, y: 750, w: 100, h: 100, z: 199,
+          noeffect: true,
           func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat + 0.0005 }))
         },
         7: { 
           type: 'button',
           x: 500, y: 850, w: 100, h: 100, z: 199,
+          noeffect: true,
           func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon - 0.0005 }))
         },
         8: { 
           type: 'button',
           x: 600, y: 950, w: 100, h: 100, z: 199,
+          noeffect: true,
           func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat - 0.0005 }))
         },
         9: { 
           type: 'button',
           x: 700, y: 850, w: 100, h: 100, z: 199,
+          noeffect: true,
           func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon + 0.0005 }))
         },
         10: { 
@@ -1434,6 +1494,8 @@ function App() {
             x: 191, y: 1248, w: 524, h: 170, z: 1,
             func: () => {
               setTextboxValue("");
+              setTaskId(activeTask.id);
+              setHintId(1);
               goToScene(activeTask.scene, 'fade', 800);
             },
           },
@@ -1443,6 +1505,7 @@ function App() {
             type: 'button',
             image: `/t${tutorialStep}.png`,
             x: 0, y: 0, w: 900, h: 1600, z: 10,
+            noeffect: true,
             func: () => {setTutorialStep(n => n+1);},
           },
         }),
@@ -1451,6 +1514,7 @@ function App() {
             type: 'button',
             image: `/t5.png`,
             x: 0, y: 0, w: 900, h: 1600, z: 10,
+            noeffect: true,
             func: () => {setTutorialStep(6);},
           },
         }),
@@ -1459,10 +1523,11 @@ function App() {
             type: 'button',
             image: `/t6.png`,
             x: 0, y: 0, w: 900, h: 1600, z: 10,
+            noeffect: true,
             func: () => {setTutorialStep(7);},
           },
         }),
-        ...([5,6,7].includes(tutorialStep) && isPointInPolygon([userCoords.lat, userCoords.lon], ORANGE_BOUNDARY) && {
+        ...(tutorialStep>4 && !taskcompleteRef.current[9] && isPointInPolygon([userCoords.lat, userCoords.lon], ORANGE_BOUNDARY) && {
           15: { 
             type: 'button',
             image: '/map_bottom.png',
@@ -1479,6 +1544,7 @@ function App() {
             type: 'button',
             image: `/t${tutorialStep}.png`,
             x: 0, y: 0, w: 900, h: 1600, z: 10,
+            noeffect: true,
             func: () => {setTutorialStep(n => n+1);},
           },
         }),
@@ -1664,6 +1730,8 @@ function App() {
           func: () => {
             if (textboxValue=="76374760") {
               setTextboxValue("");
+              setTaskId(22);
+              setHintId(1);
               goToScene(22, 'crossfade', 800);
             }
             else {
@@ -1929,7 +1997,7 @@ function App() {
         1: { 
             type: 'button',
             x: 200, y: 1201, w: 496, h: 141, z: 1,
-            func: () => goToScene(50, 'fade', 800),
+            func: () => goToScene(9, 'crossfade', 800), //goToScene(50, 'fade', 800),
           },
         2: { 
             type: 'button',
@@ -1973,7 +2041,7 @@ function App() {
         1: { 
             type: 'button',
             x: 203, y: 1201, w: 490, h: 144, z: 1,
-            func: () => goToScene(60, 'fade', 800),
+            func: () => goToScene(9, 'crossfade', 800), //goToScene(60, 'fade', 800),
           },
         2: { 
             type: 'button',
@@ -2114,7 +2182,7 @@ function App() {
       divs: {
         1: { 
             type: 'button',
-            label: '形品星寓',
+            label: '',
             x: 200, y: 1204, w: 502, h: 148, z: 1,
             func: () => goToScene(81, 'fade', 800),
           },
@@ -2309,6 +2377,7 @@ function App() {
           8: { 
             type: 'button',
             image: `/t${tutorialStep}.png`,
+            noeffect: true,
             x: 0, y: 0, w: 900, h: 1600, z: 10,
             func: () => {setTutorialStep(n => n+1);},
           },
@@ -2325,6 +2394,8 @@ function App() {
             x: 191, y: 1348, w: 524, h: 170, z: 2,
             func: () => {
               setTextboxValue("");
+              setTaskId(9);
+              setHintId(1);
               goToScene(90, 'fade', 800);
             },
           },
@@ -2444,6 +2515,46 @@ function App() {
           label: '',
           func: () => closeOverlay(),
         },
+        2: {
+          type: 'button',
+          x: 150, y: 1094, w: 100, h: 98, z: 2,
+          label: '',
+          func: () => {
+            if (hintId!==1) {setHintId(n => n-1);}
+          },
+        },
+        3: {
+          type: 'button',
+          x: 655, y: 1100, w: 91, h: 92, z: 2,
+          label: '',
+          func: () => {
+            if (hintId!==Object.keys(hintsdiv[Math.floor(taskId)]).length) {setHintId(n => n+1);}
+          },
+        },
+        4: {
+          type: 'paragraph',
+          div: <div style={{  
+              fontFamily: 'MyCustomFont',
+              fontSize: '2rem',
+              lineHeight: '1.2',
+              color: '#f2ce6d',//'#503414',
+            }}>{hintsdiv[taskId][hintId]}</div>,
+          x: 143, y: 582, w: 619, h: 487, z: 3
+        },
+        ... (taskId==2 && hintId==3 && {
+          5: {
+            type: 'div',
+            image: '2h.png',
+            x: 143, y: 582, w: 619, h: 487, z: 3
+          },
+        }),
+        ... (taskId==8 && hintId==2 && {
+          6: {
+            type: 'div',
+            image: '8h.png',
+            x: 143, y: 582, w: 619, h: 487, z: 3
+          },
+        })
       },
     },
     6: {
@@ -2679,7 +2790,7 @@ function App() {
                 <button
                   key={key}
                   type="button"
-                  className={`action-div action-interactive ${item.image ? 'vintage-button--asset' : 'vintage-button--baked'}`}
+                  className={`action-div action-interactive ${item.noeffect? 'vintage-button--asset' : 'vintage-button--baked'}`}
                   onClick={() => handleSceneAction(item.func)}
                   aria-label={actionName(item, sceneId, key)}
                   style={itemStyle}
@@ -2693,7 +2804,17 @@ function App() {
           }
 
           return (
-            <button key={key} type="button" className={`action-button ${item.image ? 'vintage-button--asset' : 'vintage-button--baked'}`} aria-label={actionName(item, sceneId, key)} onClick={() => handleSceneAction(item.func, sceneId === 5 && String(key) === '20' ? 'collect' : 'tap')} style={itemStyle}>
+            <button key={key} type="button" 
+            className={`action-button ${item.noeffect? 'vintage-button--asset' : 'vintage-button--baked'}`} 
+            aria-label={actionName(item, sceneId, key)} 
+            onClick={() => handleSceneAction(item.func, sceneId === 5 && String(key) === '20' ? 'collect' : 'tap')} 
+            style={
+            {...itemStyle,
+              fontFamily: 'MyCustomFont',
+              fontSize: '1.5rem',
+              lineHeight: '1.2',
+              color: '#3A1301',
+            }}>
               {item.label}
             </button>
           );
@@ -2757,9 +2878,15 @@ function App() {
                     key={`overlay-btn-${key}`}
                     type="button"
                     aria-label={item.ariaLabel || item.label || (key === '1' ? '關閉提示' : `提示操作 ${key}`)}
-                    className={`action-button ${item.image ? 'vintage-button--asset' : 'vintage-button--baked'}`}
+                    className={`action-button ${item.noeffect? 'vintage-button--asset' : 'vintage-button--baked'}`}
                     onClick={() => handleSceneAction(item.func)}
-                    style={itemStyle}
+                    style={
+                    {...itemStyle,
+                      fontFamily: 'MyCustomFont',
+                      fontSize: '1.5rem',
+                      lineHeight: '1.2',
+                      color: '#3A1301',
+                    }}
                   >
                     {item.label}
                   </button>
@@ -2824,7 +2951,7 @@ function App() {
                       overflowWrap: 'break-word',
                     }}
                   >
-                    {item.text}
+                    {item.div}
                   </div>
                 );
               }
@@ -2833,7 +2960,7 @@ function App() {
                 <button
                   key={`overlay-div-${key}`}
                   type="button"
-                  className={`action-div action-interactive ${item.image ? 'vintage-button--asset' : 'vintage-button--baked'}`}
+                  className={`action-div action-interactive ${item.noeffect? 'vintage-button--asset' : 'vintage-button--baked'}`}
                   aria-label={item.ariaLabel || item.label || `提示操作 ${key}`}
                   onClick={() => handleSceneAction(item.func)}
                   style={itemStyle}
