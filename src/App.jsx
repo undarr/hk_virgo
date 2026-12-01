@@ -1509,6 +1509,7 @@ function App() {
             func: () => {setTutorialStep(n => n+1);},
           },
         }),
+        /*
         ...(tutorialStep==5 && !isPointInPolygon([userCoords.lat, userCoords.lon], ORANGE_BOUNDARY) && {
           13: { 
             type: 'button',
@@ -1519,6 +1520,16 @@ function App() {
           },
         }),
         ...([5,6].includes(tutorialStep) && isPointInPolygon([userCoords.lat, userCoords.lon], ORANGE_BOUNDARY) && {
+          14: { 
+            type: 'button',
+            image: `/t6.png`,
+            x: 0, y: 0, w: 900, h: 1600, z: 10,
+            noeffect: true,
+            func: () => {setTutorialStep(7);},
+          },
+        }),
+        */
+       ...([5,6].includes(tutorialStep) && {
           14: { 
             type: 'button',
             image: `/t6.png`,
@@ -2414,7 +2425,7 @@ function App() {
             type: 'button',
             image: `/t7.png`,
             x: 0, y: 0, w: 900, h: 1600, z: 10,
-            func: () => {setTutorialStep(8);},
+            func: () => {setTutorialStep(9);},
           },
         }),
       },
