@@ -8,7 +8,7 @@
   height: 100%;
   overflow: hidden;
   position: fixed;
-  /*touch-action: none;*/
+  touch-action: none;
   -webkit-overflow-scrolling: 'touch';
   background-color: #000;
 }
@@ -369,4 +369,239 @@ button:active {
 .action-paragraph::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.4);
   border-radius: 3px;
+}
+
+/* HKVIRGO UI/UX polish (non-invasive): artwork, coordinates and scenes unchanged. */
+.action-button,
+.action-interactive,
+.radio-button {
+  -webkit-tap-highlight-color: rgba(241, 204, 134, 0.22);
+  touch-action: manipulation;
+}
+
+/* Only paint feedback while the user is pressing; do not add visible UI at rest. */
+.action-button:active,
+.action-interactive:active {
+  filter: brightness(0.88);
+}
+
+/* Keyboard focus must remain visible even for transparent image hotspots. */
+.action-button:focus-visible,
+.action-interactive:focus-visible,
+.action-textbox:focus-visible {
+  outline: 3px solid #f7c768;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 2px rgba(45, 27, 12, 0.8), 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+
+.action-interactive {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background-color: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.action-textbox {
+  caret-color: #603b18;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.action-textbox:focus {
+  border-color: #86571e;
+  box-shadow: 0 0 0 3px rgba(247, 199, 104, 0.35), 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Preserve the pre-existing selection highlight; add a clear inner marker. */
+.radio-button.is-selected::after {
+  content: '��';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: clamp(16px, 5vw, 24px);
+  height: clamp(16px, 5vw, 24px);
+  border-radius: 50%;
+  background: #fff4d6;
+  color: #4a3019;
+  border: 1px solid #6c4b21;
+  font: 700 14px/1 system-ui, sans-serif;
+  pointer-events: none;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-gps-marker::after,
+  .yellow-badge-inner,
+  .green-badge-inner { animation: none !important; }
+  .action-button,
+  .action-interactive,
+  .radio-button,
+  .action-textbox { transition: none !important; }
+}
+
+/* Round 2 �� vintage tactile polish, retaining the original baked-in artwork.
+   Buttons painted on the wallpaper must NEVER be translated or scaled: moving only
+   an invisible hotspot makes the plaque appear detached from the artwork. */
+.vintage-button--baked,
+.vintage-button--asset {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: filter 110ms ease-out, box-shadow 110ms ease-out, transform 130ms cubic-bezier(.2,.8,.3,1);
+}
+
+/* Buttons baked into the background MUST remain completely frameless.
+   The existing wallpaper already contains the plaque artwork. A soft elliptical
+   contact glow is the only press feedback; no rectangular inset shadows. */
+.vintage-button--baked {
+  border: 0;
+  box-shadow: none;
+  position: absolute;
+  isolation: isolate;
+}
+.vintage-button--baked::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  /* Stronger, fully feathered oval light; no hard-edged box or new artwork. */
+  inset: 8% 5%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center,
+    rgba(255,218,139,.52) 0%,
+    rgba(245,187,88,.34) 30%,
+    rgba(204,128,45,.12) 55%,
+    transparent 76%);
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.vintage-button--baked:active {
+  transform: none;
+  filter: none;
+  box-shadow: none;
+  border: 0;
+}
+.vintage-button--baked:active::after { opacity: 1; }
+/* Keep keyboard focus accessible; never draw a touch-time rectangle. */
+.vintage-button--baked:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+.vintage-button--baked:focus-visible { box-shadow: none; }
+
+/* Only independent artwork can safely 'sink' and rebound. */
+.vintage-button--asset:active {
+  transform: translateY(1.5px) scale(.985);
+  filter: brightness(.92) sepia(.1);
+  box-shadow: inset 0 2px 6px rgba(37,21,7,.15);
+}
+
+/* Transparent hotspots should not unexpectedly show a modern grey UI fill. */
+.vintage-button--baked,
+.vintage-button--baked:active {
+  background-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vintage-button--baked, .vintage-button--asset { transition: none !important; }
+  .vintage-button--asset:active { transform: none; }
+  .vintage-button--baked::after { transition: none !important; }
+}
+
+
+/* Round 3 �� puzzle feedback. No changes to answer checks, scene flow or artwork. */
+/* The original wrong-answer graphic remains intact; its whole panel gives a
+   brief, restrained horizontal nudge when the overlay first appears. */
+.puzzle-wrong-layer {
+  animation: hkv-wrong-nudge 340ms ease-out both;
+  transform-origin: 50% 50%;
+}
+@keyframes hkv-wrong-nudge {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-0.55%); }
+  44% { transform: translateX(0.5%); }
+  66% { transform: translateX(-0.3%); }
+  84% { transform: translateX(0.18%); }
+}
+
+/* Scene 9 is the existing completion scene. A frameless, soft golden bloom
+   reinforces success for a moment without replacing the designer's artwork. */
+.puzzle-success-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background: radial-gradient(ellipse 55% 36% at 50% 50%,
+    rgba(255, 229, 147, .34) 0%,
+    rgba(232, 180, 76, .16) 38%,
+    transparent 78%);
+  animation: hkv-success-bloom 2200ms ease-in-out infinite;
+}
+@keyframes hkv-success-bloom {
+  0% { opacity: 0; transform: scale(.88); }
+  36% { opacity: 1; transform: scale(1); }
+  70% { opacity: .62; transform: scale(1.035); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+
+/* Make the existing selected-answer marker settle like a game token.
+   No box borders are added around the underlying option artwork. */
+.radio-button.is-selected::after {
+  animation: hkv-option-select 400ms cubic-bezier(.18,.75,.22,1.2) both;
+}
+@keyframes hkv-option-select {
+  0% { opacity: .25; transform: scale(.55); }
+  65% { opacity: 1; transform: scale(1.23); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .puzzle-wrong-layer,
+  .puzzle-success-layer::after,
+  .radio-button.is-selected::after {
+    animation: none !important;
+  }
+  .puzzle-success-layer::after { opacity: 0; }
+}
+
+
+/* HKVIRGO Round 5 �� artwork-first interactive polish.
+   No dashboard, new rectangles, image replacement or scene coordinate edits. */
+/* Existing fade/crossfade timing stays intact; texture briefly settles on scene entry. */
+.hkv-scene-art { animation: hkv-scene-settle 420ms ease-out both; }
+@keyframes hkv-scene-settle {
+  from { filter: brightness(.94) sepia(.055); }
+  to   { filter: brightness(1) sepia(0); }
+}
+/* Existing image-based overlay appears like a tangible page, no modern card frame. */
+.hkv-overlay-enter { animation: hkv-overlay-reveal 240ms cubic-bezier(.18,.75,.3,1) both; }
+.puzzle-wrong-layer.hkv-overlay-enter { animation: hkv-wrong-nudge 340ms ease-out both; }
+@keyframes hkv-overlay-reveal {
+  from { opacity: .72; transform: scale(.975); filter: brightness(.92); }
+  to   { opacity: 1; transform: scale(1); filter: brightness(1); }
+}
+/* The original 40_mag1/2/3 magnifier artwork subtly settles in. */
+.hkv-clue-overlay { transform-origin: 50% 44%; }
+/* Only existing, genuinely unlocked /puzN.png overlays animate.
+   No rectangle or new asset appears over unfinished puzzle slots. */
+.hkv-collected-piece { animation: hkv-piece-land 510ms cubic-bezier(.2,.72,.25,1) both; }
+@keyframes hkv-piece-land {
+  0%   { opacity: 0; transform: translateY(-1.2%) scale(1.045); filter: brightness(1.12); }
+  75%  { opacity: 1; transform: translateY(0) scale(.995); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: brightness(1); }
+}
+/* Reuse the existing Leaflet badge; pulsing is confined to the badge itself. */
+.hkv-marker-touched { animation: hkv-marker-touch 520ms ease-out both; transform-origin: center bottom; }
+@keyframes hkv-marker-touch {
+  0%,100% { transform: scale(1); filter: brightness(1); }
+  35% { transform: scale(1.075); filter: brightness(1.16); }
+}
+@media (prefers-reduced-motion: reduce) {
+ .hkv-scene-art,.hkv-overlay-enter,.hkv-clue-overlay,
+ .hkv-collected-piece,.hkv-marker-touched { animation: none !important; }
 }

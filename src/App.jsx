@@ -5,6 +5,28 @@ import './index.css';
 const BASE_WIDTH = 900;
 const BASE_HEIGHT = 1600;
 
+// Accessibility names for artwork-only hotspots. Keep original scene coordinates and art.
+const SCENE_ACTION_NAMES = {
+  1: { 1: '開始遊戲' },
+  2: { 1: '下一頁遊戲指南', 2: '返回首頁' },
+  6: { 1: '繼續遊戲', 2: '返回上一頁指南' },
+  7: { 1: '繼續遊戲', 2: '返回上一頁指南' },
+  3: { 1: '進入探索地圖', 2: '返回遊戲指南' },
+  5: {
+    20: '開啟地圖選單', 30: '開啟拼圖收藏',
+    2: '測試位置向北微移', 3: '測試位置向西微移',
+    4: '測試位置向南微移', 5: '測試位置向東微移',
+    6: '測試位置向北移', 7: '測試位置向西移',
+    8: '測試位置向南移', 9: '測試位置向東移',
+  },
+};
+function actionName(item, sceneId, key) {
+  return item.ariaLabel ||
+    (typeof item.label === 'string' && item.label.trim()) ||
+    SCENE_ACTION_NAMES[sceneId]?.[key] ||
+    `畫面 ${sceneId} 操作 ${key}`;
+}
+
 const NOTE_OFFSETS = {
   C: 0, 'C#': 1, Db: 1,
   D: 2, 'D#': 3, Eb: 3,
@@ -295,43 +317,57 @@ function OSMMap({ coords, setcoords, taskcomplete }) {
         }
 
         // Draw task polygon
-        const poly = window.L.polygon(taskCoords, {
-          color: strokeColor,
-          weight: 3,
-          fillColor: fillColor,
-          fillOpacity: 0.6,
+      const poly = window.L.polygon(taskCoords, {
+        color: strokeColor,
+        weight: 3,
+        fillColor: fillColor,
+        fillOpacity: 0.6,
+      });
+
+      poly.on('click', () => {
+        onMapTouch?.();
+        const originalWeight = 3;
+        poly.setStyle({ weight: 5 });
+        setTimeout(() => { if (mapInstanceRef.current) poly.setStyle({ weight: originalWeight }); }, 420);
+      });
+      taskGroupRef.current.addLayer(poly);
+      poly.bringToFront(); // Ensure it renders above the orange boundary
+
+      // Centroid badge if user is inside this specific task
+      if (userInTask) {
+        const centroid = getCentroid(taskCoords);
+        const badgeHtml = `
+          <div class="task-badge-wrapper">
+            <div class="${badgeClass}">
+              <span class="${dotClass}"></span>
+              <span>${task.label}</span>
+            </div>
+          </div>
+        `;
+        /*
+        <div class="${badgeClass}">
+              <span class="${dotClass}"></span>
+              <span>${task.label}</span>
+            </div>
+        */
+        const badgeIcon = window.L.divIcon({
+          className: 'task-yellow-badge',
+          html: badgeHtml,
+          iconSize: [0, 0],
         });
 
-        taskGroupRef.current.addLayer(poly);
-        poly.bringToFront(); // Ensure it renders above the orange boundary
-
-        // Centroid badge if user is inside this specific task
-        if (userInTask) {
-          const centroid = getCentroid(taskCoords);
-          const badgeHtml = `
-            <div class="task-badge-wrapper">
-              <div class="${badgeClass}">
-                <span class="${dotClass}"></span>
-                <span>${task.label}</span>
-              </div>
-            </div>
-          `;
-          /*
-          <div class="${badgeClass}">
-                <span class="${dotClass}"></span>
-                <span>${task.label}</span>
-              </div>
-          */
-          const badgeIcon = window.L.divIcon({
-            className: 'task-yellow-badge',
-            html: badgeHtml,
-            iconSize: [0, 0],
-          });
-
-          const badgeMarker = window.L.marker(centroid, { icon: badgeIcon });
-          taskGroupRef.current.addLayer(badgeMarker);
-        }
-      });
+        const badgeMarker = window.L.marker(centroid, { icon: badgeIcon, keyboard: true });
+        badgeMarker.on('click', () => {
+          onMapTouch?.();
+          const badgeEl = badgeMarker.getElement()?.querySelector('.task-badge-wrapper');
+          if (!badgeEl) return;
+          badgeEl.classList.remove('hkv-marker-touched');
+          void badgeEl.offsetWidth;
+          badgeEl.classList.add('hkv-marker-touched');
+        });
+        taskGroupRef.current.addLayer(badgeMarker);
+      }
+    });
     }
   };
 
@@ -403,11 +439,11 @@ function OSMMap({ coords, setcoords, taskcomplete }) {
  * Radio Button Group Component
  * Identical to regular action-buttons, shaded blue when selected.
  */
-function RadioGroup({ config }) {
+function RadioGroup({ config, onInteract }) {
   const [selectedKey, setSelectedKey] = useState(config.defaultValue || null);
 
   return (
-    <div className="radio-group" style={{ zIndex: config.z || 2 }}>
+    <div className="radio-group" role="radiogroup" aria-label={config.ariaLabel || '選擇答案'} style={{ zIndex: config.z || 2 }}>
       {Object.entries(config.buttons || {}).map(([key, btn]) => {
         const isSelected = selectedKey === key;
         const bgImage = btn.image
@@ -417,9 +453,14 @@ function RadioGroup({ config }) {
         return (
           <button
             key={`radio-${key}`}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            aria-label={btn.ariaLabel || btn.label || `選項 ${key}`}
             className={`action-button radio-button ${isSelected ? 'is-selected' : ''}`}
             onClick={() => {
               setSelectedKey(key);
+              onInteract?.();
               if (btn.func) btn.func(key);
             }}
             style={{
@@ -446,13 +487,14 @@ function RadioGroup({ config }) {
  * Checkboxes Group Component
  * Allows multi-select, reuses identical CSS as radio buttons (shaded blue when selected)
  */
-function CheckboxesGroup({ config }) {
+function CheckboxesGroup({ config, onInteract }) {
   // Store selected IDs in a Set: e.g. ['1', '2']
   const [selectedKeys, setSelectedKeys] = useState(
     new Set(config.defaultValues ? config.defaultValues.map(String) : [])
   );
 
   const toggleKey = (key, btn) => {
+    onInteract?.();
     setSelectedKeys((prev) => {
       const next = new Set(prev);
       if (next.has(key)) {
@@ -469,7 +511,7 @@ function CheckboxesGroup({ config }) {
   };
 
   return (
-    <div className="radio-group checkboxes-group" style={{ zIndex: config.z || 2 }}>
+    <div className="radio-group checkboxes-group" role="group" aria-label={config.ariaLabel || '多選答案'} style={{ zIndex: config.z || 2 }}>
       {Object.entries(config.buttons || {}).map(([key, btn]) => {
         const isSelected = selectedKeys.has(key);
         const bgImage = btn.image
@@ -479,6 +521,10 @@ function CheckboxesGroup({ config }) {
         return (
           <button
             key={`checkbox-${key}`}
+            type="button"
+            role="checkbox"
+            aria-checked={isSelected}
+            aria-label={btn.ariaLabel || btn.label || `選項 ${key}`}
             className={`action-button radio-button ${isSelected ? 'is-selected' : ''}`}
             onClick={() => toggleKey(key, btn)}
             style={{
@@ -986,6 +1032,41 @@ function App() {
     };
   }, []);
 
+  // Round 5: optional, quiet game feedback (no new artwork or screen controls).
+  // AudioContext is created only after an actual user gesture; unsupported devices fall back silently.
+  const playUiCue = (kind = 'tap') => {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtxRef.current) audioCtxRef.current = new Ctx();
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') void ctx.resume();
+      const now = ctx.currentTime;
+      const frequency = kind === 'collect' ? 660 : kind === 'clue' ? 510 : kind === 'close' ? 330 : 420;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(frequency, now);
+      if (kind === 'collect') osc.frequency.exponentialRampToValueAtTime(880, now + .16);
+      gain.gain.setValueAtTime(.0001, now);
+      gain.gain.exponentialRampToValueAtTime(.045, now + .013);
+      gain.gain.exponentialRampToValueAtTime(.0001, now + (kind === 'collect' ? .22 : .105));
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + (kind === 'collect' ? .23 : .12));
+      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+    } catch (_) { /* Browser audio is optional. */ }
+  };
+  const tactileCue = (kind = 'tap') => {
+    playUiCue(kind);
+    // Tiny haptic on devices that implement vibration; browsers may ignore it.
+    if (kind !== 'close' && navigator.vibrate) {
+      try { navigator.vibrate(kind === 'collect' ? 16 : 9); } catch (_) { /* optional */ }
+    }
+  };
+  const handleSceneAction = (callback, kind = 'tap') => {
+    tactileCue(kind);
+    callback?.();
+  };
   const [blankText, setBlankText] = useState("");
   const [tutorialStep, setTutorialStep] = useState(1);
   const [currentSceneId, setCurrentSceneId] = useState(1);
@@ -1004,7 +1085,24 @@ function App() {
   const [currentOverlayId, setCurrentOverlayId] = useState(null);
 
   const openOverlay = (id) => setCurrentOverlayId(id);
-  const closeOverlay = () => setCurrentOverlayId(null);
+  const closeOverlay = () => {
+    playUiCue('close');
+    setCurrentOverlayId(null);
+  };
+
+  // Let keyboard / assistive-technology users dismiss the existing overlay.
+  useEffect(() => {
+    if (currentOverlayId === null) return;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setCurrentOverlayId(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [currentOverlayId]);
+
 
   const [blackFade, setBlackFade] = useState({ opacity: 1, duration: 0 });
   const [crossfade, setCrossfade] = useState(null);
@@ -2286,7 +2384,7 @@ function App() {
         },
         2: { 
           type: 'text',
-          text: Object.values(taskcompleteRef.current).filter(Boolean).length.toString(),
+          text: (Math.max(0,Object.values(taskcompleteRef.current).filter(Boolean).length-1)).toString(),
           color: "#f2ce6d",
           fontSize: 30,
           x: 469, y: 1365, w: 50, h: 69, z: 2,
@@ -2460,7 +2558,7 @@ function App() {
 
     return (
       <div
-        className="scene-layer"
+        className={`scene-layer hkv-scene-art ${sceneId === 9 ? 'puzzle-success-layer' : ''}`}
         style={{
           backgroundImage: scene.isMap ? 'none' : `url(${scene.wallpaper})`,
           opacity,
@@ -2468,16 +2566,16 @@ function App() {
           zIndex,
         }}
       >
-        {scene.isMap && userCoords && <OSMMap coords={userCoords} setcoords={setUserCoords} taskcomplete={taskcompleteRef.current} />}
+        {scene.isMap && userCoords && <OSMMap coords={userCoords} setcoords={setUserCoords} taskcomplete={taskcompleteRef.current} onMapTouch={() => tactileCue('tap')} />}
 
         {Object.entries(elements).map(([key, item]) => {
           // 1. Radio Group
           if (item.type === 'radio') {
-            return <RadioGroup key={key} config={item} />;
+            return <RadioGroup key={key} config={item} onInteract={() => tactileCue('tap')} />;
           }
 
           if (item.type === 'checkboxes') {
-            return <CheckboxesGroup key={key} config={item} />;
+            return <CheckboxesGroup key={key} config={item} onInteract={() => tactileCue('tap')} />;
           }
 
           // 2. Generators & Slots
@@ -2541,6 +2639,9 @@ function App() {
                 type="text"
                 className="action-textbox"
                 style={itemStyle}
+                aria-label={item.ariaLabel || item.placeholder || `謎題答案輸入 ${key}`}
+                autoComplete="off"
+                spellCheck={false}
                 placeholder={item.placeholder || ''}
                 value={item.value !== undefined ? item.value : undefined}
                 onChange={item.onChange}
@@ -2574,20 +2675,25 @@ function App() {
 
           if (item.type === 'div') {
             return (
-              <div key={key} className="action-div" onClick={item.func} style={itemStyle}>
-                {item.label}
-              </div>
+              item.func ? (
+                <button
+                  key={key}
+                  type="button"
+                  className={`action-div action-interactive ${item.image ? 'vintage-button--asset' : 'vintage-button--baked'}`}
+                  onClick={() => handleSceneAction(item.func)}
+                  aria-label={actionName(item, sceneId, key)}
+                  style={itemStyle}
+                >
+                  {item.label}
+                </button>
+              ) : (
+                <div key={key} className="action-div" style={itemStyle}>{item.label}</div>
+              )
             );
           }
 
           return (
-            <button key={key} className="action-button" onClick={item.func} style={
-              {...itemStyle,
-                fontFamily: 'MyCustomFont',
-                fontSize: '1.5rem',
-                lineHeight: '1.2',
-                color: '#3A1301',
-              }}>
+            <button key={key} type="button" className={`action-button ${item.image ? 'vintage-button--asset' : 'vintage-button--baked'}`} aria-label={actionName(item, sceneId, key)} onClick={() => handleSceneAction(item.func, sceneId === 5 && String(key) === '20' ? 'collect' : 'tap')} style={itemStyle}>
               {item.label}
             </button>
           );
@@ -2616,7 +2722,10 @@ function App() {
 
         {/* 2. The 9:16 Overlay Content */}
         <div
-          className="scene-layer overlay-layer"
+          className={`scene-layer overlay-layer hkv-overlay-enter ${currentOverlayId === 1 ? 'puzzle-wrong-layer' : ''} ${[6, 7, 8].includes(currentOverlayId) ? 'hkv-clue-overlay' : ''}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={currentOverlayId === 1 ? '答案未正確，請再試一次' : '遊戲提示'}
           style={{
             zIndex: 1000,
             backgroundImage: overlay.wallpaper ? `url(${overlay.wallpaper})` : 'none',
@@ -2646,14 +2755,11 @@ function App() {
                 return (
                   <button
                     key={`overlay-btn-${key}`}
-                    className="action-button"
-                    onClick={item.func}
-                    style={{...itemStyle,
-                      fontFamily: 'MyCustomFont',
-                      fontSize: '1rem',
-                      lineHeight: '1.2',
-                      color: '#503414',
-                    }}
+                    type="button"
+                    aria-label={item.ariaLabel || item.label || (key === '1' ? '關閉提示' : `提示操作 ${key}`)}
+                    className={`action-button ${item.image ? 'vintage-button--asset' : 'vintage-button--baked'}`}
+                    onClick={() => handleSceneAction(item.func)}
+                    style={itemStyle}
                   >
                     {item.label}
                   </button>
@@ -2723,13 +2829,19 @@ function App() {
                 );
               }
 
-              return (
-                <div
+              return item.func ? (
+                <button
                   key={`overlay-div-${key}`}
-                  className="action-div"
-                  onClick={item.func}
+                  type="button"
+                  className={`action-div action-interactive ${item.image ? 'vintage-button--asset' : 'vintage-button--baked'}`}
+                  aria-label={item.ariaLabel || item.label || `提示操作 ${key}`}
+                  onClick={() => handleSceneAction(item.func)}
                   style={itemStyle}
                 >
+                  {item.label}
+                </button>
+              ) : (
+                <div key={`overlay-div-${key}`} className={`action-div ${currentOverlayId === 2 && item.image?.startsWith('/puz') ? 'hkv-collected-piece' : ''}`} style={{...itemStyle, animationDelay: currentOverlayId === 2 ? `${Number(key) * 65}ms` : '0ms'}}>
                   {item.label}
                 </div>
               );
