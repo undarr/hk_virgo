@@ -3013,3 +3013,5 @@ function App() {
 }
 
 export default App;
+// Batch A：僅供動效預覽頁讀取原有故事文字（不改動任何內容或遊戲流程）。
+export { beforediv, afterdiv };

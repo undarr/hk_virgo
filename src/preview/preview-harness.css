@@ -1,0 +1,21 @@
+/* 預覽外殼（開發工具樣式，不屬於遊戲 UI） */
+html, body, #root { margin: 0; min-height: 100%; background: #1b1714; color: #eee; }
+.pvh { font: 13px/1.4 -apple-system, BlinkMacSystemFont, 'PingFang HK', sans-serif; }
+.pvh-bar {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+  padding: 10px 16px; background: #2a231e; border-bottom: 1px solid #3d332b;
+}
+.pvh-bar label { display: inline-flex; gap: 6px; align-items: center; }
+.pvh-bar select, .pvh-bar button { font: inherit; padding: 3px 8px; }
+.pvh-note { margin: 10px 16px 0; color: #d9c7a8; }
+.pvh-main { display: flex; gap: 16px; padding: 12px 16px 32px; align-items: flex-start; }
+.pvh-frames { display: flex; flex-wrap: wrap; gap: 18px; flex: 1; }
+.pvh-device { margin: 0; overflow: hidden; }
+.pvh-device figcaption { height: 22px; color: #aaa; }
+.pvh-device iframe { border: 0; background: #000; display: block; box-shadow: 0 0 0 1px #3d332b; }
+.pvh-log { width: 300px; flex: none; max-height: 80vh; overflow: auto; background: #241e1a; padding: 8px 12px; border: 1px solid #3d332b; }
+.pvh-log h2 { font-size: 13px; margin: 4px 0 8px; }
+.pvh-log ol { margin: 0; padding-left: 18px; }
+.pvh-log li { margin: 2px 0; }
+.pvh-log code { color: #c9a66b; }

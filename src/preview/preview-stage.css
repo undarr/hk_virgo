@@ -1,0 +1,25 @@
+/* 預覽專用（僅 QA 輔助標示，不屬於遊戲 UI） */
+.pv-debug-box {
+  border: 1px dashed rgba(0, 160, 255, .9);
+  background: rgba(0, 160, 255, .08);
+  pointer-events: none;
+  z-index: 50;
+  box-sizing: border-box;
+}
+.pv-debug-box span {
+  position: absolute; left: 2px; top: 2px;
+  font: 10px/1.2 -apple-system, sans-serif;
+  color: #fff; background: rgba(0, 120, 200, .85);
+  padding: 1px 4px;
+}
+.pv-replay {
+  position: absolute; right: 8px; top: 8px; z-index: 60;
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 0; background: rgba(0,0,0,.45); color: #fff; font-size: 16px;
+  font-family: -apple-system, sans-serif;
+}
+.pv-counter {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: 'MyCustomFont', sans-serif; color: #3A1301; font-size: 1.25rem; text-align: center;
+}
+.pv-counter small { font-size: .7rem; opacity: .7; margin-top: .4em; }
