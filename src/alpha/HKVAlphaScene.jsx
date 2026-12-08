@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import './HKVAlphaScene.css';
+import VintageButton from '../components/hkv/VintageButton';
+import { useReducedMotion } from '../components/hkv/motionContext';
+import '../components/hkv/hkv-motion.css';
+
+// Batch A 對齊（相對 Kit 原檔的改動，只有三處）：
+// 1. ArtButton 改用共用 VintageButton（pointer 按壓狀態、防連點、無矩形高亮；數值沿用本 Kit 的 v4.1）。
+// 2. 減少動態改用 useReducedMotion()，可即時跟隨系統設定及預覽開關。
+// 3. 按鈕出現前的不可點狀態改由計時器設定，不在 effect 內同步 setState。
+// 其餘 Artwork / InkArtwork 演算法、座標、時間全部保持 Kit 原樣。
 
 // Source artwork: Kelvin Kwok, 1.1 Cover v2 / 2.1 Location Intro v2.
 // Original PSD-export coordinates are 942 x 1670. All positions remain proportional.
@@ -21,7 +30,7 @@ function Artwork({ id, xywh, delay = 0, duration = 700, float = false, alt = '',
 
 // Pixel-based, irregular ink frontier. For text PNGs, each original PNG line is
 // revealed without retyping Chinese characters or shipping third-party fonts.
-function InkArtwork({ id, xywh, delay, duration, lines = 1, skipped = false }) {
+function InkArtwork({ id, xywh, delay, duration, lines = 1, skipped = false, reduced = false }) {
   const canvasRef = useRef(null);
   const rafRef = useRef(0);
   useEffect(() => {
@@ -29,7 +38,6 @@ function InkArtwork({ id, xywh, delay, duration, lines = 1, skipped = false }) {
     const [,, width, height] = xywh;
     let cancelled = false;
     const image = new Image();
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     image.onload = () => {
       if (cancelled) return;
       canvas.width = width;
@@ -90,22 +98,28 @@ function InkArtwork({ id, xywh, delay, duration, lines = 1, skipped = false }) {
     };
     image.src = asset(id);
     return () => { cancelled = true; cancelAnimationFrame(rafRef.current); };
-  }, [id, xywh.join(','), delay, duration, lines, skipped]);
+  }, [id, xywh.join(','), delay, duration, lines, skipped, reduced]);
   return <canvas aria-hidden="true" ref={canvasRef} className="hkva-ink" style={box(...xywh)} />;
 }
 
-function ArtButton({ id, xywh, delay, onClick, label, skipped }) {
-  const [visible, setVisible] = useState(false);
+function ArtButton({ id, xywh, delay, onClick, label, skipped, reduced }) {
+  const [visibleKey, setVisibleKey] = useState(null);
+  const key = `${id}:${delay}`;
   useEffect(() => {
-    setVisible(false);
-    const timer = setTimeout(() => setVisible(true), delay);
+    const timer = setTimeout(() => setVisibleKey(key), delay);
     return () => clearTimeout(timer);
-  }, [id, delay]);
-  return <button type="button" aria-label={label} className={`hkva-button ${skipped ? 'hkva-skip' : ''}`}
-    style={{ ...box(...xywh), '--hkv-delay': `${delay}ms`, pointerEvents: (visible || skipped) ? 'auto' : 'none' }}
-    onClick={(event) => { event.stopPropagation(); onClick?.(); }}>
-    <img alt="" draggable="false" src={asset(id)} />
-  </button>;
+  }, [key, delay]);
+  const visible = skipped || reduced || visibleKey === key;
+  return (
+    <VintageButton
+      variant="asset"
+      src={asset(id)}
+      ariaLabel={label}
+      className={`hkva-btn-enter ${skipped || reduced ? 'hkva-skip' : ''}`}
+      style={{ ...box(...xywh), '--hkv-delay': `${delay}ms`, pointerEvents: visible ? 'auto' : 'none' }}
+      onPress={(event) => { event.stopPropagation(); onClick?.(); }}
+    />
+  );
 }
 
 const COVER = [
@@ -134,6 +148,7 @@ const INTRO = [
 
 export default function HKVAlphaScene({ sceneId, onPrimary, onBack }) {
   const isCover = sceneId === 1;
+  const reduced = useReducedMotion();
   const [skipped, setSkipped] = useState(false);
   const [ready, setReady] = useState(false);
   const wait = isCover ? 3730 : 5550;
@@ -146,19 +161,19 @@ export default function HKVAlphaScene({ sceneId, onPrimary, onBack }) {
   const artworks = isCover ? COVER : INTRO;
   return <div className="hkva-root" onClick={skip} aria-label={isCover ? '首頁動畫' : '遊戲指南動畫'}>
     {artworks.map(([id, xywh, delay, duration, float], i) =>
-      <Artwork key={`${id}-${i}`} id={id} xywh={xywh} delay={delay} duration={duration} float={float} skipped={skipped} />)}
+      <Artwork key={`${id}-${i}`} id={id} xywh={xywh} delay={delay} duration={duration} float={float} skipped={skipped || reduced} />)}
     {isCover ? <>
-      <InkArtwork id="cover-tagline" xywh={[247,360,427,29]} delay={1320} duration={1050} skipped={skipped} />
-      <InkArtwork id="cover-title" xywh={[143,417,627,390]} delay={1690} duration={1870} skipped={skipped} />
-      <ArtButton id="cover-button" xywh={[160,1289,629,206]} delay={3730} skipped={skipped}
+      <InkArtwork id="cover-tagline" xywh={[247,360,427,29]} delay={1320} duration={1050} skipped={skipped} reduced={reduced} />
+      <InkArtwork id="cover-title" xywh={[143,417,627,390]} delay={1690} duration={1870} skipped={skipped} reduced={reduced} />
+      <ArtButton id="cover-button" xywh={[160,1289,629,206]} delay={3730} skipped={skipped} reduced={reduced}
         label="進入大角咀" onClick={() => onPrimary?.()} />
     </> : <>
-      <InkArtwork id="intro-p1-text" xywh={[283,455,555,227]} delay={1110} duration={1850} lines={5} skipped={skipped} />
-      <InkArtwork id="intro-p2-text" xywh={[283,842,555,227]} delay={2530} duration={1850} lines={5} skipped={skipped} />
-      <InkArtwork id="intro-p3-text" xywh={[283,1230,555,131]} delay={3900} duration={1450} lines={3} skipped={skipped} />
-      <ArtButton id="intro-back" xywh={[21,0,180,172]} delay={180} skipped={skipped}
+      <InkArtwork id="intro-p1-text" xywh={[283,455,555,227]} delay={1110} duration={1850} lines={5} skipped={skipped} reduced={reduced} />
+      <InkArtwork id="intro-p2-text" xywh={[283,842,555,227]} delay={2530} duration={1850} lines={5} skipped={skipped} reduced={reduced} />
+      <InkArtwork id="intro-p3-text" xywh={[283,1230,555,131]} delay={3900} duration={1450} lines={3} skipped={skipped} reduced={reduced} />
+      <ArtButton id="intro-back" xywh={[21,0,180,172]} delay={180} skipped={skipped} reduced={reduced}
         label="返回上一頁" onClick={() => onBack?.()} />
-      <ArtButton id="intro-button" xywh={[203,1414,538,191]} delay={5550} skipped={skipped}
+      <ArtButton id="intro-button" xywh={[203,1414,538,191]} delay={5550} skipped={skipped} reduced={reduced}
         label="繼續" onClick={() => onPrimary?.()} />
     </>}
     {/* Screen-reader announcement is separate from visual assets, no extra visible UI. */}

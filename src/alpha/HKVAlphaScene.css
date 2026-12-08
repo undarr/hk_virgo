@@ -10,8 +10,10 @@
 .hkva-button::after { content:''; position:absolute; inset:19% 13%; border-radius:50%; pointer-events:none; background:radial-gradient(ellipse,#ffd7888f 0%,#c78f4130 55%,transparent 74%); opacity:0; mix-blend-mode:screen; }
 .hkva-button:active::after { opacity:1; }
 .hkva-button:focus-visible { outline:2px dashed #d7b17c; outline-offset:2px; }
-.hkva-art.hkva-skip,.hkva-button.hkva-skip { animation:none!important; opacity:1!important; filter:none; transform:none; }
+/* Batch A：按鈕改用共用 VintageButton，入場動畫沿用 hkva-arrive；上方 .hkva-button 規則保留作對照，已不再使用。 */
+.hkva-btn-enter { opacity:0; animation:hkva-arrive 700ms cubic-bezier(.18,.7,.2,1) var(--hkv-delay,0ms) both; }
+.hkva-art.hkva-skip,.hkva-button.hkva-skip,.hkva-btn-enter.hkva-skip { animation:none!important; opacity:1!important; filter:none; transform:none; }
 .hkva-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 @keyframes hkva-arrive { from { opacity:0; transform:translateY(10px) scale(.98); filter:blur(2px); } to { opacity:1; transform:none; filter:none; } }
 @keyframes hkva-float { 0%,100%{transform:translateY(0)} 52%{transform:translateY(-6px)} }
-@media (prefers-reduced-motion:reduce) { .hkva-art,.hkva-button {animation:none!important;opacity:1!important;transform:none!important;filter:none!important} .hkva-button img{transition:none!important} }
+@media (prefers-reduced-motion:reduce) { .hkva-art,.hkva-button,.hkva-btn-enter {animation:none!important;opacity:1!important;transform:none!important;filter:none!important} .hkva-button img{transition:none!important} }
