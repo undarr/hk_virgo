@@ -53,50 +53,44 @@
 .hkv-vbtn:active, .hkv-vbtn:focus { filter: none; background: transparent; box-shadow: none; outline: none; }
 .hkv-vbtn[aria-disabled='true'] { cursor: default; }
 
-/* baked：只有柔邊暖金光，按鈕本身與背景完全不動 */
+/* baked：數值沿用 main 已批准的 Round 2.2 無框橢圓金光（index.css .vintage-button--baked::after）。
+   按鈕畫在底圖上，所以只亮光，任何東西都不移動或縮放。 */
 .hkv-vbtn__glow {
   position: absolute;
-  inset: 6% 4%;
+  inset: 8% 5%;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 420ms cubic-bezier(.3,.6,.3,1); /* 放手後自然淡出 */
-  mix-blend-mode: screen;
+  transition: opacity var(--hkv-glow-out, 160ms) ease-out;
 }
-.hkv-vbtn__glow--ellipse {
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center,
-    rgba(255, 222, 150, .55) 0%,
-    rgba(246, 190, 96, .34) 32%,
-    rgba(206, 132, 48, .12) 58%,
-    rgba(206, 132, 48, 0) 76%);
-}
+.hkv-vbtn__glow--ellipse,
 .hkv-vbtn__glow--circle {
   border-radius: 50%;
-  background: radial-gradient(circle at center,
-    rgba(255, 222, 150, .58) 0%,
-    rgba(246, 190, 96, .32) 36%,
-    rgba(206, 132, 48, 0) 72%);
+  background: radial-gradient(ellipse at center,
+    rgba(255, 218, 139, .52) 0%,
+    rgba(245, 187, 88, .34) 30%,
+    rgba(204, 128, 45, .12) 55%,
+    transparent 76%);
 }
-/* 有官方分層按鈕圖時，以圖的 alpha 裁出光形，與按鈕輪廓完全一致 */
+/* 有官方分層按鈕圖時，以該圖 alpha 裁出光形，與按鈕輪廓完全一致 */
 .hkv-vbtn__glow--mask {
   inset: 0;
-  background: radial-gradient(ellipse at 50% 45%,
-    rgba(255, 226, 160, .62) 0%,
-    rgba(240, 180, 90, .36) 55%,
-    rgba(206, 132, 48, .16) 100%);
+  background: radial-gradient(ellipse at center,
+    rgba(255, 218, 139, .52) 0%,
+    rgba(245, 187, 88, .34) 40%,
+    rgba(204, 128, 45, .12) 80%);
 }
 .hkv-vbtn--baked.is-pressed .hkv-vbtn__glow {
   opacity: 1;
-  transition: opacity 90ms ease-out;
+  transition: opacity var(--hkv-glow-in, 160ms) ease-out;
 }
 .hkv-vbtn--baked:focus-visible .hkv-vbtn__glow { opacity: .7; }
 
-/* asset：動畫作用在圖像本身 */
+/* asset：數值沿用已批准的 Alpha v4.1（HKVAlphaScene.css .hkva-button）。
+   動畫作用在圖像本身；加上已批准的細小回彈。 */
 .hkv-vbtn__face {
   position: absolute; inset: 0;
+  pointer-events: none; /* 讓 <button> 本身成為點擊目標 */
   display: flex; align-items: center; justify-content: center;
-  transform-origin: 50% 55%;
-  transition: transform 260ms cubic-bezier(.2,.8,.3,1), filter 380ms ease-out;
   will-change: transform;
 }
 .hkv-vbtn__art {
@@ -104,38 +98,32 @@
   width: 100%; height: 100%;
   display: block;
   pointer-events: none;
-  filter: drop-shadow(0 0 0 rgba(255, 196, 96, 0));
-  transition: filter 420ms ease-out;
+  transition: transform .18s, filter .15s;
 }
 .hkv-vbtn__sheen {
-  position: absolute; inset: 0;
+  position: absolute;
+  inset: 19% 13%;
+  border-radius: 50%;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(ellipse at 50% 42%,
-    rgba(255, 236, 180, .55) 0%,
-    rgba(255, 200, 110, .22) 45%,
-    rgba(255, 200, 110, 0) 80%);
+  background: radial-gradient(ellipse, #ffd7888f 0%, #c78f4130 55%, transparent 74%);
   mix-blend-mode: screen;
-  transition: opacity 420ms ease-out;
+  transition: opacity var(--hkv-glow-out, 160ms) ease-out;
 }
-.hkv-vbtn__label { position: relative; z-index: 1; pointer-events: none; }
-.hkv-vbtn--asset.is-pressed .hkv-vbtn__face {
-  transform: translateY(1.5%) scale(.972);
-  transition: transform 90ms ease-out, filter 90ms ease-out;
-  filter: brightness(1.04) sepia(.06);
-}
+.hkv-vbtn__label { position: relative; z-index: 1; pointer-events: none; transition: transform .18s; }
 .hkv-vbtn--asset.is-pressed .hkv-vbtn__art {
-  filter: drop-shadow(0 0 .45em rgba(255, 196, 96, .55));
-  transition: filter 90ms ease-out;
+  transform: translateY(1.5%) scale(.986);
+  filter: brightness(1.12) drop-shadow(0 0 10px #ffcc77a6);
 }
-.hkv-vbtn--asset.is-pressed .hkv-vbtn__sheen { opacity: 1; transition: opacity 90ms ease-out; }
+.hkv-vbtn--asset.is-pressed .hkv-vbtn__label { transform: translateY(1.5%) scale(.986); }
+.hkv-vbtn--asset.is-pressed .hkv-vbtn__sheen { opacity: 1; transition: none; }
 .hkv-vbtn--asset.is-released .hkv-vbtn__face { animation: hkv-vbtn-rebound 280ms cubic-bezier(.2,.8,.3,1) both; }
 @keyframes hkv-vbtn-rebound {
-  0%   { transform: translateY(1.5%) scale(.972); }
-  55%  { transform: translateY(-.4%) scale(1.012); }
-  100% { transform: translateY(0) scale(1); }
+  0%   { transform: none; }
+  50%  { transform: translateY(-.4%) scale(1.01); }
+  100% { transform: none; }
 }
-.hkv-vbtn--asset:focus-visible .hkv-vbtn__art { filter: drop-shadow(0 0 .35em rgba(255, 196, 96, .5)); }
+.hkv-vbtn--asset:focus-visible .hkv-vbtn__art { filter: drop-shadow(0 0 8px #ffcc7788); }
 
 /* ---------- LayeredSceneEntrance ---------- */
 .hkv-entrance { position: absolute; inset: 0; }
@@ -191,7 +179,7 @@
   -webkit-overflow-scrolling: touch;
   -webkit-tap-highlight-color: transparent;
 }
-.hkv-story__illustration { z-index: 1; }
+.hkv-story__illustration { z-index: 1; filter: drop-shadow(0 3px 5px rgba(69, 38, 16, .24)); } /* 同 prototype .story-archive */
 .hkv-story__prompt {
   display: flex; align-items: center; justify-content: center;
   pointer-events: none;
@@ -213,12 +201,13 @@
 @media (prefers-reduced-motion: reduce) {
   .hkv-layer[data-state='playing'] { animation: none !important; }
   .hkv-vbtn__face, .hkv-vbtn__art, .hkv-vbtn__sheen, .hkv-vbtn__glow { transition: none !important; }
-  .hkv-vbtn--asset.is-pressed .hkv-vbtn__face { transform: none; }
+  .hkv-vbtn--asset.is-pressed .hkv-vbtn__art, .hkv-vbtn--asset.is-pressed .hkv-vbtn__label { transform: none; }
   .hkv-vbtn--asset.is-released .hkv-vbtn__face { animation: none; }
   .hkv-story__prompt[data-visible='true'] span { animation: none; opacity: .75; }
 }
 /* 預覽頁「強制減少動態」開關（與系統設定同效果） */
 .hkv-force-reduced .hkv-layer[data-state='playing'] { animation: none !important; }
-.hkv-force-reduced .hkv-vbtn--asset.is-pressed .hkv-vbtn__face { transform: none; }
+.hkv-force-reduced .hkv-vbtn--asset.is-pressed .hkv-vbtn__art,
+.hkv-force-reduced .hkv-vbtn--asset.is-pressed .hkv-vbtn__label { transform: none; }
 .hkv-force-reduced .hkv-vbtn--asset.is-released .hkv-vbtn__face { animation: none; }
 .hkv-force-reduced .hkv-story__prompt[data-visible='true'] span { animation: none; opacity: .75; }

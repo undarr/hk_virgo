@@ -123,20 +123,7 @@ const VintageButton = forwardRef(function VintageButton(
       {variant === 'asset' ? (
         <span className="hkv-vbtn__face">
           {src && <img className="hkv-vbtn__art" src={src} alt="" draggable={false} />}
-          {src && (
-            <span
-              className="hkv-vbtn__sheen"
-              aria-hidden="true"
-              style={{
-                WebkitMaskImage: `url(${src})`,
-                maskImage: `url(${src})`,
-                WebkitMaskSize: '100% 100%',
-                maskSize: '100% 100%',
-                WebkitMaskRepeat: 'no-repeat',
-                maskRepeat: 'no-repeat',
-              }}
-            />
-          )}
+          <span className="hkv-vbtn__sheen" aria-hidden="true" />
           {label != null && <span className="hkv-vbtn__label" style={labelStyle}>{label}</span>}
           {children}
         </span>
