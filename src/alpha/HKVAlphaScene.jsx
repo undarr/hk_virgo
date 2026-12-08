@@ -1,0 +1,167 @@
+import { useEffect, useRef, useState } from 'react';
+import './HKVAlphaScene.css';
+
+// Source artwork: Kelvin Kwok, 1.1 Cover v2 / 2.1 Location Intro v2.
+// Original PSD-export coordinates are 942 x 1670. All positions remain proportional.
+const W = 942;
+const H = 1670;
+const asset = (id) => `/alpha-v4-1/${id}.png`;
+const box = (x, y, w, h) => ({
+  left: `${x / W * 100}%`, top: `${y / H * 100}%`,
+  width: `${w / W * 100}%`, height: `${h / H * 100}%`,
+});
+
+function Artwork({ id, xywh, delay = 0, duration = 700, float = false, alt = '', skipped = false }) {
+  const style = { ...box(...xywh), '--hkv-delay': `${delay}ms`, '--hkv-duration': `${duration}ms` };
+  return (
+    <img draggable="false" alt={alt} src={asset(id)} style={style}
+      className={`hkva-art ${float ? 'hkva-art--float' : ''} ${skipped ? 'hkva-skip' : ''}`} />
+  );
+}
+
+// Pixel-based, irregular ink frontier. For text PNGs, each original PNG line is
+// revealed without retyping Chinese characters or shipping third-party fonts.
+function InkArtwork({ id, xywh, delay, duration, lines = 1, skipped = false }) {
+  const canvasRef = useRef(null);
+  const rafRef = useRef(0);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const [,, width, height] = xywh;
+    let cancelled = false;
+    const image = new Image();
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    image.onload = () => {
+      if (cancelled) return;
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const full = document.createElement('canvas');
+      full.width = width; full.height = height;
+      const fullCtx = full.getContext('2d', { willReadFrequently: true });
+      fullCtx.drawImage(image, 0, 0, width, height);
+      const original = fullCtx.getImageData(0, 0, width, height).data;
+      if (skipped || reduced) { ctx.drawImage(full, 0, 0); return; }
+      const output = ctx.createImageData(width, height);
+      // Low-frequency noise yields the soft, non-rectangular bleed edge.
+      const gridW = Math.ceil(width / 19) + 2;
+      const gridH = Math.ceil(height / 17) + 2;
+      const grid = new Float32Array(gridW * gridH);
+      let seed = (width * 131 + height * 83) | 0;
+      for (let n = 0; n < grid.length; n++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+        grid[n] = (seed >>> 0) / 4294967295;
+      }
+      const noise = new Float32Array(width * height);
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const gx = x / 19, gy = y / 17;
+        const ix = Math.floor(gx), iy = Math.floor(gy);
+        let fx = gx - ix, fy = gy - iy;
+        fx = fx * fx * (3 - 2 * fx);
+        fy = fy * fy * (3 - 2 * fy);
+        const a = grid[iy * gridW + ix], b = grid[iy * gridW + ix + 1];
+        const c = grid[(iy + 1) * gridW + ix], d = grid[(iy + 1) * gridW + ix + 1];
+        noise[y * width + x] = ((a * (1 - fx) + b * fx) * (1 - fy)) + ((c * (1 - fx) + d * fx) * fy);
+      }
+      let lastFrame = 0;
+      const startedAt = performance.now() + delay;
+      const draw = now => {
+        if (cancelled) return;
+        const progress = Math.max(0, Math.min(1, (now - startedAt) / duration));
+        if (now >= startedAt && (now - lastFrame >= 30 || progress >= 1)) {
+          lastFrame = now;
+          if (progress >= 1) { ctx.drawImage(full, 0, 0); return; }
+          const spacing = lines > 1 ? 0.52 / (lines - 1) : 0;
+          for (let j = 0; j < width * height; j++) {
+            const x = j % width, y = Math.floor(j / width);
+            const line = lines > 1 ? Math.min(lines - 1, Math.floor(y / 48)) : 0;
+            const local = lines > 1 ? (progress - line * spacing) / 0.48 : progress;
+            const edge = local * 1.34 - 0.17 - x / width - (noise[j] - 0.5) * 0.24;
+            const alpha = Math.max(0, Math.min(1, edge / 0.15 + 0.4));
+            const o = j * 4;
+            output.data[o] = original[o]; output.data[o + 1] = original[o + 1];
+            output.data[o + 2] = original[o + 2];
+            output.data[o + 3] = Math.round(original[o + 3] * alpha);
+          }
+          ctx.putImageData(output, 0, 0);
+        }
+        rafRef.current = requestAnimationFrame(draw);
+      };
+      rafRef.current = requestAnimationFrame(draw);
+    };
+    image.src = asset(id);
+    return () => { cancelled = true; cancelAnimationFrame(rafRef.current); };
+  }, [id, xywh.join(','), delay, duration, lines, skipped]);
+  return <canvas aria-hidden="true" ref={canvasRef} className="hkva-ink" style={box(...xywh)} />;
+}
+
+function ArtButton({ id, xywh, delay, onClick, label, skipped }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    setVisible(false);
+    const timer = setTimeout(() => setVisible(true), delay);
+    return () => clearTimeout(timer);
+  }, [id, delay]);
+  return <button type="button" aria-label={label} className={`hkva-button ${skipped ? 'hkva-skip' : ''}`}
+    style={{ ...box(...xywh), '--hkv-delay': `${delay}ms`, pointerEvents: (visible || skipped) ? 'auto' : 'none' }}
+    onClick={(event) => { event.stopPropagation(); onClick?.(); }}>
+    <img alt="" draggable="false" src={asset(id)} />
+  </button>;
+}
+
+const COVER = [
+  ['cover-bg', [0,0,942,1670], 0, 600],
+  ['cover-border', [260,323,418,24], 550, 700],
+  ['cover-city', [624,459,246,145], 870, 800, true],
+  ['cover-ship', [142,693,280,104], 1180, 950, true],
+  ['cover-location', [628,551,52,76], 1470, 700],
+];
+const INTRO = [
+  ['intro-bg', [0,0,942,1670], 0, 550],
+  ['intro-decoration', [207,157,529,29], 250, 600],
+  ['intro-title', [280,200,383,86], 390, 950],
+  ['intro-vline', [243,360,6,333], 650, 700],
+  ['intro-p1-title', [280,357,364,59], 760, 780],
+  ['intro-map', [79,461,147,131], 925, 880, true],
+  ['intro-hline', [94,707,755,7], 1910, 650],
+  ['intro-vline', [243,735,6,333], 1960, 700],
+  ['intro-p2-title', [280,744,299,58], 2020, 780],
+  ['intro-note', [86,846,139,129], 2160, 880, true],
+  ['intro-hline', [94,1095,755,7], 3470, 650],
+  ['intro-vline', [243,1115,6,248], 3530, 700],
+  ['intro-p3-title', [280,1120,364,59], 3610, 780],
+  ['intro-battery', [112,1185,82,133], 3760, 880, true],
+];
+
+export default function HKVAlphaScene({ sceneId, onPrimary, onBack }) {
+  const isCover = sceneId === 1;
+  const [skipped, setSkipped] = useState(false);
+  const [ready, setReady] = useState(false);
+  const wait = isCover ? 3730 : 5550;
+  useEffect(() => {
+    setSkipped(false); setReady(false);
+    const timer = setTimeout(() => setReady(true), wait);
+    return () => clearTimeout(timer);
+  }, [sceneId, wait]);
+  const skip = () => { if (!skipped) { setSkipped(true); setReady(true); } };
+  const artworks = isCover ? COVER : INTRO;
+  return <div className="hkva-root" onClick={skip} aria-label={isCover ? '首頁動畫' : '遊戲指南動畫'}>
+    {artworks.map(([id, xywh, delay, duration, float], i) =>
+      <Artwork key={`${id}-${i}`} id={id} xywh={xywh} delay={delay} duration={duration} float={float} skipped={skipped} />)}
+    {isCover ? <>
+      <InkArtwork id="cover-tagline" xywh={[247,360,427,29]} delay={1320} duration={1050} skipped={skipped} />
+      <InkArtwork id="cover-title" xywh={[143,417,627,390]} delay={1690} duration={1870} skipped={skipped} />
+      <ArtButton id="cover-button" xywh={[160,1289,629,206]} delay={3730} skipped={skipped}
+        label="進入大角咀" onClick={() => onPrimary?.()} />
+    </> : <>
+      <InkArtwork id="intro-p1-text" xywh={[283,455,555,227]} delay={1110} duration={1850} lines={5} skipped={skipped} />
+      <InkArtwork id="intro-p2-text" xywh={[283,842,555,227]} delay={2530} duration={1850} lines={5} skipped={skipped} />
+      <InkArtwork id="intro-p3-text" xywh={[283,1230,555,131]} delay={3900} duration={1450} lines={3} skipped={skipped} />
+      <ArtButton id="intro-back" xywh={[21,0,180,172]} delay={180} skipped={skipped}
+        label="返回上一頁" onClick={() => onBack?.()} />
+      <ArtButton id="intro-button" xywh={[203,1414,538,191]} delay={5550} skipped={skipped}
+        label="繼續" onClick={() => onPrimary?.()} />
+    </>}
+    {/* Screen-reader announcement is separate from visual assets, no extra visible UI. */}
+    <span className="hkva-sr-only" aria-live="polite">{ready ? '可以繼續' : '動畫播放中，輕按畫面可略過'}</span>
+  </div>;
+}

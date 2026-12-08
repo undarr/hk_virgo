@@ -1,0 +1,17 @@
+/* Alpha UI v4.1: uses only original 942×1670 transparent artwork, no new visible panels. */
+.hkva-root { position:absolute; inset:0; overflow:hidden; z-index:1; user-select:none; }
+.hkva-art,.hkva-ink { position:absolute; display:block; pointer-events:none; }
+.hkva-art { object-fit:fill; animation:hkva-arrive var(--hkv-duration,700ms) cubic-bezier(.18,.7,.2,1) var(--hkv-delay,0ms) both; }
+.hkva-art--float { animation:hkva-arrive var(--hkv-duration,700ms) cubic-bezier(.18,.7,.2,1) var(--hkv-delay,0ms) both, hkva-float 3.2s ease-in-out calc(var(--hkv-delay,0ms) + var(--hkv-duration,700ms)) infinite; }
+.hkva-ink { filter:drop-shadow(0 0 1px #31180866); }
+.hkva-button { position:absolute; padding:0; border:0; background:none; cursor:pointer; touch-action:manipulation; appearance:none; opacity:0; animation:hkva-arrive 700ms cubic-bezier(.18,.7,.2,1) var(--hkv-delay,0ms) both; -webkit-tap-highlight-color:transparent; }
+.hkva-button img { width:100%; height:100%; display:block; pointer-events:none; transition:transform .18s,filter .15s; }
+.hkva-button:active img { transform:translateY(1.5%) scale(.986); filter:brightness(1.12) drop-shadow(0 0 10px #ffcc77a6); }
+.hkva-button::after { content:''; position:absolute; inset:19% 13%; border-radius:50%; pointer-events:none; background:radial-gradient(ellipse,#ffd7888f 0%,#c78f4130 55%,transparent 74%); opacity:0; mix-blend-mode:screen; }
+.hkva-button:active::after { opacity:1; }
+.hkva-button:focus-visible { outline:2px dashed #d7b17c; outline-offset:2px; }
+.hkva-art.hkva-skip,.hkva-button.hkva-skip { animation:none!important; opacity:1!important; filter:none; transform:none; }
+.hkva-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+@keyframes hkva-arrive { from { opacity:0; transform:translateY(10px) scale(.98); filter:blur(2px); } to { opacity:1; transform:none; filter:none; } }
+@keyframes hkva-float { 0%,100%{transform:translateY(0)} 52%{transform:translateY(-6px)} }
+@media (prefers-reduced-motion:reduce) { .hkva-art,.hkva-button {animation:none!important;opacity:1!important;transform:none!important;filter:none!important} .hkva-button img{transition:none!important} }
