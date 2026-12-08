@@ -28,12 +28,9 @@ export const HKV_MOTION = {
     bleed: 1,             // 暈染強度 0–1.5
     settleFade: 140,      // Canvas → 真實 DOM 文字的交接時間
   },
-  /** Organic Ink Image Reveal B */
+  /** Organic Ink Image Reveal B（數值沿用已批准 prototype） */
   image: {
-    duration: 2600,       // 時間基準；揭示於 90% 處完成（約 2.3s）
-    seedStagger: 0.36,    // 墨點出現時間分佈（佔總時長比例）
-    inkColor: 'rgba(58, 19, 1, 0.34)',
-    tendrils: 3,
+    duration: 2100,
   },
   /** Vintage Button */
   button: {

@@ -73,16 +73,6 @@ export function addBlobPath(ctx, cx, cy, radius, shape, time = 0) {
   ctx.closePath();
 }
 
-/** 是否支援 Canvas 2D filter（iOS Safari 18 之前不支援；不支援時以低解析度遮罩放大取得柔邊） */
-export function canvasFilterSupported() {
-  try {
-    const c = document.createElement('canvas').getContext('2d');
-    return !!c && typeof c.filter === 'string';
-  } catch {
-    return false;
-  }
-}
-
 export function cappedDpr(max = 2) {
   return Math.min(max, Math.max(1, window.devicePixelRatio || 1));
 }

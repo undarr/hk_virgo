@@ -1,87 +1,74 @@
 import { forwardRef, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { HKV_MOTION } from './motionConfig';
 import { HKVEntranceContext, useMotionSpeed, useReducedMotion } from './motionContext';
-import {
-  addBlobPath, cappedDpr, canvasFilterSupported, clamp01, easeOutCubic, easeInOutSine,
-  hashString, makeBlobShape, makeRng,
-} from './inkShapes';
+import { cappedDpr } from './inkShapes';
 import { useLatest } from './useLatest';
 
 /**
  * OrganicInkImageReveal — Organic Ink Reveal B
  *
- * 多個不規則小墨點先後落下 → 向外有機擴散，伸出分枝互相交融 → 圖像透過墨跡遮罩浮現。
- * 前緣有一圈較深的濕墨，圖像緊隨其後；最後交回原生 <img>，確保畫面完全清晰穩定。
- * 遮罩以半解析度繪製再放大，加上多層半徑累積，取得柔和不生硬的邊緣（無 filter 也可用）。
+ * 演算法移植自已批准的 HTML prototype（解碼師開場／樂群街／詩歌舞街劇情頁的
+ * 「Organic ink-growth field reused from the user-approved HKVIRGO B reveal」），
+ * 墨點座標、權重、噪聲尺度、閾值與 smoothstep 視窗全部沿用原值：
+ *   - 5 個墨點 {x,y,delay,weight}，加上角度彎曲（7 / 13 倍頻）與 82 / 30 / 11 px 三層 value noise，
+ *     預先算出每個像素「墨水到達時間」閾值場 inkT。
+ *   - 每幀遮罩 alpha = smoothstep(inkT − .065, inkT + .04, p·1.35 − .10)。
+ *   - 遮罩在 480px 寬的工作解析度計算後放大（與 prototype 相同），圖像本身以裝置 DPR 繪製。
+ * React 化時新增：play / delay、complete() 立即完成、減少動態、完成後交回原生 <img>、資源清理。
  */
 
-function buildSeeds(rng, w, h, cfg) {
-  const cols = 3;
-  const rows = Math.max(2, Math.round((h / w) * cols));
-  const cw = w / cols;
-  const ch = h / rows;
-  const diag = Math.hypot(cw, ch);
-  const seeds = [];
-  for (let r = 0; r < rows; r += 1) {
-    for (let c = 0; c < cols; c += 1) {
-      const x = (c + 0.2 + rng() * 0.6) * cw;
-      const y = (r + 0.2 + rng() * 0.6) * ch;
-      // 由中心附近先落墨，越外圍越晚（帶隨機性，不形成規則同心圓）
-      const dist = Math.hypot(x / w - 0.5, y / h - 0.5) / 0.71;
-      const start = clamp01(dist * 0.55 + rng() * 0.45) * cfg.seedStagger;
-      const tendrils = [];
-      for (let k = 0; k < cfg.tendrils; k += 1) {
-        tendrils.push({
-          angle: rng() * Math.PI * 2,
-          curve: (rng() - 0.5) * 1.2,
-          length: diag * (0.55 + rng() * 0.55),
-          width: diag * (0.12 + rng() * 0.08),
-          shapes: [0, 1, 2, 3, 4, 5].map(() => makeBlobShape(rng, 10, 0.38)),
-          delay: 0.05 + rng() * 0.2,
-        });
-      }
-      const specks = [];
-      for (let k = 0; k < 5; k += 1) {
-        const a = rng() * Math.PI * 2;
-        specks.push({ a, d: diag * (0.45 + rng() * 0.6), r: diag * (0.02 + rng() * 0.035), at: 0.12 + rng() * 0.35, shape: makeBlobShape(rng, 8, 0.3) });
-      }
-      seeds.push({ x, y, start, maxR: diag * (0.58 + rng() * 0.16), shape: makeBlobShape(rng, 18, 0.32), tendrils, specks });
-    }
-  }
-  return seeds;
+const WORK_W = 480; // prototype PCW
+const DOTS = [
+  { x: 0.28, y: 0.39, delay: 0.02, weight: 0.92 },
+  { x: 0.70, y: 0.55, delay: 0.16, weight: 1.04 },
+  { x: 0.52, y: 0.2, delay: 0.29, weight: 0.86 },
+  { x: 0.48, y: 0.78, delay: 0.40, weight: 0.86 },
+  { x: 0.83, y: 0.26, delay: 0.47, weight: 0.73 },
+];
+
+const limit = (x, a, b) => Math.max(a, Math.min(b, x));
+const smooth = (a, b, x) => { const t = limit((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function hashNoise(x, y, s) {
+  let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function valueNoise(x, y, step, salt) {
+  const xx = x / step; const yy = y / step;
+  const ix = Math.floor(xx); const iy = Math.floor(yy);
+  const fx = smooth(0, 1, xx - ix); const fy = smooth(0, 1, yy - iy);
+  const a = hashNoise(ix, iy, salt); const b = hashNoise(ix + 1, iy, salt);
+  const c = hashNoise(ix, iy + 1, salt); const d = hashNoise(ix + 1, iy + 1, salt);
+  return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
 }
 
-/** 將所有墨點（主體、分枝、墨滴）加入同一路徑。scale > 1 用於前緣濕墨。 */
-function addInkPath(ctx, seeds, p, t, scale, k) {
-  const grow = 0.5; // 單一墨點擴散佔總時長比例
-  for (const s of seeds) {
-    const sp = clamp01((p - s.start) / grow);
-    if (sp <= 0) continue;
-    // 前段緩慢滲開、後段加速交融（避免一開始就鋪滿、後半段停滯）
-    const e = easeInOutSine(sp) * 0.6 + easeOutCubic(sp) * 0.4;
-    addBlobPath(ctx, s.x * k, s.y * k, s.maxR * e * scale * k, s.shape, t);
-    for (const td of s.tendrils) {
-      const tp = clamp01((sp - td.delay) / (1 - td.delay));
-      if (tp <= 0) continue;
-      const reach = easeOutCubic(tp) * td.length;
-      for (let i = 0; i < td.shapes.length; i += 1) {
-        const f = (i + 1) / td.shapes.length;
-        const dist = reach * f;
-        const ang = td.angle + td.curve * f;
-        const r = td.width * (1 - f * 0.65) * scale * Math.min(1, tp * 2.2);
-        addBlobPath(ctx, (s.x + Math.cos(ang) * dist) * k, (s.y + Math.sin(ang) * dist) * k, r * k, td.shapes[i], t);
+/** 閾值場只與工作尺寸有關，按尺寸快取（同一頁多次重播不必重算）。 */
+const fieldCache = new Map();
+function inkField(w, h) {
+  const key = `${w}x${h}`;
+  if (fieldCache.has(key)) return fieldCache.get(key);
+  const inkT = new Float32Array(w * h);
+  for (let y = 0, i = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1, i += 1) {
+      const X = x / w; const Y = y / h;
+      const n1 = valueNoise(x, y, 82, 1) - 0.5;
+      const n2 = valueNoise(x, y, 30, 4) - 0.5;
+      const n3 = valueNoise(x, y, 11, 7) - 0.5;
+      const n4 = hashNoise(x, y, 12) - 0.5;
+      let low = 2;
+      for (const dot of DOTS) {
+        const dx = X - dot.x; const dy = Y - dot.y; const a = Math.atan2(dy, dx);
+        const bend = 0.035 * Math.sin(a * 7 + 2.5 * dot.x) + 0.024 * Math.sin(a * 13 + 5 * dot.y);
+        const radius = Math.sqrt(dx * dx * 1.05 + dy * dy * 1.25) / dot.weight;
+        low = Math.min(low, dot.delay + radius * 0.84 + bend + n1 * 0.19 + n2 * 0.087 + n3 * 0.038 + n4 * 0.006);
       }
-    }
-    for (const sk of s.specks) {
-      const kp = clamp01((sp - sk.at) / 0.25);
-      if (kp <= 0) continue;
-      addBlobPath(ctx, (s.x + Math.cos(sk.a) * sk.d) * k, (s.y + Math.sin(sk.a) * sk.d) * k, sk.r * easeOutCubic(kp) * scale * k * 1.6, sk.shape, t);
+      inkT[i] = low;
     }
   }
+  if (fieldCache.size > 8) fieldCache.clear();
+  fieldCache.set(key, inkT);
+  return inkT;
 }
-
-const TAIL_START = 0.58;
-const TAIL_END = 0.9;
 
 function fitRect(fit, iw, ih, w, h) {
   if (fit === 'fill' || !iw || !ih) return [0, 0, w, h];
@@ -103,8 +90,6 @@ const OrganicInkImageReveal = forwardRef(function OrganicInkImageReveal(
     delay = 0,
     duration = HKV_MOTION.image.duration,
     speed = 1,
-    inkColor = HKV_MOTION.image.inkColor,
-    seed,
     replayToken = 0,
     onComplete,
     ...rest
@@ -149,7 +134,9 @@ const OrganicInkImageReveal = forwardRef(function OrganicInkImageReveal(
     }
 
     setPhase('pending');
-    const ready = img.complete && img.naturalWidth ? Promise.resolve() : (img.decode ? img.decode() : new Promise((r) => { img.onload = r; }));
+    const ready = img.complete && img.naturalWidth
+      ? Promise.resolve()
+      : (img.decode ? img.decode() : new Promise((r) => { img.onload = r; }));
     const safety = window.setTimeout(() => { if (!completedRef.current) finish(); }, 6000 + delay);
 
     ready.catch(() => null).then(() => {
@@ -162,91 +149,57 @@ const OrganicInkImageReveal = forwardRef(function OrganicInkImageReveal(
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       const ctx = canvas.getContext('2d');
-      // 圖像緩衝與半解析度遮罩
-      const imgBuf = document.createElement('canvas');
-      imgBuf.width = canvas.width; imgBuf.height = canvas.height;
-      const ictx = imgBuf.getContext('2d');
-      // 濕墨緩衝：墨跡只落在圖像本身的不透明範圍內，不會被畫布邊界切出矩形硬邊
-      const inkBuf = document.createElement('canvas');
-      inkBuf.width = canvas.width; inkBuf.height = canvas.height;
-      const kctx = inkBuf.getContext('2d');
-      const mk = 0.5;
+      // prototype 工作解析度：寬 480，高按實際比例
+      const PW = WORK_W;
+      const PH = Math.max(1, Math.round((WORK_W * h) / w));
+      const inkT = inkField(PW, PH);
       const mask = document.createElement('canvas');
-      mask.width = Math.max(1, Math.round(w * dpr * mk));
-      mask.height = Math.max(1, Math.round(h * dpr * mk));
-      const mctx = mask.getContext('2d');
-      const useFilter = canvasFilterSupported();
-      const rng = makeRng(seed ?? hashString(String(src)));
-      const seeds = buildSeeds(rng, w, h, HKV_MOTION.image);
+      mask.width = PW; mask.height = PH;
+      const mctx = mask.getContext('2d', { willReadFrequently: true });
+      const alphaFrame = mctx.createImageData(PW, PH);
+      const rgba = alphaFrame.data;
+      const compos = document.createElement('canvas');
+      compos.width = canvas.width; compos.height = canvas.height;
+      const cctx = compos.getContext('2d');
       const [dx, dy, dw, dh] = fitRect(fit, img.naturalWidth, img.naturalHeight, w, h);
       const total = duration / (speed * globalSpeed);
       let t0 = performance.now() + delay;
 
       const drawFrame = (now) => {
         if (cancelled) return;
-        let p = clamp01((now - t0) / total);
+        let p = limit((now - t0) / total, 0, 1);
         if (rushRef.current >= 0) {
           if (now < t0) t0 = now;
-          p = Math.max(p, clamp01((now - rushRef.current) / 220));
+          p = Math.max(p, limit((now - rushRef.current) / 200, 0, 1));
         }
-        const t = now - t0;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        if (p > 0) {
-          // 1. 前緣濕墨（略大、略早），以圖像 alpha 裁切
-          kctx.setTransform(1, 0, 0, 1, 0, 0);
-          kctx.globalCompositeOperation = 'source-over';
-          kctx.clearRect(0, 0, inkBuf.width, inkBuf.height);
-          kctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          kctx.fillStyle = inkColor;
-          kctx.beginPath();
-          addInkPath(kctx, seeds, Math.min(1, p * 1.03 + 0.01), t, 1.07, 1);
-          kctx.fill();
-          kctx.globalCompositeOperation = 'destination-in';
-          kctx.drawImage(img, dx, dy, dw, dh);
-          kctx.globalCompositeOperation = 'source-over';
-          ctx.setTransform(1, 0, 0, 1, 0, 0);
-          ctx.globalAlpha = clamp01((1 - p) * 2.2);
-          ctx.drawImage(inkBuf, 0, 0);
-          ctx.globalAlpha = 1;
-          // 2. 柔邊遮罩：多層半徑累積 + 半解析度放大
-          const mScale = dpr * mk;
-          mctx.setTransform(1, 0, 0, 1, 0, 0);
-          mctx.clearRect(0, 0, mask.width, mask.height);
-          if (useFilter) mctx.filter = `blur(${Math.max(1, 2.2 * mScale)}px)`;
-          mctx.fillStyle = '#000';
-          [[1.0, 0.35], [0.94, 0.5], [0.88, 1]].forEach(([sc, a]) => {
-            mctx.globalAlpha = a;
-            mctx.beginPath();
-            addInkPath(mctx, seeds, p, t, sc, mScale);
-            mctx.fill();
-          });
-          mctx.globalAlpha = 1;
-          if (useFilter) mctx.filter = 'none';
-          // 3. 圖像透過遮罩浮現
-          ictx.setTransform(1, 0, 0, 1, 0, 0);
-          ictx.globalCompositeOperation = 'source-over';
-          ictx.clearRect(0, 0, imgBuf.width, imgBuf.height);
-          ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          ictx.drawImage(img, dx, dy, dw, dh);
-          ictx.setTransform(1, 0, 0, 1, 0, 0);
-          ictx.globalCompositeOperation = 'destination-in';
-          ictx.imageSmoothingEnabled = true;
-          ictx.drawImage(mask, 0, 0, imgBuf.width, imgBuf.height);
-          ictx.globalCompositeOperation = 'source-over';
-          ctx.setTransform(1, 0, 0, 1, 0, 0);
-          ctx.drawImage(imgBuf, 0, 0);
-          // 4. 收尾：完整圖像平滑覆蓋，確保無殘留缺口
-          // 墨跡在約 60% 時已大致鋪開；之後以完整圖像平滑收尾，避免後段停滯
-          const tail = clamp01((p - TAIL_START) / (TAIL_END - TAIL_START));
-          if (tail > 0) {
-            ctx.globalAlpha = easeInOutSine(tail);
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.drawImage(img, dx, dy, dw, dh);
-            ctx.globalAlpha = 1;
+        if (p > 0 && p < 1) {
+          const target = p * 1.35 - 0.10;
+          for (let i = 0; i < inkT.length; i += 1) {
+            const v = smooth(inkT[i] - 0.065, inkT[i] + 0.04, target);
+            const j = i * 4;
+            rgba[j] = 255; rgba[j + 1] = 255; rgba[j + 2] = 255; rgba[j + 3] = Math.round(v * 255);
           }
+          mctx.putImageData(alphaFrame, 0, 0);
+          cctx.setTransform(1, 0, 0, 1, 0, 0);
+          cctx.globalCompositeOperation = 'source-over';
+          cctx.clearRect(0, 0, compos.width, compos.height);
+          cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          cctx.drawImage(img, dx, dy, dw, dh);
+          cctx.setTransform(1, 0, 0, 1, 0, 0);
+          cctx.globalCompositeOperation = 'destination-in';
+          cctx.imageSmoothingEnabled = true;
+          cctx.drawImage(mask, 0, 0, compos.width, compos.height);
+          cctx.globalCompositeOperation = 'source-over';
+          ctx.drawImage(compos, 0, 0);
+        } else if (p >= 1) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.drawImage(img, dx, dy, dw, dh);
+          raf = 0;
+          finish();
+          return;
         }
-        if (p >= TAIL_END) { raf = 0; finish(); return; }
         raf = requestAnimationFrame(drawFrame);
       };
       setPhase('revealing');
