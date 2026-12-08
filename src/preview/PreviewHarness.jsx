@@ -5,8 +5,9 @@ import './preview-harness.css';
 
 const SCENES = [
   { id: 'story', name: '故事頁 · Ink Bleed', note: '回憶解碼師開場 → 樂群街公園前/後 → 詩歌舞街前/後（原文字）。顯示中第一下補完，完成後下一下繼續。' },
-  { id: 'illustrated', name: '插畫頁 · Organic Ink Reveal', note: '測試素材：沿用 repo 現有提示圖 8h.png；正式故事插畫待設計團隊提供，不代表最終畫面。' },
-  { id: 'cover', name: '封面 · 分層入場 + 背景內建按鈕', note: '現有 1_1.png 為合成圖，Cover v2 分層素材到位前只能示範背景沉降與按鈕光效。' },
+  { id: 'illustrated', name: '插畫頁 · Organic Ink Reveal B', note: '演算法已移植自已批准 prototype。插圖為整合 Preview 擷取的壓縮 webp（解碼師現代工作室），只供預覽。文字仍是舊版墨跡，等 Phase 2 Kit 再對齊 v3。' },
+  { id: 'cover', name: 'Cover v4.1（已批准）', note: 'Alpha v4.1 Integration Kit：Kelvin 原版分層、副題／主標題墨跡、重疊入場；按鈕已換成共用 VintageButton。輕按畫面可略過入場。' },
+  { id: 'intro21', name: 'Location Intro 2.1（已批准方向）', note: 'Alpha v4.1 Kit：原版分層、P1/P2/P3 逐行墨跡、返回／繼續原版按鈕。尚未接入 App（需確認替換 scene 3 美術）。' },
   { id: 'guide', name: '指南頁 · 背景內建按鈕', note: '1_4.png 的「下一頁」與左上返回鍵，沿用原熱區座標。按下只出現柔邊暖金光。' },
   { id: 'asset', name: '獨立按鈕 · map_bottom.png', note: '獨立 PNG：圖像本身下沉與回彈，光沿透明邊緣；連點冷卻測試。' },
 ];

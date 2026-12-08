@@ -9,7 +9,10 @@ import {
   VintageButton,
   stageBox,
 } from '../components/hkv';
+import HKVAlphaScene from '../alpha/HKVAlphaScene.jsx';
 import './preview-stage.css';
+// 已選插圖：自整合 UX HTML Preview 擷取的壓縮 webp，只供預覽；正式版需設計團隊原檔
+import decoderArt from './assets/story-decoder-approved.webp';
 
 /**
  * 嵌入式 9:16 舞台（沿用 App 的 .screen-container / .stage 版面規則）。
@@ -64,8 +67,9 @@ function StoryScene({ debug }) {
 function IllustratedScene({ debug }) {
   const [round, setRound] = useState(0);
   const [bgDone, setBgDone] = useState(false);
-  const illus = { x: 120, y: 240, w: 660, h: 468 };
-  const text = { x: 90, y: 760, w: 740, h: 600 };
+  // 版位換算自 prototype（.story-archive 14.8% / 25.1% / 70.5% / 26.8%；.story-scroll 54% / 27.2%）
+  const illus = { x: 133, y: 402, w: 635, h: 429 };
+  const text = { x: 133, y: 864, w: 635, h: 435 };
   return (
     <LayeredSceneEntrance key={round} play settleAfter={240} onSettled={() => setBgDone(true)}>
       <EntranceLayer at={0} duration={600} effect="settle">
@@ -75,10 +79,9 @@ function IllustratedScene({ debug }) {
         <StoryNarration
           play={bgDone}
           segments={[{
-            text: beforediv[2],
+            text: beforediv[0],
             textBox: text,
-            // 測試素材：沿用 repo 現有提示圖 8h.png；正式故事插畫待設計團隊提供
-            illustration: { src: '/8h.png', alt: '測試圖像', box: illus, fit: 'contain' },
+            illustration: { src: decoderArt, alt: '解碼師在現代工作室以回憶機觀看舊香港的藝術插圖', box: illus, fit: 'fill' },
           }]}
           onEvent={(type, d) => emit(type, { ...d, story: 'illustrated' })}
           onContinue={() => { setBgDone(false); setRound((r) => r + 1); }}
@@ -90,25 +93,24 @@ function IllustratedScene({ debug }) {
   );
 }
 
-function CoverScene({ debug }) {
+// Alpha v4.1（已批准）：直接使用 Integration Kit 的 HKVAlphaScene 與 Kelvin 原版分層素材
+function AlphaScene({ sceneId, debug }) {
   const [round, setRound] = useState(0);
-  const btn = { x: 175, y: 1251, w: 556, h: 151 }; // 與 App.jsx scene 1 熱區相同
+  const boxes = sceneId === 1
+    ? [{ id: 'cover-button', x: 160, y: 1289, w: 629, h: 206 }]
+    : [{ id: 'intro-back', x: 21, y: 0, w: 180, h: 172 }, { id: 'intro-button', x: 203, y: 1414, w: 538, h: 191 }];
   return (
-    <LayeredSceneEntrance key={round} play>
-      <EntranceLayer at={0} duration={900} effect="settle">
-        <div className="scene-layer" style={{ backgroundImage: 'url(/1_1.png)' }} />
-      </EntranceLayer>
-      <EntranceLayer at={0} duration={0} effect="none" interactiveAt={900}>
-        <VintageButton
-          variant="baked"
-          box={btn}
-          ariaLabel="開始遊戲"
-          onPress={() => { emit('press', { button: 'cover-start' }); }}
-        />
-      </EntranceLayer>
-      {debug && <DebugBox box={btn} label="開始熱區（原座標）" />}
+    <div className="scene-layer" key={round}>
+      <HKVAlphaScene
+        sceneId={sceneId}
+        onPrimary={() => emit('press', { button: sceneId === 1 ? 'cover-start' : 'intro-continue' })}
+        onBack={() => emit('press', { button: 'intro-back' })}
+      />
+      {debug && boxes.map((b) => (
+        <div key={b.id} className="pv-debug-box" style={{ position: 'absolute', left: `${b.x / 942 * 100}%`, top: `${b.y / 1670 * 100}%`, width: `${b.w / 942 * 100}%`, height: `${b.h / 1670 * 100}%` }}><span>{b.id}</span></div>
+      ))}
       <button type="button" className="pv-replay" onClick={() => setRound((r) => r + 1)} aria-label="重播入場">↻</button>
-    </LayeredSceneEntrance>
+    </div>
   );
 }
 
@@ -150,7 +152,8 @@ function AssetButtonScene({ debug }) {
 const SCENES = {
   story: StoryScene,
   illustrated: IllustratedScene,
-  cover: CoverScene,
+  cover: (p) => <AlphaScene sceneId={1} {...p} />,
+  intro21: (p) => <AlphaScene sceneId={3} {...p} />,
   guide: GuideScene,
   asset: AssetButtonScene,
 };
