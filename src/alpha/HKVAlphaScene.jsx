@@ -20,17 +20,18 @@ const box = (x, y, w, h) => ({
   width: `${w / W * 100}%`, height: `${h / H * 100}%`,
 });
 
-function Artwork({ id, xywh, delay = 0, duration = 700, float = false, alt = '', skipped = false }) {
+export function Artwork({ id, src, xywh, delay = 0, duration = 700, float = false, alt = '', skipped = false }) {
   const style = { ...box(...xywh), '--hkv-delay': `${delay}ms`, '--hkv-duration': `${duration}ms` };
   return (
-    <img draggable="false" alt={alt} src={asset(id)} style={style}
+    <img draggable="false" alt={alt} src={src || asset(id)} style={style}
       className={`hkva-art ${float ? 'hkva-art--float' : ''} ${skipped ? 'hkva-skip' : ''}`} />
   );
 }
 
 // Pixel-based, irregular ink frontier. For text PNGs, each original PNG line is
 // revealed without retyping Chinese characters or shipping third-party fonts.
-function InkArtwork({ id, xywh, delay, duration, lines = 1, skipped = false, reduced = false }) {
+// Batch A：新增 src（可傳入完整 URL）與 lineHeight（預設 48 = Kit 原值）兩個可選參數，供定位提示頁重用。
+export function InkArtwork({ id, src, xywh, delay, duration, lines = 1, lineHeight = 48, skipped = false, reduced = false }) {
   const canvasRef = useRef(null);
   const rafRef = useRef(0);
   useEffect(() => {
@@ -81,7 +82,7 @@ function InkArtwork({ id, xywh, delay, duration, lines = 1, skipped = false, red
           const spacing = lines > 1 ? 0.52 / (lines - 1) : 0;
           for (let j = 0; j < width * height; j++) {
             const x = j % width, y = Math.floor(j / width);
-            const line = lines > 1 ? Math.min(lines - 1, Math.floor(y / 48)) : 0;
+            const line = lines > 1 ? Math.min(lines - 1, Math.floor(y / lineHeight)) : 0;
             const local = lines > 1 ? (progress - line * spacing) / 0.48 : progress;
             const edge = local * 1.34 - 0.17 - x / width - (noise[j] - 0.5) * 0.24;
             const alpha = Math.max(0, Math.min(1, edge / 0.15 + 0.4));
@@ -96,13 +97,13 @@ function InkArtwork({ id, xywh, delay, duration, lines = 1, skipped = false, red
       };
       rafRef.current = requestAnimationFrame(draw);
     };
-    image.src = asset(id);
+    image.src = src || asset(id);
     return () => { cancelled = true; cancelAnimationFrame(rafRef.current); };
-  }, [id, xywh.join(','), delay, duration, lines, skipped, reduced]);
+  }, [id, src, xywh.join(','), delay, duration, lines, lineHeight, skipped, reduced]);
   return <canvas aria-hidden="true" ref={canvasRef} className="hkva-ink" style={box(...xywh)} />;
 }
 
-function ArtButton({ id, xywh, delay, onClick, label, skipped, reduced }) {
+export function ArtButton({ id, src, xywh, delay, onClick, label, skipped, reduced }) {
   const [visibleKey, setVisibleKey] = useState(null);
   const key = `${id}:${delay}`;
   useEffect(() => {
@@ -113,7 +114,7 @@ function ArtButton({ id, xywh, delay, onClick, label, skipped, reduced }) {
   return (
     <VintageButton
       variant="asset"
-      src={asset(id)}
+      src={src || asset(id)}
       ariaLabel={label}
       className={`hkva-btn-enter ${skipped || reduced ? 'hkva-skip' : ''}`}
       style={{ ...box(...xywh), '--hkv-delay': `${delay}ms`, pointerEvents: visible ? 'auto' : 'none' }}
