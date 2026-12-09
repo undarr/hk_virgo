@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Children, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 // 讀取原有故事文字（內容一字不改）；同時載入 App 的全域樣式與 MyCustomFont
 import { beforediv, afterdiv } from '../App.jsx';
 import {
@@ -13,19 +13,66 @@ import HKVAlphaScene from '../alpha/HKVAlphaScene.jsx';
 import './preview-stage.css';
 // 已選插圖：自整合 UX HTML Preview 擷取的壓縮 webp，只供預覽；正式版需設計團隊原檔
 import decoderArt from './assets/story-decoder-approved.webp';
+import lokkwanArt from './assets/story-lokkwan-b.webp';
+import sycamoreBeforeArt from './assets/story-sycamore-before-candidate.webp';
+import sycamoreAfterArt from './assets/story-sycamore-after-candidate.webp';
+import guidanceText from './assets/guidance-text.webp';
+import guidanceLoc from './assets/guidance-loc.webp';
+import guidanceBtn from './assets/guidance-btn.webp';
+import HKVLocationGuidance from '../alpha/HKVLocationGuidance.jsx';
 
 /**
  * 嵌入式 9:16 舞台（沿用 App 的 .screen-container / .stage 版面規則）。
  * 只使用 repo 內現有素材；僅作元件驗證，不代表正式場景整合方式。
  */
 
+/** 把原有故事 JSX（字串＋<br/>）拆成段落字串；文字一字不改。 */
+function paragraphs(node) {
+  return Children.toArray(node?.props?.children ?? node)
+    .filter((c) => typeof c === 'string')
+    .map((c) => c.trim())
+    .filter(Boolean);
+}
+/** 依 prototype 的分頁（每頁段落數）組成頁面；段落之間保留原本的空行。 */
+function pagesOf(node, groups) {
+  const paras = paragraphs(node);
+  const out = [];
+  let i = 0;
+  for (const n of groups || [paras.length]) {
+    const chunk = paras.slice(i, i + n);
+    i += n;
+    if (chunk.length) out.push(chunk.flatMap((t, k) => (k ? [<br key={`a${k}`} />, <br key={`b${k}`} />, t] : [t])));
+  }
+  if (i < paras.length) out.push(paras.slice(i).flatMap((t, k) => (k ? [<br key={`a${k}`} />, <br key={`b${k}`} />, t] : [t])));
+  return out;
+}
+
 const STORY_CHAIN = [
-  { id: 'opening', label: '回憶解碼師 開場', text: beforediv[0] },
-  { id: 'lokkwan-before', label: '樂群街公園 謎題前', text: beforediv[1] },
-  { id: 'lokkwan-after', label: '樂群街公園 謎題後', text: afterdiv[1] },
-  { id: 'sycamore-before', label: '詩歌舞街 謎題前', text: beforediv[2] },
-  { id: 'sycamore-after', label: '詩歌舞街 謎題後', text: afterdiv[2] },
+  // 解碼師開場：沿用已批准 prototype 的 5 頁分法（[2,2,2,1,2] 段）
+  { id: 'opening', title: '回憶解碼師', pages: pagesOf(beforediv[0], [2, 2, 2, 1, 2]),
+    illustration: { src: decoderArt, alt: '解碼師在現代工作室以回憶機觀看舊香港的藝術插圖' },
+    // 建議方案「一頁一個情節」：插圖只陪第一句開場，之後純文字、文字區加大；最後一句獨立成頁
+    beats: { groups: [1, 1, 1, 1, 2, 1, 1, 1], imageOnFirst: true } },
+  { id: 'lokkwan-before', title: '樂群街公園', pages: pagesOf(beforediv[1]),
+    illustration: { src: lokkwanArt, alt: '樂群街公園園林生活藝術插圖（藝術重構）' } },
+  { id: 'lokkwan-after', title: '樂群街公園', pages: pagesOf(afterdiv[1]) },
+  { id: 'sycamore-before', title: '詩歌舞街', pages: pagesOf(beforediv[2]),
+    illustration: { src: sycamoreBeforeArt, alt: '詩歌舞街藝術插圖（候選，藝術重構）' } },
+  { id: 'sycamore-after', title: '詩歌舞街', pages: pagesOf(afterdiv[2]),
+    illustration: { src: sycamoreAfterArt, alt: '詩歌舞街藝術插圖（候選，藝術重構）' } },
 ];
+
+// 版位換算自已批准 prototype（942×1670 → 900×1600 設計單位）
+const STORY_LAYOUT = {
+  title: { box: { x: 144, y: 258, w: 612, h: 69 }, ornamentBox: { x: 216, y: 349, w: 468, h: 2 } },
+  illus: { x: 133, y: 402, w: 635, h: 429 },
+  textWithImage: { x: 133, y: 864, w: 635, h: 435 },
+  textOnly: { x: 133, y: 402, w: 635, h: 897 },
+  prompt: { x: 144, y: 1318, w: 612, h: 104 },
+  marks: { x: 0, y: 1412, w: 900, h: 30 },
+};
+// prototype 行高約 1.7、段落間距較寬；原 App 為 1.2。字型、字號維持原 App。
+const STORY_TEXT_STYLE = { lineHeight: 1.7 };
 
 const events = [];
 window.__hkvEvents = events;
@@ -39,27 +86,40 @@ function DebugBox({ box, label }) {
   return <div className="pv-debug-box" style={stageBox(box)}><span>{label}</span></div>;
 }
 
-function StoryScene({ debug }) {
+function StoryScene({ debug, split }) {
   const [step, setStep] = useState(0);
   const item = STORY_CHAIN[step % STORY_CHAIN.length];
   const [bgDone, setBgDone] = useState(false);
+  const useBeats = split === 'beats' && item.beats;
+  const text = item.illustration && !useBeats ? STORY_LAYOUT.textWithImage : STORY_LAYOUT.textOnly;
+  const segments = useBeats
+    ? pagesOf(beforediv[0], item.beats.groups).map((p, i) => (i === 0
+      ? { text: p, textBox: STORY_LAYOUT.textWithImage, illustration: { ...item.illustration, box: STORY_LAYOUT.illus, fit: 'fill' } }
+      : { text: p, textBox: STORY_LAYOUT.textOnly }))
+    : item.pages.map((p) => ({ text: p }));
   useEffect(() => { emit('scene', { story: item.id }); }, [item.id]);
   return (
     <LayeredSceneEntrance key={step} play onSettled={() => setBgDone(true)} settleAfter={260}>
       <EntranceLayer at={0} duration={600} effect="settle">
-        <div className="scene-layer" style={{ backgroundImage: 'url(/blank.png)' }} />
+        <div className="scene-layer" style={{ backgroundImage: 'url(/alpha-v4-1/intro-bg.png)' }} />
       </EntranceLayer>
       <EntranceLayer at={0} duration={0} effect="none" interactiveAt={0}>
         <StoryNarration
           play={bgDone}
-          textBox={{ x: 90, y: 220, w: 740, h: 1100 }}
+          title={{ text: item.title, ...STORY_LAYOUT.title }}
+          illustration={!useBeats && item.illustration ? { ...item.illustration, box: STORY_LAYOUT.illus, fit: 'fill' } : undefined}
+          segments={segments}
+          textBox={text}
+          textStyle={STORY_TEXT_STYLE}
+          promptBox={STORY_LAYOUT.prompt}
+          promptStyle={{ color: '#825b34' }}
+          pageMarks={STORY_LAYOUT.marks}
           onEvent={(type, d) => emit(type, { ...d, story: item.id })}
           onContinue={() => { setBgDone(false); setStep((s) => s + 1); }}
-        >
-          {item.text}
-        </StoryNarration>
+        />
       </EntranceLayer>
-      {debug && <DebugBox box={{ x: 90, y: 220, w: 740, h: 1100 }} label="文字區 90,220 740×1100（同原 scene 7）" />}
+      {debug && <DebugBox box={text} label="文字區" />}
+      {debug && item.illustration && <DebugBox box={STORY_LAYOUT.illus} label="插圖區" />}
     </LayeredSceneEntrance>
   );
 }
@@ -114,6 +174,21 @@ function AlphaScene({ sceneId, debug }) {
   );
 }
 
+// 定位提示頁（2.2｜附件1版型，待團隊審核）：只在預覽中示範，不接 GPS
+function GuidanceScene() {
+  const [round, setRound] = useState(0);
+  return (
+    <div className="scene-layer" key={round}>
+      <HKVLocationGuidance
+        assets={{ text: guidanceText, loc: guidanceLoc, btn: guidanceBtn }}
+        onContinue={() => emit('press', { button: 'guidance-continue' })}
+        onBack={() => emit('press', { button: 'guidance-back' })}
+      />
+      <button type="button" className="pv-replay" onClick={() => setRound((r) => r + 1)} aria-label="重播入場">↻</button>
+    </div>
+  );
+}
+
 function GuideScene({ debug }) {
   const next = { x: 213, y: 1374, w: 474, h: 138 };
   const back = { x: 43, y: 14, w: 122, h: 119 };
@@ -153,8 +228,9 @@ const SCENES = {
   story: StoryScene,
   illustrated: IllustratedScene,
   cover: (p) => <AlphaScene sceneId={1} {...p} />,
-  intro21: (p) => <AlphaScene sceneId={3} {...p} />,
-  guide: GuideScene,
+  guide21: (p) => <AlphaScene sceneId={3} {...p} />,
+  guidance: GuidanceScene,
+  baked: GuideScene,
   asset: AssetButtonScene,
 };
 
@@ -173,7 +249,7 @@ export default function PreviewStage({ params }) {
     <HKVMotionContext.Provider value={motion}>
       <div className={`screen-container ${reduced ? 'hkv-force-reduced' : ''}`}>
         <div className="stage" ref={stageRef} data-testid="stage">
-          <Scene debug={debug} />
+          <Scene debug={debug} split={params.get('split') || 'proto'} />
         </div>
       </div>
     </HKVMotionContext.Provider>

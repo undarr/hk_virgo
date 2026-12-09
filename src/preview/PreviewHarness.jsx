@@ -4,11 +4,12 @@ import './preview-harness.css';
 /** QA 外殼：以 iframe 模擬不同裝置視窗，讓 .stage 的 vw / dvh 計算與真機一致。 */
 
 const SCENES = [
-  { id: 'story', name: '故事頁 · Ink Bleed', note: '回憶解碼師開場 → 樂群街公園前/後 → 詩歌舞街前/後（原文字）。顯示中第一下補完，完成後下一下繼續。' },
-  { id: 'illustrated', name: '插畫頁 · Organic Ink Reveal B', note: '演算法已移植自已批准 prototype。插圖為整合 Preview 擷取的壓縮 webp（解碼師現代工作室），只供預覽。文字仍是舊版墨跡，等 Phase 2 Kit 再對齊 v3。' },
+  { id: 'story', name: '故事頁 · Ink Bleed v3', note: '解碼師開場（5 頁）→ 樂群街前/後 → 詩歌舞街前/後。Ink Bleed 已移植 v3 演算法與時間。插圖：解碼師、樂群街 B 已選；詩歌舞街為候選（藝術重構）。顯示中第一下補完，完成後下一下繼續。' },
+  { id: 'illustrated', name: '插畫頁 · Organic Ink Reveal B（單頁）', note: '單獨示範插圖墨跡。插圖為整合 Preview 擷取的壓縮 webp，只供預覽。' },
   { id: 'cover', name: 'Cover v4.1（已批准）', note: 'Alpha v4.1 Integration Kit：Kelvin 原版分層、副題／主標題墨跡、重疊入場；按鈕已換成共用 VintageButton。輕按畫面可略過入場。' },
-  { id: 'intro21', name: 'Location Intro 2.1（已批准方向）', note: 'Alpha v4.1 Kit：原版分層、P1/P2/P3 逐行墨跡、返回／繼續原版按鈕。尚未接入 App（需確認替換 scene 3 美術）。' },
-  { id: 'guide', name: '指南頁 · 背景內建按鈕', note: '1_4.png 的「下一頁」與左上返回鍵，沿用原熱區座標。按下只出現柔邊暖金光。' },
+  { id: 'guide21', name: '遊戲指南（2.1 v2，已批准方向）', note: 'Alpha v4.1 Kit 的 2.1 分層其實是「遊戲指南」（現 App scene 2 / 1_4.png）。Kit 誤接到 scene 3，整合時會改接 scene 2。' },
+  { id: 'guidance', name: '定位提示（2.2 v2，待團隊審核）', note: '「我們需要確定您目前的位置」逐行墨跡 → 文字完成後地圖與定位標記 → 原版黃銅「繼續」。版位與時間沿用 Codex demo；2.2 專屬分層暫用 Preview 擷取的 webp。不接 GPS。' },
+  { id: 'baked', name: '舊指南頁 · 背景內建按鈕', note: '1_4.png 的「下一頁」與左上返回鍵，沿用原熱區座標。按下只出現柔邊暖金光。' },
   { id: 'asset', name: '獨立按鈕 · map_bottom.png', note: '獨立 PNG：圖像本身下沉與回彈，光沿透明邊緣；連點冷卻測試。' },
 ];
 
@@ -28,6 +29,7 @@ export default function PreviewHarness() {
   const [rm, setRm] = useState(false);
   const [speed, setSpeed] = useState('1');
   const [debug, setDebug] = useState(false);
+  const [split, setSplit] = useState(q.get('split') || 'proto');
   const [nonce, setNonce] = useState(0);
   const [log, setLog] = useState([]);
 
@@ -41,8 +43,8 @@ export default function PreviewHarness() {
   }, []);
 
   const src = useMemo(
-    () => `/preview.html?embed=1&scene=${scene}&rm=${rm ? 1 : 0}&speed=${speed}&debug=${debug ? 1 : 0}&n=${nonce}`,
-    [scene, rm, speed, debug, nonce],
+    () => `/preview.html?embed=1&scene=${scene}&rm=${rm ? 1 : 0}&speed=${speed}&debug=${debug ? 1 : 0}&split=${split}&n=${nonce}`,
+    [scene, rm, speed, debug, split, nonce],
   );
   const current = SCENES.find((s) => s.id === scene);
   const devices = matrix ? DEVICES : DEVICES.filter((d) => d.id === device);
@@ -71,6 +73,14 @@ export default function PreviewHarness() {
             <option value="2">2×</option>
           </select>
         </label>
+        {scene === 'story' && (
+          <label>開場分頁
+            <select value={split} onChange={(e) => setSplit(e.target.value)}>
+              <option value="proto">A｜prototype 5 頁（插圖常駐）</option>
+              <option value="beats">B｜建議 8 頁（一頁一情節）</option>
+            </select>
+          </label>
+        )}
         <label><input type="checkbox" checked={rm} onChange={(e) => setRm(e.target.checked)} /> 減少動態</label>
         <label><input type="checkbox" checked={debug} onChange={(e) => setDebug(e.target.checked)} /> 顯示熱區</label>
         <button type="button" onClick={() => { setNonce((n) => n + 1); setLog([]); }}>重新載入</button>
