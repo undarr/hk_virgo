@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Geolocation } from '@capacitor/geolocation';
 import './index.css';
+import { getEnhancement } from './scenes/enhancedScenes.jsx';
 
 const BASE_WIDTH = 900;
 const BASE_HEIGHT = 1600;
@@ -2677,20 +2678,26 @@ function App() {
     if (!scene) return null;
 
     const elements = scene.divs || {};
+    // Track A：已批准的 UI 加強層（只換畫面，按鈕仍呼叫原有 func）；null＝維持原樣
+    const enhancement = getEnhancement(sceneId, scene, {
+      act: handleSceneAction, busy: isTransitioning, beforediv, afterdiv, tasks: INITIAL_TASKS,
+    });
 
     return (
       <div
+        key={sceneId}
         className={`scene-layer hkv-scene-art ${sceneId === 9 ? 'puzzle-success-layer' : ''}`}
         style={{
-          backgroundImage: scene.isMap ? 'none' : `url(${scene.wallpaper})`,
+          backgroundImage: scene.isMap || enhancement?.hideWallpaper ? 'none' : `url(${scene.wallpaper})`,
           opacity,
           transition: duration > 0 ? `opacity ${duration}ms ease-in-out` : 'none',
           zIndex,
         }}
       >
+        {enhancement?.node}
         {scene.isMap && userCoords && <OSMMap coords={userCoords} setcoords={setUserCoords} taskcomplete={taskcompleteRef.current} onMapTouch={() => tactileCue('tap')} />}
 
-        {Object.entries(elements).map(([key, item]) => {
+        {Object.entries(elements).filter(([key]) => !enhancement?.hideKeys?.includes(key)).map(([key, item]) => {
           // 1. Radio Group
           if (item.type === 'radio') {
             return <RadioGroup key={key} config={item} onInteract={() => tactileCue('tap')} />;
@@ -2998,14 +3005,13 @@ function App() {
           pointerEvents: isTransitioning ? 'none' : 'auto',
         }}
       >
-        {crossfade ? (
-          <>
-            {renderSceneLayer(crossfade.fromId, 1, 0, 1)}
-            {renderSceneLayer(crossfade.toId, crossfade.topOpacity, crossfade.duration, 2)}
-          </>
-        ) : (
-          renderSceneLayer(currentSceneId, blackFade.opacity, blackFade.duration, 1)
-        )}
+        {/* 以陣列＋場景 key 渲染：crossfade 結束時目標場景不會被重新掛載（入場動畫不會重播） */}
+        {crossfade
+          ? [
+            renderSceneLayer(crossfade.fromId, 1, 0, 1),
+            renderSceneLayer(crossfade.toId, crossfade.topOpacity, crossfade.duration, 2),
+          ]
+          : [renderSceneLayer(currentSceneId, blackFade.opacity, blackFade.duration, 1)]}
         {renderOverlay()}
       </div>
     </div>

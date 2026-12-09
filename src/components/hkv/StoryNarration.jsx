@@ -28,6 +28,7 @@ const StoryNarration = forwardRef(function StoryNarration(
     segments,
     children,
     play = true,
+    busy = false,           // 場景轉場中：忽略點擊（避免「繼續」被轉場吃掉後鎖死）
     startDelay = 0,
     textBox = { x: 90, y: 220, w: 740, h: 1100 },
     textStyle,
@@ -86,6 +87,7 @@ const StoryNarration = forwardRef(function StoryNarration(
 
   const handleTap = useCallback(() => {
     if (!play || leavingRef.current) { log('tap-ignored-locked'); return; }
+    if (busy) { log('tap-ignored-busy'); return; }
     if (!segDone) {
       inkRef.current?.complete();
       imgRef.current?.complete();
@@ -109,7 +111,7 @@ const StoryNarration = forwardRef(function StoryNarration(
     log('continue');
     onContinue?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [play, segDone, index, list.length, readyGuard, onContinue, sharedImage]);
+  }, [play, busy, segDone, index, list.length, readyGuard, onContinue, sharedImage]);
 
   const tap = useTapGesture(handleTap, { enabled: play });
 

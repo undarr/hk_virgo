@@ -11,6 +11,7 @@ import {
 } from '../components/hkv';
 import HKVAlphaScene from '../alpha/HKVAlphaScene.jsx';
 import './preview-stage.css';
+import { STORY_LAYOUT, STORY_TEXT_STYLE } from '../scenes/storyLayout';
 // 已選插圖：自整合 UX HTML Preview 擷取的壓縮 webp，只供預覽；正式版需設計團隊原檔
 import decoderArt from './assets/story-decoder-approved.webp';
 import lokkwanArt from './assets/story-lokkwan-b.webp';
@@ -62,17 +63,7 @@ const STORY_CHAIN = [
     illustration: { src: sycamoreAfterArt, alt: '詩歌舞街藝術插圖（候選，藝術重構）' } },
 ];
 
-// 版位換算自已批准 prototype（942×1670 → 900×1600 設計單位）
-const STORY_LAYOUT = {
-  title: { box: { x: 144, y: 258, w: 612, h: 69 }, ornamentBox: { x: 216, y: 349, w: 468, h: 2 } },
-  illus: { x: 133, y: 402, w: 635, h: 429 },
-  textWithImage: { x: 133, y: 864, w: 635, h: 435 },
-  textOnly: { x: 133, y: 402, w: 635, h: 897 },
-  prompt: { x: 144, y: 1318, w: 612, h: 104 },
-  marks: { x: 0, y: 1412, w: 900, h: 30 },
-};
-// prototype 行高約 1.7、段落間距較寬；原 App 為 1.2。字型、字號維持原 App。
-const STORY_TEXT_STYLE = { lineHeight: 1.7 };
+
 
 const events = [];
 window.__hkvEvents = events;
