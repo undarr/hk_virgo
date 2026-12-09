@@ -18,14 +18,15 @@ export function stageBox(box) {
 }
 
 export const HKV_MOTION = {
-  /** Decoder Ink Bleed v3：Canvas 有機墨跡遮罩 */
+  /** Decoder Ink Bleed v3（時間與邊緣參數沿用已批准 prototype） */
   ink: {
-    charStagger: 26,      // 相鄰字開始滲墨的間隔
-    charDuration: 560,    // 單字由墨點到清晰成形
-    lineOverlap: 240,     // 下一行提早開始的時間（行與行重疊）
-    paragraphPause: 140,  // 空行（段落）之間的停頓
+    lineDuration: 1170,   // 每行由墨跡掃至完整
+    lineStagger: 380,     // 相鄰行開始的間隔（行與行大幅重疊）
+    paragraphPause: 280,  // 段落之間多停一下
+    startDelay: 240,      // 頁面出現後第一行開始前的停頓
     rushDuration: 180,    // 點擊「顯示全部」時，餘下文字收墨成形的時間
-    bleed: 1,             // 暈染強度 0–1.5
+    edgeNoise: 0.24,      // 墨跡邊緣不規則程度
+    edgeSoftness: 0.15,   // 墨跡邊緣柔和寬度
     settleFade: 140,      // Canvas → 真實 DOM 文字的交接時間
   },
   /** Organic Ink Image Reveal B（數值沿用已批准 prototype） */

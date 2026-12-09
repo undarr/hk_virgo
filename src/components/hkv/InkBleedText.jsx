@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { HKV_MOTION } from './motionConfig';
 import { HKVEntranceContext, useMotionSpeed, useReducedMotion } from './motionContext';
-import { addBlobPath, cappedDpr, clamp01, easeOutCubic, hashString, makeBlobShape, makeRng } from './inkShapes';
+import { cappedDpr, clamp01, hashString, makeRng } from './inkShapes';
 import { useLatest } from './useLatest';
 
 /**
@@ -43,8 +43,6 @@ function waitFonts(el, timeoutMs = 1500) {
 
 function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
   const dpr = cappedDpr(3); // 行 Canvas 很小，使用裝置真實 DPR（最高 3）避免重新取樣變糊
-  const work = document.createElement('canvas');
-  const wctx = work.getContext('2d');
   let lines = [];
   let raf = 0;
   let t0 = 0;
@@ -52,6 +50,7 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
   let destroyed = false;
   let finished = false;
   let rootTopInScroller = 0;
+  let rootW = 1;
   let origin = { x: 0, y: 0, snap: false };
   // 把座標對齊到裝置像素格線：Canvas 若放在小數像素位置會被重新取樣（變糊、偏移）
   const snapX = (v) => (origin.snap ? Math.round((origin.x + v) * dpr) / dpr - origin.x : v);
@@ -66,19 +65,21 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
   }
 
   const sp = opts.speed > 0 ? opts.speed : 1;
-  const stagger = opts.charStagger / sp;
-  const dur = opts.charDuration / sp;
-  const overlap = opts.lineOverlap / sp;
+  const lineDur = opts.lineDuration / sp;
+  const lineStagger = opts.lineStagger / sp;
   const pause = opts.paragraphPause / sp;
+  const lead = opts.startDelay / sp;
 
   function measureChars() {
     const rootRect = root.getBoundingClientRect();
     const scale = root.offsetWidth ? rootRect.width / root.offsetWidth : 1;
     origin = { x: rootRect.left, y: rootRect.top, snap: Math.abs(scale - 1) < 0.001 };
+    rootW = Math.max(1, root.clientWidth);
     const offX = root.scrollLeft - root.clientLeft;
     const offY = root.scrollTop - root.clientTop;
     const out = [];
     const styleCache = new Map();
+    const probe = document.createElement('canvas').getContext('2d');
     const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
     let node = walker.nextNode();
@@ -92,8 +93,8 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
           color: cs.color,
           size: parseFloat(cs.fontSize) || 16,
         };
-        wctx.font = st.font;
-        const m = wctx.measureText('永');
+        probe.font = st.font;
+        const m = probe.measureText('永');
         st.asc = m.fontBoundingBoxAscent ?? st.size * 0.88;
         st.desc = m.fontBoundingBoxDescent ?? st.size * 0.12;
         styleCache.set(el, st);
@@ -131,11 +132,15 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
     return out;
   }
 
+  /**
+   * Decoder Ink Bleed v3（移植自已批准 prototype buildLine / render）：
+   * 每行文字先點陣化一次，再以低頻 value noise（約 19×17 格）調制的閾值由左至右掃描 alpha：
+   *   boundary = p·1.34 − .17；threshold = x/w + (noise − .5)·.24；alpha = clamp(Δ/.15 + .4)
+   * 遮罩以 CSS 解析度計算後放大套在高 DPR 字形上，邊緣柔和、成本低。
+   */
   function build() {
     layer.replaceChildren();
     const chars = measureChars();
-    const rng = makeRng(opts.seed);
-    // 依 DOM 閱讀順序分行
     const grouped = [];
     let cur = null;
     for (const c of chars) {
@@ -145,25 +150,14 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
       }
       cur.chars.push(c);
     }
-    lines = grouped.map((g) => {
+    lines = grouped.map((g, idx) => {
       let minX = Infinity; let maxX = -Infinity; let top = Infinity; let bottom = -Infinity; let maxSize = 0;
       for (const c of g.chars) {
         minX = Math.min(minX, c.x); maxX = Math.max(maxX, c.x + c.w);
         top = Math.min(top, c.y); bottom = Math.max(bottom, c.y + c.h);
         maxSize = Math.max(maxSize, c.st.size);
-        // 每字 3 個墨點（位置、延遲、輪廓預先決定），少數字帶細小墨滴
-        c.seeds = [0, 1, 2].map((k) => ({
-          dx: 0.2 + rng() * 0.6,
-          dy: 0.25 + rng() * 0.5,
-          delay: k === 0 ? 0 : 0.06 + rng() * 0.22,
-          maxR: 0.5 + rng() * 0.32,
-          shape: makeBlobShape(rng, 12, 0.34),
-        }));
-        c.specks = rng() < 0.42
-          ? [0, 1].map(() => ({ dx: (rng() - 0.5) * 1.5, dy: (rng() - 0.5) * 1.3, r: 0.025 + rng() * 0.04 }))
-          : [];
       }
-      const pad = maxSize * 0.75;
+      const pad = Math.ceil(maxSize * 0.3);
       const left = snapX(minX - pad);
       const ltop = snapY(top - pad);
       for (const c of g.chars) { c.base = snapY(c.base); c.x = snapX(c.x); }
@@ -175,96 +169,91 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
       // CSS 尺寸 = 實際像素 / dpr，確保 1:1 對應裝置像素，不被縮放取樣
       canvas.style.cssText = `position:absolute;left:${left}px;top:${ltop}px;width:${canvas.width / dpr}px;height:${canvas.height / dpr}px;pointer-events:none;`;
       layer.appendChild(canvas);
-      return { chars: g.chars, left, top: ltop, textTop: top, textBottom: bottom, canvas, ctx: canvas.getContext('2d'), static: false, start: 0 };
+      // 完整字形（只繪一次）
+      const glyphs = document.createElement('canvas');
+      glyphs.width = canvas.width; glyphs.height = canvas.height;
+      const gctx = glyphs.getContext('2d');
+      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gctx.textBaseline = 'alphabetic';
+      gctx.textAlign = 'left';
+      for (const c of g.chars) {
+        gctx.font = c.st.font;
+        gctx.fillStyle = c.st.color;
+        gctx.fillText(c.ch, c.x - left, c.base - ltop);
+      }
+      // 遮罩與噪聲（CSS 解析度）
+      const mw = Math.max(1, Math.ceil(cssW));
+      const mh = Math.max(1, Math.ceil(cssH));
+      const mask = document.createElement('canvas');
+      mask.width = mw; mask.height = mh;
+      const mctx = mask.getContext('2d', { willReadFrequently: true });
+      const frame = mctx.createImageData(mw, mh);
+      const rng = makeRng((opts.seed + idx * 719 + 827) >>> 0);
+      const cellX = Math.max(2, rootW / 35);           // prototype：670px 寬、19px 一格
+      const cellY = Math.max(2, (bottom - top) * 0.31); // prototype：55px 高、17px 一格
+      const gw = Math.ceil(mw / cellX) + 2;
+      const gh = Math.ceil(mh / cellY) + 2;
+      const grid = new Float32Array(gw * gh);
+      for (let j = 0; j < grid.length; j += 1) grid[j] = rng();
+      const threshold = new Float32Array(mw * mh);
+      for (let y = 0; y < mh; y += 1) {
+        const gy = y / cellY; const iy = Math.floor(gy); const fy = (gy - iy) ** 2 * (3 - 2 * (gy - iy));
+        for (let x = 0; x < mw; x += 1) {
+          const gx = x / cellX; const ix = Math.floor(gx); const fx = (gx - ix) ** 2 * (3 - 2 * (gx - ix));
+          const k = iy * gw + ix;
+          const n = (grid[k] * (1 - fx) + grid[k + 1] * fx) * (1 - fy) + (grid[k + gw] * (1 - fx) + grid[k + gw + 1] * fx) * fy;
+          // x/w 以整個文字欄寬計（同 prototype 整行寬度），短行自然較早完成
+          threshold[y * mw + x] = (left + x) / rootW + (n - 0.5) * opts.edgeNoise;
+        }
+      }
+      return {
+        top, bottom, canvas, ctx: canvas.getContext('2d'), glyphs, mask, mctx, frame, threshold,
+        static: false, start: 0,
+      };
     });
-    // 時間軸：行與行重疊、段落間短暫停頓
+    // 時間軸（prototype：首行 240ms、每行相隔 380ms、段落多 280ms、每行 1170ms）
+    let cursor = lead;
     let prev = null;
     for (const line of lines) {
-      let start = 0;
       if (prev) {
-        const lh = prev.textBottom - prev.textTop;
-        const gap = line.textTop - prev.textBottom;
-        start = Math.max(prev.start + stagger * 2, prev.start + prev.chars.length * stagger - overlap);
-        if (gap > lh * 0.6) start += pause;
+        cursor += lineStagger;
+        const lh = prev.bottom - prev.top;
+        if (line.top - prev.bottom > lh * 0.6) cursor += pause;
       }
-      line.start = start;
-      line.chars.forEach((c, j) => { c.start = start + j * stagger; });
+      line.start = cursor;
       prev = line;
     }
   }
 
-  function ensureWork(wCss, hCss) {
-    const w = Math.ceil(wCss * dpr);
-    const h = Math.ceil(hCss * dpr);
-    if (work.width < w) work.width = w;
-    if (work.height < h) work.height = h;
+  function renderLine(line, p) {
+    const { ctx, canvas, glyphs } = line;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (p <= 0) return;
+    ctx.drawImage(glyphs, 0, 0);
+    if (p >= 1) return;
+    const d = line.frame.data;
+    const th = line.threshold;
+    const boundary = p * 1.34 - 0.17;
+    const soft = opts.edgeSoftness;
+    for (let j = 0; j < th.length; j += 1) {
+      const m = (boundary - th[j]) / soft + 0.4;
+      d[j * 4 + 3] = m <= 0 ? 0 : m >= 1 ? 255 : Math.round(m * 255);
+    }
+    line.mctx.putImageData(line.frame, 0, 0);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(line.mask, 0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = 'source-over';
   }
 
-  function drawChar(line, c, p, t) {
-    const ctx = line.ctx;
-    const lx = c.x - line.left;
-    if (p >= 1) {
-      ctx.globalAlpha = 1;
-      ctx.font = c.st.font;
-      ctx.fillStyle = c.st.color;
-      ctx.fillText(c.ch, lx, c.base - line.top);
-      return;
+  function prepareMasks() {
+    // alpha 以外的通道固定為白色，只需設定一次
+    for (const line of lines) {
+      const d = line.frame.data;
+      for (let j = 0; j < d.length; j += 4) { d[j] = 255; d[j + 1] = 255; d[j + 2] = 255; }
     }
-    if (p <= 0) return;
-    const size = c.st.size;
-    const pad = size * 0.6;
-    const cw = c.w + pad * 2;
-    const chh = c.h + pad * 2;
-    ensureWork(cw, chh);
-    const e = easeOutCubic(p);
-    const gx = pad;
-    const gy = pad + (c.base - c.y);
-    wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    wctx.globalCompositeOperation = 'source-over';
-    wctx.clearRect(0, 0, cw + 1, chh + 1);
-    wctx.font = c.st.font;
-    wctx.fillStyle = c.st.color;
-    // 1. 暈染：墨水剛落紙時向外滲開，逐漸收斂
-    const haloA = opts.bleed * 0.6 * (1 - p) ** 1.25;
-    if (haloA > 0.01) {
-      wctx.save();
-      wctx.shadowColor = c.st.color;
-      wctx.shadowBlur = size * (0.1 + 0.45 * (1 - e)) * dpr;
-      wctx.globalAlpha = haloA;
-      wctx.fillText(c.ch, gx, gy);
-      wctx.restore();
-    }
-    // 2. 字身：由淡墨逐漸飽和
-    wctx.globalAlpha = clamp01(0.3 + 0.8 * e);
-    wctx.fillText(c.ch, gx, gy);
-    // 3. 不規則墨點遮罩（多個子路徑合併，一次 destination-in）
-    wctx.globalAlpha = 1;
-    wctx.globalCompositeOperation = 'destination-in';
-    wctx.beginPath();
-    const grow = 1 + 0.7 * clamp01((p - 0.55) / 0.35);
-    const cell = Math.max(c.w, c.h);
-    for (const s of c.seeds) {
-      const sp2 = clamp01((p - s.delay) / (1 - s.delay));
-      const r = easeOutCubic(sp2) * s.maxR * cell * grow;
-      addBlobPath(wctx, pad + s.dx * c.w, pad + s.dy * c.h, r, s.shape, t);
-    }
-    wctx.fill();
-    wctx.globalCompositeOperation = 'source-over';
-    // 4. 細小墨滴（只在前半段出現，之後淡去）
-    if (p < 0.55 && c.specks.length) {
-      const a = 0.32 * opts.bleed * (1 - p / 0.55) * clamp01(p / 0.12);
-      if (a > 0.01) {
-        wctx.globalAlpha = a;
-        for (const s of c.specks) {
-          wctx.beginPath();
-          wctx.arc(pad + c.w / 2 + s.dx * c.w, pad + c.h / 2 + s.dy * c.h, Math.max(0.6, s.r * size), 0, Math.PI * 2);
-          wctx.fill();
-        }
-      }
-    }
-    wctx.globalAlpha = 1;
-    ctx.globalAlpha = 1;
-    ctx.drawImage(work, 0, 0, Math.ceil(cw * dpr), Math.ceil(chh * dpr), lx - pad, c.y - line.top - pad, Math.ceil(cw * dpr) / dpr, Math.ceil(chh * dpr) / dpr);
   }
 
   function follow(t, now) {
@@ -275,7 +264,7 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
     let frontier = null;
     for (const l of lines) { if (l.start <= t) frontier = l; else break; }
     if (!frontier) return;
-    const target = rootTopInScroller + frontier.textBottom;
+    const target = rootTopInScroller + frontier.bottom;
     const limit = scroller.scrollTop + scroller.clientHeight * 0.82;
     if (target > limit) scroller.scrollTop += Math.max(1, (target - limit) * 0.12);
   }
@@ -286,21 +275,12 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
     let allDone = true;
     for (const line of lines) {
       if (line.static) continue;
-      if (t < line.start && rushAt < 0) { allDone = false; continue; }
-      const ctx = line.ctx;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, line.canvas.width, line.canvas.height);
-      ctx.textBaseline = 'alphabetic';
-      ctx.textAlign = 'left';
-      let lineDone = true;
-      for (const c of line.chars) {
-        let p = (t - c.start) / dur;
-        if (rushAt >= 0) p = Math.max(p, (now - rushAt) / opts.rushDuration);
-        p = clamp01(p);
-        if (p < 1) lineDone = false;
-        drawChar(line, c, p, t);
-      }
-      if (lineDone) line.static = true;
+      let p = (t - line.start) / lineDur;
+      if (rushAt >= 0) p = Math.max(p, (now - rushAt) / opts.rushDuration);
+      p = clamp01(p);
+      if (p <= 0) { allDone = false; continue; }
+      renderLine(line, p);
+      if (p >= 1) line.static = true;
       else allDone = false;
     }
     follow(t, now);
@@ -316,6 +296,7 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
   return {
     start(delayMs) {
       build();
+      prepareMasks();
       if (!lines.length) { finished = true; onDone(); return; }
       t0 = performance.now() + delayMs;
       raf = requestAnimationFrame(frame);
@@ -323,12 +304,12 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
     rush() {
       if (finished || destroyed) return;
       if (rushAt < 0) rushAt = performance.now();
-      // 尚在 delay 中：直接以 rush 計時，讓文字立即開始收墨
       if (performance.now() < t0) t0 = performance.now() - 1;
     },
     relayout() {
       if (finished || destroyed) return;
       build();
+      prepareMasks();
     },
     get finished() { return finished; },
     destroy() {
@@ -353,12 +334,13 @@ const InkBleedText = forwardRef(function InkBleedText(
     play = true,
     delay = 0,
     speed = 1,
-    charStagger = HKV_MOTION.ink.charStagger,
-    charDuration = HKV_MOTION.ink.charDuration,
-    lineOverlap = HKV_MOTION.ink.lineOverlap,
+    lineDuration = HKV_MOTION.ink.lineDuration,
+    lineStagger = HKV_MOTION.ink.lineStagger,
     paragraphPause = HKV_MOTION.ink.paragraphPause,
+    startDelay = HKV_MOTION.ink.startDelay,
     rushDuration = HKV_MOTION.ink.rushDuration,
-    bleed = HKV_MOTION.ink.bleed,
+    edgeNoise = HKV_MOTION.ink.edgeNoise,
+    edgeSoftness = HKV_MOTION.ink.edgeSoftness,
     settleFade = HKV_MOTION.ink.settleFade,
     seed,
     followScroll = false,
@@ -391,12 +373,13 @@ const InkBleedText = forwardRef(function InkBleedText(
 
   const optsRef = useLatest({
     speed: speed * globalSpeed,
-    charStagger,
-    charDuration,
-    lineOverlap,
+    lineDuration,
+    lineStagger,
     paragraphPause,
+    startDelay,
     rushDuration,
-    bleed,
+    edgeNoise,
+    edgeSoftness,
     seed: seed ?? hashString(textSig || 'hkv'),
     followScroll,
   });

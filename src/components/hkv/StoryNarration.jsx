@@ -32,6 +32,9 @@ const StoryNarration = forwardRef(function StoryNarration(
     textBox = { x: 90, y: 220, w: 740, h: 1100 },
     textStyle,
     illustrationBox = { x: 120, y: 230, w: 660, h: 440 },
+    illustration,           // 整段劇情共用的插圖：只在第一頁揭示一次，翻頁時保持不動
+    title,                  // { text, box, ornamentBox }：沿用 prototype 的標題＋裝飾線
+    pageMarks = false,      // 以細小墨點提示「還有下一頁」（不顯示頁數）
     prompt = HKV_MOTION.story.prompt,
     promptBox = { x: 0, y: 1436, w: 900, h: 70 },
     promptStyle,
@@ -59,12 +62,14 @@ const StoryNarration = forwardRef(function StoryNarration(
   const log = (type, detail) => evRef.current?.(type, { index, ...detail });
 
   const seg = list[Math.min(index, list.length - 1)];
-  const hasImage = !!seg.illustration?.src;
+  const sharedImage = !!illustration?.src;
+  const segImage = !sharedImage && !!seg.illustration?.src;
+  const hasImage = sharedImage || segImage;
   const segDone = textDone && (!hasImage || imageDone);
 
   useEffect(() => {
     setTextDone(false);
-    setImageDone(false);
+    if (!sharedImage) setImageDone(false);
     readyAtRef.current = Infinity;
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     onSegmentChange?.(index);
@@ -94,7 +99,7 @@ const StoryNarration = forwardRef(function StoryNarration(
     if (index < list.length - 1) {
       readyAtRef.current = Infinity;
       setTextDone(false);
-      setImageDone(false);
+      if (!sharedImage) setImageDone(false);
       setIndex((i) => i + 1);
       log('next-segment');
       return;
@@ -104,7 +109,7 @@ const StoryNarration = forwardRef(function StoryNarration(
     log('continue');
     onContinue?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [play, segDone, index, list.length, readyGuard, onContinue]);
+  }, [play, segDone, index, list.length, readyGuard, onContinue, sharedImage]);
 
   const tap = useTapGesture(handleTap, { enabled: play });
 
@@ -117,7 +122,9 @@ const StoryNarration = forwardRef(function StoryNarration(
 
   useImperativeHandle(ref, () => ({ tap: handleTap, get ready() { return segDone; }, get index() { return index; } }));
 
-  const textDelay = startDelay + (hasImage ? HKV_MOTION.story.imageToTextDelay : 0);
+  // 插圖揭示中才需要讓文字稍後開始；共用插圖翻頁後已在畫面上，文字立即開始
+  const imageRevealing = segImage || (sharedImage && index === 0);
+  const textDelay = startDelay + (imageRevealing ? HKV_MOTION.story.imageToTextDelay : 0);
   const showPrompt = play && segDone && !leaving;
 
   return (
@@ -134,7 +141,27 @@ const StoryNarration = forwardRef(function StoryNarration(
         aria-label={segDone ? '繼續' : '顯示全部文字'}
         onKeyDown={onKeyDown}
       />
-      {hasImage && (
+      {title?.text && (
+        <>
+          <h1 className="hkv-story__title" style={stageBox(title.box)}>{title.text}</h1>
+          <div className="hkv-story__ornament" aria-hidden="true" style={stageBox(title.ornamentBox)} />
+        </>
+      )}
+      {sharedImage && (
+        <OrganicInkImageReveal
+          key="img-shared"
+          ref={imgRef}
+          className="hkv-story__illustration"
+          src={illustration.src}
+          alt={illustration.alt || ''}
+          fit={illustration.fit || 'contain'}
+          style={stageBox(illustration.box || illustrationBox)}
+          play={play}
+          delay={startDelay}
+          onComplete={() => { setImageDone(true); log('image-complete'); }}
+        />
+      )}
+      {segImage && (
         <OrganicInkImageReveal
           key={`img-${index}`}
           ref={imgRef}
@@ -176,7 +203,14 @@ const StoryNarration = forwardRef(function StoryNarration(
           aria-hidden="true"
           style={{ ...stageBox(promptBox), color: (textStyle && textStyle.color) || ORIGINAL_TEXT_STYLE.color, ...promptStyle }}
         >
-          <span>{prompt}</span>
+          <span className="hkv-story__rule" />
+          <span className="hkv-story__prompt-text">{prompt}</span>
+          <span className="hkv-story__rule" />
+        </div>
+      )}
+      {pageMarks && list.length > 1 && (
+        <div className="hkv-story__marks" aria-hidden="true" style={stageBox(pageMarks === true ? { x: 0, y: 1395, w: 900, h: 30 } : pageMarks)}>
+          {list.map((_, i) => <span key={i} data-state={i < index ? 'read' : i === index ? 'current' : 'unread'} />)}
         </div>
       )}
     </div>

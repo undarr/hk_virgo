@@ -168,7 +168,7 @@
 /* ---------- StoryNarration ---------- */
 .hkv-story { position: absolute; inset: 0; z-index: 1; }
 .hkv-story__tap { position: absolute; inset: 0; outline: none; -webkit-tap-highlight-color: transparent; }
-.hkv-story__tap:focus-visible ~ .hkv-story__prompt[data-visible='true'] span { text-decoration: underline; text-underline-offset: .3em; }
+.hkv-story__tap:focus-visible ~ .hkv-story__prompt[data-visible='true'] .hkv-story__prompt-text { text-decoration: underline; text-underline-offset: .3em; }
 .hkv-story__scroll {
   overflow-y: auto;
   overflow-x: hidden;
@@ -180,22 +180,52 @@
   -webkit-tap-highlight-color: transparent;
 }
 .hkv-story__illustration { z-index: 1; filter: drop-shadow(0 3px 5px rgba(69, 38, 16, .24)); } /* 同 prototype .story-archive */
-.hkv-story__prompt {
+.hkv-story__title {
+  margin: 0; padding: 0;
   display: flex; align-items: center; justify-content: center;
+  text-align: center; white-space: nowrap;
+  font-family: 'MyCustomFont', sans-serif;
+  font-size: 1.6rem; font-weight: 800; letter-spacing: .065em;
+  color: #4c2c11;
+  pointer-events: none; z-index: 3;
+}
+/* 沿用 prototype .ornament：中間斷開的細線＋菱形 */
+.hkv-story__ornament {
+  height: 1px !important;
+  background: linear-gradient(90deg, transparent, #7c5128 14%, #7c5128 44%, transparent 44%, transparent 56%, #7c5128 56%, #7c5128 86%, transparent);
+  opacity: .78; pointer-events: none;
+}
+.hkv-story__ornament::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: .5rem; height: .5rem;
+  border: 1px solid #76502b; background: #e4be84;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.hkv-story__prompt {
+  display: flex; align-items: center; justify-content: center; gap: .5em;
   pointer-events: none;
   font-family: 'MyCustomFont', sans-serif;
   font-size: .85rem;
-  letter-spacing: .12em;
+  letter-spacing: .09em;
   opacity: 0;
-  transition: opacity 500ms ease-out;
+  transform: translateY(3px);
+  transition: opacity 400ms ease, transform 400ms ease;
 }
-.hkv-story__prompt[data-visible='true'] { opacity: 1; }
-.hkv-story__prompt[data-visible='true'] span { animation: hkv-prompt-breathe 2600ms ease-in-out 600ms infinite; }
+.hkv-story__prompt[data-visible='true'] { opacity: .85; transform: none; animation: hkv-prompt-breathe 2700ms ease-in-out infinite; }
+.hkv-story__rule { width: 1.6em; height: 1px; background: currentColor; opacity: .65; }
 @keyframes hkv-prompt-breathe {
-  0%, 100% { opacity: .5; }
-  50%      { opacity: .9; }
+  0%, 100% { opacity: .85; }
+  50%      { opacity: .52; }
 }
-.hkv-story__prompt span { opacity: .5; }
+/* 頁面進度：細小墨點，不顯示數字 */
+.hkv-story__marks { display: flex; align-items: center; justify-content: center; gap: .45em; pointer-events: none; }
+.hkv-story__marks span {
+  width: .32rem; height: .32rem; border-radius: 50%;
+  background: #6b4425; opacity: .22;
+  transition: opacity 500ms ease, transform 500ms ease;
+}
+.hkv-story__marks span[data-state='read'] { opacity: .5; }
+.hkv-story__marks span[data-state='current'] { opacity: .85; transform: scale(1.25); }
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -203,11 +233,11 @@
   .hkv-vbtn__face, .hkv-vbtn__art, .hkv-vbtn__sheen, .hkv-vbtn__glow { transition: none !important; }
   .hkv-vbtn--asset.is-pressed .hkv-vbtn__art, .hkv-vbtn--asset.is-pressed .hkv-vbtn__label { transform: none; }
   .hkv-vbtn--asset.is-released .hkv-vbtn__face { animation: none; }
-  .hkv-story__prompt[data-visible='true'] span { animation: none; opacity: .75; }
+  .hkv-story__prompt[data-visible='true'] { animation: none; }
 }
 /* 預覽頁「強制減少動態」開關（與系統設定同效果） */
 .hkv-force-reduced .hkv-layer[data-state='playing'] { animation: none !important; }
 .hkv-force-reduced .hkv-vbtn--asset.is-pressed .hkv-vbtn__art,
 .hkv-force-reduced .hkv-vbtn--asset.is-pressed .hkv-vbtn__label { transform: none; }
 .hkv-force-reduced .hkv-vbtn--asset.is-released .hkv-vbtn__face { animation: none; }
-.hkv-force-reduced .hkv-story__prompt[data-visible='true'] span { animation: none; opacity: .75; }
+.hkv-force-reduced .hkv-story__prompt[data-visible='true'] { animation: none; }
