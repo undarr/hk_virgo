@@ -1,5 +1,6 @@
 import HKVAlphaScene from '../alpha/HKVAlphaScene.jsx';
 import HKVLocationGuidance from '../alpha/HKVLocationGuidance.jsx';
+import PuzzleSuccessScene from './PuzzleSuccessScene.jsx';
 import StoryScene from './StoryScene.jsx';
 import { isStoryScene } from './storyLayout';
 import { RELEASE_UI } from './releaseConfig';
@@ -47,6 +48,9 @@ export function getEnhancement(sceneId, scene, ctx) {
         />
       ),
     };
+  }
+  if (sceneId === 9 && RELEASE_UI.puzzleSuccess?.enabled) {
+    return { hideWallpaper: true, hideKeys: [], node: <PuzzleSuccessScene /> };
   }
   if (RELEASE_UI.story.enabled && isStoryScene(scene)) {
     return { hideWallpaper: true, hideKeys: ['1', '2'], node: <StoryScene scene={scene} ctx={ctx} /> };

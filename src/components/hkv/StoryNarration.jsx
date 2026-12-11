@@ -54,6 +54,7 @@ const StoryNarration = forwardRef(function StoryNarration(
   const [textDone, setTextDone] = useState(false);
   const [imageDone, setImageDone] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [needsScroll, setNeedsScroll] = useState(false);
   const readyAtRef = useRef(Infinity);
   const leavingRef = useRef(false);
   const inkRef = useRef(null);
@@ -68,8 +69,19 @@ const StoryNarration = forwardRef(function StoryNarration(
   const hasImage = sharedImage || segImage;
   const segDone = textDone && (!hasImage || imageDone);
 
+  const updateScrollPrompt = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || !segDone) {
+      setNeedsScroll(false);
+      return;
+    }
+    const remaining = el.scrollHeight - el.clientHeight - el.scrollTop;
+    setNeedsScroll(el.scrollHeight > el.clientHeight + 6 && remaining > 8);
+  }, [segDone]);
+
   useEffect(() => {
     setTextDone(false);
+    setNeedsScroll(false);
     if (!sharedImage) setImageDone(false);
     readyAtRef.current = Infinity;
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -81,9 +93,12 @@ const StoryNarration = forwardRef(function StoryNarration(
     if (segDone) {
       readyAtRef.current = performance.now();
       log('segment-ready');
+      requestAnimationFrame(updateScrollPrompt);
+    } else {
+      setNeedsScroll(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [segDone]);
+  }, [segDone, updateScrollPrompt]);
 
   const handleTap = useCallback(() => {
     if (!play || leavingRef.current) { log('tap-ignored-locked'); return; }
@@ -96,6 +111,16 @@ const StoryNarration = forwardRef(function StoryNarration(
     }
     if (performance.now() - readyAtRef.current < readyGuard) {
       log('tap-ignored-guard');
+      return;
+    }
+    if (needsScroll && scrollRef.current) {
+      const el = scrollRef.current;
+      const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollBy({
+        top: Math.max(88, el.clientHeight * 0.72),
+        behavior: reduced ? 'auto' : 'smooth',
+      });
+      log('scroll-advance');
       return;
     }
     if (index < list.length - 1) {
@@ -111,7 +136,7 @@ const StoryNarration = forwardRef(function StoryNarration(
     log('continue');
     onContinue?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [play, busy, segDone, index, list.length, readyGuard, onContinue, sharedImage]);
+  }, [play, busy, segDone, needsScroll, index, list.length, readyGuard, onContinue, sharedImage]);
 
   const tap = useTapGesture(handleTap, { enabled: play });
 
@@ -179,8 +204,9 @@ const StoryNarration = forwardRef(function StoryNarration(
       )}
       <div
         ref={scrollRef}
-        className="hkv-story__scroll action-paragraph"
+        className={`hkv-story__scroll action-paragraph${needsScroll ? ' is-scrollable' : ''}`}
         data-hkv-scroll=""
+        onScroll={updateScrollPrompt}
         style={stageBox(seg.textBox || textBox)}
       >
         <InkBleedText
@@ -202,11 +228,12 @@ const StoryNarration = forwardRef(function StoryNarration(
         <div
           className="hkv-story__prompt"
           data-visible={showPrompt ? 'true' : 'false'}
+          data-scroll={needsScroll ? 'true' : 'false'}
           aria-hidden="true"
           style={{ ...stageBox(promptBox), color: (textStyle && textStyle.color) || ORIGINAL_TEXT_STYLE.color, ...promptStyle }}
         >
           <span className="hkv-story__rule" />
-          <span className="hkv-story__prompt-text">{prompt}</span>
+          <span className="hkv-story__prompt-text">{needsScroll ? '向下滑動 ▾' : prompt}</span>
           <span className="hkv-story__rule" />
         </div>
       )}

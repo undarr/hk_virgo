@@ -222,11 +222,12 @@ button:active {
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* Selected Radio Button: Shaded in blue */
+/* Selected Radio / Compass Button: Vintage brass instrument lock */
 .radio-button.is-selected {
-  background-color: rgba(0, 122, 255, 0.55) !important;
-  border-color: #007aff !important;
-  box-shadow: 0 0 14px rgba(0, 122, 255, 0.45);
+  background: radial-gradient(ellipse at 50% 48%, rgba(255, 212, 120, 0.26) 0%, rgba(208, 144, 50, 0.12) 64%, transparent 100%) !important;
+  border-color: rgba(246, 204, 122, 0.72) !important;
+  box-shadow: inset 0 0 0 1px rgba(246, 204, 122, 0.72), 0 0 12px rgba(232, 170, 68, 0.26);
+  border-radius: 10%;
 }
 
 /* --- Generators & Slots --- */
@@ -414,23 +415,55 @@ button:active {
   box-shadow: 0 0 0 3px rgba(247, 199, 104, 0.35), 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-/* Preserve the pre-existing selection highlight; add a clear inner marker. */
-.radio-button.is-selected::after {
-  content: '��';
+/* Vintage-tech corner brackets + amber lock indicator for selected options. */
+.radio-button {
+  position: relative;
+  border-radius: 10%;
+  transition: transform 140ms cubic-bezier(.2, 0, 0, 1), box-shadow 220ms ease, background 220ms ease;
+}
+.radio-button:active {
+  transform: scale(0.96);
+}
+.radio-button::before {
+  content: '';
   position: absolute;
-  top: 3px;
-  right: 3px;
-  display: grid;
-  place-items: center;
-  width: clamp(16px, 5vw, 24px);
-  height: clamp(16px, 5vw, 24px);
-  border-radius: 50%;
-  background: #fff4d6;
-  color: #4a3019;
-  border: 1px solid #6c4b21;
-  font: 700 14px/1 system-ui, sans-serif;
+  inset: -5%;
+  border-radius: 8%;
   pointer-events: none;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: scale(1.1);
+  background:
+    linear-gradient(#f7cf82, #f7cf82) 0 0 / 24% 2px no-repeat,
+    linear-gradient(#f7cf82, #f7cf82) 0 0 / 2px 24% no-repeat,
+    linear-gradient(#f7cf82, #f7cf82) 100% 0 / 24% 2px no-repeat,
+    linear-gradient(#f7cf82, #f7cf82) 100% 0 / 2px 24% no-repeat,
+    linear-gradient(#f7cf82, #f7cf82) 0 100% / 24% 2px no-repeat,
+    linear-gradient(#f7cf82, #f7cf82) 0 100% / 2px 24% no-repeat,
+    linear-gradient(#f7cf82, #f7cf82) 100% 100% / 24% 2px no-repeat,
+    linear-gradient(#f7cf82, #f7cf82) 100% 100% / 2px 24% no-repeat;
+  transition: opacity 200ms ease, transform 240ms cubic-bezier(.2, 0, 0, 1);
+}
+.radio-button.is-selected::before {
+  opacity: 1;
+  transform: scale(1);
+}
+.radio-button.is-selected::after {
+  content: '';
+  position: absolute;
+  top: 9%;
+  right: 9%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffe29b;
+  pointer-events: none;
+  box-shadow: 0 0 6px rgba(246, 198, 104, 0.9);
+  animation: hkv-compass-lock-pulse 480ms ease-out both;
+}
+@keyframes hkv-compass-lock-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 216, 128, 0.75); transform: scale(0.6); opacity: 0.4; }
+  65% { transform: scale(1.15); opacity: 1; }
+  100% { box-shadow: 0 0 0 9px rgba(255, 216, 128, 0); transform: scale(1); opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -528,36 +561,60 @@ button:active {
   84% { transform: translateX(0.18%); }
 }
 
-/* Scene 9 is the existing completion scene. A frameless, soft golden bloom
-   reinforces success for a moment without replacing the designer's artwork. */
-.puzzle-success-layer::after {
-  content: '';
+/* Scene 9 uses PuzzleSuccessScene (centered brass reticle + lock pulse). */
+.hkv-success-scene {
   position: absolute;
   inset: 0;
-  z-index: 40;
+  overflow: hidden;
+  background: #1b0f07;
+}
+.hkv-success-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   pointer-events: none;
-  background: radial-gradient(ellipse 55% 36% at 50% 50%,
-    rgba(255, 229, 147, .34) 0%,
-    rgba(232, 180, 76, .16) 38%,
-    transparent 78%);
-  animation: hkv-success-bloom 2200ms ease-in-out infinite;
+  will-change: transform, opacity;
 }
-@keyframes hkv-success-bloom {
-  0% { opacity: 0; transform: scale(.88); }
-  36% { opacity: 1; transform: scale(1); }
-  70% { opacity: .62; transform: scale(1.035); }
-  100% { opacity: 0; transform: scale(1.08); }
+.hkv-success-aura {
+  position: absolute;
+  left: 19.5%;
+  top: 20.6%;
+  width: 60%;
+  height: 28%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(236, 180, 86, 0.34) 0%, rgba(196, 130, 48, 0.14) 50%, transparent 76%);
+  pointer-events: none;
+  will-change: transform, opacity;
 }
-
-/* Make the existing selected-answer marker settle like a game token.
-   No box borders are added around the underlying option artwork. */
-.radio-button.is-selected::after {
-  animation: hkv-option-select 400ms cubic-bezier(.18,.75,.22,1.2) both;
+.hkv-success-reticle {
+  position: absolute;
+  left: 49.5%;
+  top: 34.6%;
+  width: 58%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: transform, opacity;
 }
-@keyframes hkv-option-select {
-  0% { opacity: .25; transform: scale(.55); }
-  65% { opacity: 1; transform: scale(1.23); }
-  100% { opacity: 1; transform: scale(1); }
+.hkv-success-reticle svg { width: 100%; height: 100%; display: block; }
+.hkv-ring-outer, .hkv-ring-inner, .hkv-ring-ticks {
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.hkv-success-pulse {
+  position: absolute;
+  left: 49.5%;
+  top: 34.6%;
+  width: 44%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px solid rgba(242, 196, 112, 0.82);
+  transform: translate(-50%, -50%) scale(0.72);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
