@@ -1,0 +1,266 @@
+/* HKVIRGO 可重用動效元件樣式（Batch A）
+   原則：不新增卡片、外框、矩形高光或新美術；所有光效皆為柔邊或跟隨圖像透明邊緣。 */
+
+/* ---------- InkBleedText ---------- */
+.hkv-ink { position: relative; }
+.hkv-ink__text { transition: opacity var(--hkv-ink-settle, 140ms) ease-out; }
+.hkv-ink[data-phase='pending'] .hkv-ink__text,
+.hkv-ink[data-phase='revealing'] .hkv-ink__text { opacity: 0; }
+.hkv-ink__layer {
+  position: absolute;
+  left: 0; top: 0; width: 0; height: 0;
+  overflow: visible;
+  pointer-events: none;
+  transition: opacity var(--hkv-ink-settle, 140ms) ease-out;
+}
+.hkv-ink[data-phase='settling'] .hkv-ink__layer,
+.hkv-ink[data-phase='done'] .hkv-ink__layer { opacity: 0; }
+
+/* ---------- OrganicInkImageReveal ---------- */
+.hkv-ink-img { position: absolute; overflow: hidden; pointer-events: none; }
+.hkv-ink-img__final,
+.hkv-ink-img__canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  user-select: none; -webkit-user-select: none;
+}
+.hkv-ink-img__final { opacity: 0; transition: opacity 160ms ease-out; }
+.hkv-ink-img__canvas { transition: opacity 160ms ease-out; }
+.hkv-ink-img[data-phase='settling'] .hkv-ink-img__final,
+.hkv-ink-img[data-phase='done'] .hkv-ink-img__final { opacity: 1; }
+.hkv-ink-img[data-phase='settling'] .hkv-ink-img__canvas,
+.hkv-ink-img[data-phase='done'] .hkv-ink-img__canvas { opacity: 0; }
+
+/* ---------- VintageButton ---------- */
+.hkv-vbtn {
+  position: absolute;
+  margin: 0; padding: 0; border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent; /* 移除 Android / iOS 的矩形點擊底色 */
+  -webkit-touch-callout: none;
+  user-select: none; -webkit-user-select: none;
+  isolation: isolate;
+  filter: none;
+  transition: none;
+}
+.hkv-vbtn *, .hkv-vbtn { -webkit-tap-highlight-color: transparent; }
+/* 覆蓋全域 button:active 變暗與 * transition，避免整個熱區矩形變色 */
+.hkv-vbtn:active, .hkv-vbtn:focus { filter: none; background: transparent; box-shadow: none; outline: none; }
+.hkv-vbtn[aria-disabled='true'] { cursor: default; }
+
+/* baked：數值沿用 main 已批准的 Round 2.2 無框橢圓金光（index.css .vintage-button--baked::after）。
+   按鈕畫在底圖上，所以只亮光，任何東西都不移動或縮放。 */
+.hkv-vbtn__glow {
+  position: absolute;
+  inset: 8% 5%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--hkv-glow-out, 160ms) ease-out;
+}
+.hkv-vbtn__glow--ellipse,
+.hkv-vbtn__glow--circle {
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center,
+    rgba(255, 218, 139, .52) 0%,
+    rgba(245, 187, 88, .34) 30%,
+    rgba(204, 128, 45, .12) 55%,
+    transparent 76%);
+}
+/* 有官方分層按鈕圖時，以該圖 alpha 裁出光形，與按鈕輪廓完全一致 */
+.hkv-vbtn__glow--mask {
+  inset: 0;
+  background: radial-gradient(ellipse at center,
+    rgba(255, 218, 139, .52) 0%,
+    rgba(245, 187, 88, .34) 40%,
+    rgba(204, 128, 45, .12) 80%);
+}
+.hkv-vbtn--baked.is-pressed .hkv-vbtn__glow {
+  opacity: 1;
+  transition: opacity var(--hkv-glow-in, 160ms) ease-out;
+}
+.hkv-vbtn--baked:focus-visible .hkv-vbtn__glow { opacity: .7; }
+
+/* asset：數值沿用已批准的 Alpha v4.1（HKVAlphaScene.css .hkva-button）。
+   動畫作用在圖像本身；加上已批准的細小回彈。 */
+.hkv-vbtn__face {
+  position: absolute; inset: 0;
+  pointer-events: none; /* 讓 <button> 本身成為點擊目標 */
+  display: flex; align-items: center; justify-content: center;
+  will-change: transform;
+}
+.hkv-vbtn__art {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  pointer-events: none;
+  transition: transform .18s, filter .15s;
+}
+.hkv-vbtn__sheen {
+  position: absolute;
+  inset: 19% 13%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse, #ffd7888f 0%, #c78f4130 55%, transparent 74%);
+  mix-blend-mode: screen;
+  transition: opacity var(--hkv-glow-out, 160ms) ease-out;
+}
+.hkv-vbtn__label { position: relative; z-index: 1; pointer-events: none; transition: transform .18s; }
+.hkv-vbtn--asset.is-pressed .hkv-vbtn__art {
+  transform: translateY(1.5%) scale(.986);
+  filter: brightness(1.12) drop-shadow(0 0 10px #ffcc77a6);
+}
+.hkv-vbtn--asset.is-pressed .hkv-vbtn__label { transform: translateY(1.5%) scale(.986); }
+.hkv-vbtn--asset.is-pressed .hkv-vbtn__sheen { opacity: 1; transition: none; }
+.hkv-vbtn--asset.is-released .hkv-vbtn__face { animation: hkv-vbtn-rebound 280ms cubic-bezier(.2,.8,.3,1) both; }
+@keyframes hkv-vbtn-rebound {
+  0%   { transform: none; }
+  50%  { transform: translateY(-.4%) scale(1.01); }
+  100% { transform: none; }
+}
+.hkv-vbtn--asset:focus-visible .hkv-vbtn__art { filter: drop-shadow(0 0 8px #ffcc7788); }
+
+/* ---------- LayeredSceneEntrance ---------- */
+.hkv-entrance { position: absolute; inset: 0; }
+.hkv-layer { position: absolute; inset: 0; }
+.hkv-layer[data-state='waiting'] { opacity: 0; }
+.hkv-layer[data-interactive='false'] { pointer-events: none; }
+.hkv-layer[data-interactive='false'] * { pointer-events: none !important; }
+.hkv-layer[data-state='playing'] {
+  animation-duration: var(--hkv-dur);
+  animation-delay: var(--hkv-delay);
+  animation-timing-function: var(--hkv-ease);
+  animation-fill-mode: both;
+}
+.hkv-layer--settle[data-state='playing']      { animation-name: hkv-enter-settle; }
+.hkv-layer--develop[data-state='playing']     { animation-name: hkv-enter-develop; }
+.hkv-layer--rise[data-state='playing']        { animation-name: hkv-enter-rise; }
+.hkv-layer--drift-left[data-state='playing']  { animation-name: hkv-enter-drift-left; }
+.hkv-layer--drift-right[data-state='playing'] { animation-name: hkv-enter-drift-right; }
+@keyframes hkv-enter-settle {
+  from { opacity: 0; transform: scale(1.012); filter: brightness(.88) sepia(.18); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+/* 舊照片顯影：由過曝、低對比逐漸沉澱成原圖 */
+@keyframes hkv-enter-develop {
+  0%   { opacity: 0; filter: brightness(1.35) contrast(.55) sepia(.5); transform: translateY(.6%); }
+  45%  { opacity: 1; }
+  100% { opacity: 1; filter: none; transform: none; }
+}
+@keyframes hkv-enter-rise {
+  from { opacity: 0; transform: translateY(1.4%); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes hkv-enter-drift-left {
+  from { opacity: 0; transform: translateX(2.2%); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes hkv-enter-drift-right {
+  from { opacity: 0; transform: translateX(-2.2%); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- StoryNarration ---------- */
+.hkv-story { position: absolute; inset: 0; z-index: 1; }
+.hkv-story__tap { position: absolute; inset: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+.hkv-story__tap:focus-visible ~ .hkv-story__prompt[data-visible='true'] .hkv-story__prompt-text { text-decoration: underline; text-underline-offset: .3em; }
+.hkv-story__scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  -webkit-tap-highlight-color: transparent;
+}
+.hkv-story__illustration {
+  z-index: 1;
+  filter: drop-shadow(0 3px 5px rgba(69, 38, 16, .24));
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  mask-composite: intersect;
+}
+.hkv-story__scroll.is-scrollable {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+}
+.hkv-story__title {
+  margin: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; white-space: nowrap;
+  font-family: 'MyCustomFont', sans-serif;
+  font-size: 1.6rem; font-weight: 800; letter-spacing: .065em;
+  color: #4c2c11;
+  pointer-events: none; z-index: 3;
+}
+/* 沿用 prototype .ornament：中間斷開的細線＋菱形 */
+.hkv-story__ornament {
+  height: 1px !important;
+  background: linear-gradient(90deg, transparent, #7c5128 14%, #7c5128 44%, transparent 44%, transparent 56%, #7c5128 56%, #7c5128 86%, transparent);
+  opacity: .78; pointer-events: none;
+}
+.hkv-story__ornament::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: .5rem; height: .5rem;
+  border: 1px solid #76502b; background: #e4be84;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.hkv-story__prompt {
+  display: flex; align-items: center; justify-content: center; gap: .5em;
+  pointer-events: none;
+  font-family: 'MyCustomFont', sans-serif;
+  font-size: .85rem;
+  letter-spacing: .09em;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+.hkv-story__prompt[data-visible='true'] { opacity: .85; transform: none; animation: hkv-prompt-breathe 2700ms ease-in-out infinite; }
+.hkv-story__prompt[data-visible='true'][data-scroll='true'] {
+  opacity: .92;
+  animation: hkv-scroll-nudge 1900ms ease-in-out infinite;
+}
+@keyframes hkv-scroll-nudge {
+  0%, 100% { opacity: .78; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(3px); }
+}
+.hkv-story__rule { width: 1.6em; height: 1px; background: currentColor; opacity: .65; }
+@keyframes hkv-prompt-breathe {
+  0%, 100% { opacity: .85; }
+  50%      { opacity: .52; }
+}
+/* 頁面進度：細小墨點，不顯示數字 */
+.hkv-story__marks { display: flex; align-items: center; justify-content: center; gap: .45em; pointer-events: none; }
+.hkv-story__marks span {
+  width: .32rem; height: .32rem; border-radius: 50%;
+  background: #6b4425; opacity: .22;
+  transition: opacity 500ms ease, transform 500ms ease;
+}
+.hkv-story__marks span[data-state='read'] { opacity: .5; }
+.hkv-story__marks span[data-state='current'] { opacity: .85; transform: scale(1.25); }
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hkv-layer[data-state='playing'] { animation: none !important; }
+  .hkv-vbtn__face, .hkv-vbtn__art, .hkv-vbtn__sheen, .hkv-vbtn__glow { transition: none !important; }
+  .hkv-vbtn--asset.is-pressed .hkv-vbtn__art, .hkv-vbtn--asset.is-pressed .hkv-vbtn__label { transform: none; }
+  .hkv-vbtn--asset.is-released .hkv-vbtn__face { animation: none; }
+  .hkv-story__prompt[data-visible='true'] { animation: none; }
+}
+/* 預覽頁「強制減少動態」開關（與系統設定同效果） */
+.hkv-force-reduced .hkv-layer[data-state='playing'] { animation: none !important; }
+.hkv-force-reduced .hkv-vbtn--asset.is-pressed .hkv-vbtn__art,
+.hkv-force-reduced .hkv-vbtn--asset.is-pressed .hkv-vbtn__label { transform: none; }
+.hkv-force-reduced .hkv-vbtn--asset.is-released .hkv-vbtn__face { animation: none; }
+.hkv-force-reduced .hkv-story__prompt[data-visible='true'] { animation: none; }
