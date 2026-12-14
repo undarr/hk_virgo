@@ -5,6 +5,7 @@ import './preview-harness.css';
 
 const SCENES = [
   { id: 'story', name: '故事頁 · Ink Bleed v3', note: '解碼師開場（5 頁）→ 樂群街前/後 → 詩歌舞街前/後。Ink Bleed 已移植 v3 演算法與時間。插圖：解碼師、樂群街 B 已選；詩歌舞街為候選（藝術重構）。顯示中第一下補完，完成後下一下繼續。' },
+  { id: 'harbour', name: '大同新邨 · 回憶放映', note: '碎片歸位後輕按「繼續閱讀」進入影片。放映完畢會接回船塢原文。預覽頁讀完會循環播放，正式遊戲會返回地圖。' },
   { id: 'illustrated', name: '插畫頁 · Organic Ink Reveal B（單頁）', note: '單獨示範插圖墨跡。插圖為整合 Preview 擷取的壓縮 webp，只供預覽。' },
   { id: 'cover', name: 'Cover v4.1（已批准）', note: 'Alpha v4.1 Integration Kit：Kelvin 原版分層、副題／主標題墨跡、重疊入場；按鈕已換成共用 VintageButton。輕按畫面可略過入場。' },
   { id: 'guide21', name: '遊戲指南（2.1 v2，已批准方向）', note: 'Alpha v4.1 Kit 的 2.1 分層其實是「遊戲指南」（現 App scene 2 / 1_4.png）。Kit 誤接到 scene 3，整合時會改接 scene 2。' },
@@ -92,6 +93,7 @@ export default function PreviewHarness() {
             <figure key={d.id} className="pvh-device" style={{ width: d.w * zoom, height: d.h * zoom + 22 }}>
               <figcaption>{d.name} · {d.w}×{d.h}</figcaption>
               <iframe
+                allowFullScreen
                 title={`${d.name} preview`}
                 src={src}
                 width={d.w}

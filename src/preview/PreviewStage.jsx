@@ -1,6 +1,8 @@
 import { Children, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 // 讀取原有故事文字（內容一字不改）；同時載入 App 的全域樣式與 MyCustomFont
 import { beforediv, afterdiv } from '../App.jsx';
+import HarbourChapter from '../scenes/harbour/HarbourChapter.jsx';
+import HarbourPlayer from '../scenes/harbour/HarbourPlayer.jsx';
 import {
   EntranceLayer,
   HKVMotionContext,
@@ -215,7 +217,20 @@ function AssetButtonScene({ debug }) {
   );
 }
 
+function HarbourPreview() {
+  const player = useRef(null);
+  const [round, setRound] = useState(0);
+  return (
+    <>
+      <HarbourChapter key={round} player={player} story={afterdiv[5]} previous={[]}
+        onContinue={() => { emit('continue', { story: 'harbour' }); setRound(n => n + 1); }} />
+      <HarbourPlayer ref={player} />
+    </>
+  );
+}
+
 const SCENES = {
+  harbour: HarbourPreview,
   story: StoryScene,
   illustrated: IllustratedScene,
   cover: (p) => <AlphaScene sceneId={1} {...p} />,

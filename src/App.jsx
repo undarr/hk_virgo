@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Geolocation } from '@capacitor/geolocation';
 import './index.css';
+import HarbourPlayer from './scenes/harbour/HarbourPlayer.jsx';
+import FilmIcon from './scenes/harbour/FilmIcon.jsx';
 import { getEnhancement } from './scenes/enhancedScenes.jsx';
 
 const BASE_WIDTH = 900;
@@ -14,7 +16,7 @@ const SCENE_ACTION_NAMES = {
   7: { 1: '繼續遊戲', 2: '返回上一頁指南' },
   3: { 1: '進入探索地圖', 2: '返回遊戲指南' },
   5: {
-    20: '開啟地圖選單', 30: '開啟拼圖收藏',
+    20: '開啟拼圖收藏', 30: '開啟協助選單',
   },
 };
 
@@ -53,7 +55,7 @@ const afterdiv = {
   2: <>詩歌舞街的英文原名 Sycamore Street，指的是無花果樹。但因華人傳統中，「無花無果」被視為不吉利，寓意沒有好結果。為了避開這個不好的意頭，當時的政府官員巧妙地取其諧音，將其翻譯成富含詩意的「詩歌舞街」。這個名字不僅消除了文化禁忌，也為街道增添了一份優雅的格調，反映了香港中西文化交融下獨有的命名智慧。 </>,
   3: <>大角咀的重建歷程堪稱香港填海史的縮影，從1912起夷平小山丘開闢福全街，1990年代西九龍填海工程，2003年奧運站落成。<br/><br/>亞細亞火油於1906年在香港成立辦事處，大角咀油庫亦為香港戰前主要油庫，位於現在福澤街及角祥街一帶，即為大同船塢的南面。 油庫建有一個大型碼頭，供運油輪停泊。亞細亞火油現為硯殼石油的亞洲公司。</>,
   4: <>走到大角咀道與荔枝角道的交界處，很難不被路口那座宏偉優雅的「雷生春」吸引目光。這座落成於 1930 年代的一級歷史建築，憑著獨特的四層高貫通式騎樓與古典風格，成為了這區最耀眼的地標。<br/><br/>這座建築過去曾是雷氏家族的祖業，地下曾開辦跌打藥館，上層則為家族住所。經歷過歲月的洗禮與長期的閒置後，雷氏後人將其捐贈給政府。2012 年，建築完成活化，交由香港浸會大學中醫藥學院負責營運，除了提供中醫療程，地下還設有涼茶鋪與展覽區，開放給公眾參觀。<br/><br/>站在這個路口抬頭仰望，看著那些寬闊的走廊與雕花欄杆，依然能感受到濃厚的舊時代氣息。這座由大學經營並融入社區的古蹟，不僅見證了九龍近百年來的變遷，也是所有來到這裡的人絕不會錯過的風景。</>,
-  5: <>回憶中忽然閃過一個船塢的模樣。<br/><br/>img<br/><br/>噢，對了！大同新邨前身是和記黃埔旗下的大同船塢。這片土地的歷史可追溯至 19 世紀。1869 年蘇彝士運河開通後，香港成為歐亞貿易的重要港口，遠洋輪船的停泊與維修需求隨之大增。當時的大角咀擁有獨特的港灣，加上鄰近租界，且對出海域有堅硬海床適合下錨，被認為具備極佳的船務發展優勢。<br/><br/>1871 年，當時的政府拍賣這塊地段並指定作船塢用途，給予長達 999 年的地契年期，以刺激九龍沿岸的航運發展，並支援尖沙咀碼頭的業務。地段最終由史伯公司（W.B. Spratt & Co.）以港幣數百元投得。船塢於 1871 年底動工，1875 年建成，最初命名為「四海船塢」。直到 1880 年，船塢轉售予香港黃埔船塢公司，該區的船塢業務自此全歸於黃埔旗下。<br/><br/>大同船塢經歷了百年的航運興衰。隨著大角咀海岸不斷填海造地，加上香港造船維修業逐漸式微，船塢最終在 1972 年正式結束服務。同年由大昌集團接手，於原址重建為現今的大同新邨。</>,
+  5: <>回憶中忽然閃過一個船塢的模樣。<br/><br/>噢，對了！大同新邨前身是和記黃埔旗下的大同船塢。這片土地的歷史可追溯至 19 世紀。1869 年蘇彝士運河開通後，香港成為歐亞貿易的重要港口，遠洋輪船的停泊與維修需求隨之大增。當時的大角咀擁有獨特的港灣，加上鄰近租界，且對出海域有堅硬海床適合下錨，被認為具備極佳的船務發展優勢。<br/><br/>1871 年，當時的政府拍賣這塊地段並指定作船塢用途，給予長達 999 年的地契年期，以刺激九龍沿岸的航運發展，並支援尖沙咀碼頭的業務。地段最終由史伯公司（W.B. Spratt & Co.）以港幣數百元投得。船塢於 1871 年底動工，1875 年建成，最初命名為「四海船塢」。直到 1880 年，船塢轉售予香港黃埔船塢公司，該區的船塢業務自此全歸於黃埔旗下。<br/><br/>大同船塢經歷了百年的航運興衰。隨著大角咀海岸不斷填海造地，加上香港造船維修業逐漸式微，船塢最終在 1972 年正式結束服務。同年由大昌集團接手，於原址重建為現今的大同新邨。</>,
   6: <>回憶中忽然閃過疑似是過往的景象。<br/><br/>img<br/><br/>這個地方曾經名為叫福全鄉，曾是九龍半島西岸一座依山傍海的古老華人聚落，村民昔日多以農耕、捕魚及晒鹽為生。鄉內最著名的地標為建於1881年的洪聖廟，當時廟宇開門見海，是水上人出海前祈求風調雨順的精神寄託。</>,
   7: <>問了舖頭的負責人，原來以上的隱藏訊息是大角咀福全共物的社區藝術創作。</>,
   8: <>站在洋松街與菩提街的交界處，抬頭便能看到極具反差的街景景觀。<br/><br/>一邊是現代感十足的「形品·星寓」，高聳俐落的外觀展現著新一代住宅的精緻與時尚；而斜對角則是帶有歲月痕跡的「麗華商場」，這座老式社區商場走過了幾十年光景，裡面保留著老髮廊、裁縫店與雜貨鋪，默默紀錄著大角咀最真實的街坊日常。<br/><br/>一新一舊、一高一低，兩座風格截然不同的建築就這樣隔街對望，將這個社區的時代交替壓縮在同一個十字路口。站在這個奇妙的交界點，看著新舊建築在陽光下交織出的影子，也讓人迫不及待想走進其中，尋找隱藏在這些歲月縫隙裡的線索。</>,
@@ -217,7 +219,7 @@ const INITIAL_TASKS = {
     id:5,
     label: "大同新邨",
     shape: "polygon",
-    scene: 59,
+    scene: 50,
     vertices: [
       [114.160005792551, 22.321989054746762],
       [114.15995480654252, 22.321969216291684],
@@ -304,7 +306,7 @@ function getCentroid(coords) {
 /**
  * OpenStreetMap Component with Tasks and Dynamic Shading
  */
-function OSMMap({ coords, setcoords, taskcomplete }) {
+function OSMMap({ coords, setcoords, taskcomplete, onMapTouch }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markerRef = useRef(null);
@@ -1128,6 +1130,7 @@ function App() {
   const [afterdivid, setafterdivid] = useState(9);
 
   const stageRef = useRef(null);
+  const harbourPlayer = useRef(null);
   const watchIdRef = useRef(null);
 
   const taskcompleteRef = useRef({1:false, 2:false, 3:false, 4:false, 5:false, 6:false, 7:false, 8:false, 9:false});
@@ -1143,7 +1146,7 @@ function App() {
   useEffect(() => {
     if (currentOverlayId === null) return;
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.target.closest?.('.hkv-film')) {
         event.preventDefault();
         setCurrentOverlayId(null);
       }
@@ -1337,6 +1340,11 @@ function App() {
   };
 
   // Demo Scenes Configuration
+  // Task 9 opens the district. Only the eight location tasks have pieces.
+  const collected = Object.entries(taskcompleteRef.current)
+    .filter(([id, done]) => done && id !== '9')
+    .map(([id]) => id);
+
   const SCENES = {
     1: {
       wallpaper: '/1_1.png',
@@ -2004,23 +2012,21 @@ function App() {
       },
     },
     50: {
-      wallpaper: '/50_1.png',
+      wallpaper: '/harbour/arrival.webp',
       divs: {
-        1: { 
-            type: 'button',
-            x: 200, y: 1201, w: 496, h: 141, z: 1,
-            func: () => goToScene(9, 'crossfade', 800), //goToScene(50, 'fade', 800),
-          },
-        2: { 
-            type: 'button',
-            x: 278, y: 1383, w: 534, h: 160, z: 1,
-            func: () => {
-              taskcompleteRef.current[5]=true;
-              setafterdivid(5);
-              goToScene(9, 'crossfade', 800);
-            }
-          },
+        1: {
+          type: 'button',
+          ariaLabel: '下一步：閱讀大同新邨背景故事',
+          x: 200, y: 1201, w: 496, h: 141, z: 1,
+          func: () => goToScene(59, 'fade', 800),
+        },
       },
+    },
+    // Task 5 has no separate answer screen. Its chapter returns directly to the map.
+    58: {
+      player: harbourPlayer,
+      previous: collected.filter(id => id !== '5'),
+      onContinue: () => goToScene(5, 'fade', 800),
     },
     59: {
       wallpaper: '/blank.png',
@@ -2032,7 +2038,9 @@ function App() {
             x: 191, y: 1348, w: 524, h: 170, z: 2,
             func: () => {
               setTextboxValue("");
-              goToScene(50, 'fade', 800);
+              if (isTransitioning || taskcompleteRef.current[5]) return;
+              taskcompleteRef.current[5] = true;
+              goToScene(58, 'fade', 800);
             },
           },
         2: {
@@ -2433,14 +2441,12 @@ function App() {
     },
   };
 
-  const puzzleElements = Object.entries(taskcompleteRef.current).reduce((acc, [x, isComplete]) => {
-    if (isComplete) {
-      acc[3 + Number(x)] = {
-        type: 'div',
-        x: 0, y: 0, w: 900, h: 1600, z: 2,
-        image: `/puz${x}.png`,
-      };
-    }
+  const puzzleElements = collected.reduce((acc, id) => {
+    acc[3 + Number(id)] = {
+      type: 'div',
+      x: 0, y: 0, w: 900, h: 1600, z: 2,
+      image: id === '5' ? '/harbour/piece.webp' : `/puz${id}.png`,
+    };
     return acc;
   }, {});
 
@@ -2457,7 +2463,7 @@ function App() {
       },
     },
     2: {
-      wallpaper: '/puz.png',
+      wallpaper: '/harbour/collection.webp',
       divs: {
         1: {
           type: 'button',
@@ -2467,7 +2473,7 @@ function App() {
         },
         2: { 
           type: 'text',
-          text: (Math.max(0,Object.values(taskcompleteRef.current).filter(Boolean).length-1)).toString(),
+          text: String(collected.length),
           color: "#f2ce6d",
           fontSize: 30,
           x: 469, y: 1365, w: 50, h: 69, z: 2,
@@ -2657,6 +2663,7 @@ function App() {
   useEffect(() => {
     const preventDefault = (e) => {
       if (
+        e.target.closest('.hkv-film') ||
         e.target.closest('.action-paragraph') ||
         e.target.closest('.wheel') ||
         e.target.closest('.map-frame') ||
@@ -2864,12 +2871,18 @@ function App() {
           className={`scene-layer overlay-layer hkv-overlay-enter ${currentOverlayId === 1 ? 'puzzle-wrong-layer' : ''} ${[6, 7, 8].includes(currentOverlayId) ? 'hkv-clue-overlay' : ''}`}
           role="dialog"
           aria-modal="true"
-          aria-label={currentOverlayId === 1 ? '答案未正確，請再試一次' : '遊戲提示'}
+          aria-label={currentOverlayId === 2 ? '記憶碎片' : currentOverlayId === 1 ? '答案未正確，請再試一次' : '遊戲提示'}
           style={{
             zIndex: 1000,
             backgroundImage: overlay.wallpaper ? `url(${overlay.wallpaper})` : 'none',
           }}
         >
+          {currentOverlayId === 2 && collected.includes('5') && (
+            <button type="button" className="harbour-replay" aria-label="重溫大同船塢回憶"
+              onClick={e => harbourPlayer.current.open(e.currentTarget)}>
+              <span><FilmIcon name="play" />重溫</span>
+            </button>
+          )}
           {overlay.divs &&
             Object.entries(overlay.divs).map(([key, item]) => {
               const bgImage = item.image
@@ -2884,6 +2897,7 @@ function App() {
                 height: `${(item.h / BASE_HEIGHT) * 100}%`,
                 zIndex: item.z || 2,
                 backgroundImage: bgImage,
+                clipPath: item.image === '/harbour/piece.webp' ? 'inset(29.8% 45.8% 54.7% 11.2%)' : undefined,
                 backgroundSize: bgImage ? '100% 100%' : undefined,
                 backgroundPosition: 'center',
                 backgroundRepeat: 'no-repeat',
@@ -2986,7 +3000,7 @@ function App() {
                   {item.label}
                 </button>
               ) : (
-                <div key={`overlay-div-${key}`} className={`action-div ${currentOverlayId === 2 && item.image?.startsWith('/puz') ? 'hkv-collected-piece' : ''}`} style={{...itemStyle, animationDelay: currentOverlayId === 2 ? `${Number(key) * 65}ms` : '0ms'}}>
+                <div key={`overlay-div-${key}`} className={`action-div ${currentOverlayId === 2 && item.image ? 'hkv-collected-piece' : ''}`} style={{...itemStyle, animationDelay: currentOverlayId === 2 ? `${Number(key) * 65}ms` : '0ms'}}>
                   {item.label}
                 </div>
               );
@@ -3014,6 +3028,7 @@ function App() {
           : [renderSceneLayer(currentSceneId, blackFade.opacity, blackFade.duration, 1)]}
         {renderOverlay()}
       </div>
+      <HarbourPlayer ref={harbourPlayer} />
     </div>
   );
 }

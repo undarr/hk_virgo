@@ -37,6 +37,7 @@ const StoryNarration = forwardRef(function StoryNarration(
     title,                  // { text, box, ornamentBox }：沿用 prototype 的標題＋裝飾線
     pageMarks = false,      // 以細小墨點提示「還有下一頁」（不顯示頁數）
     prompt = HKV_MOTION.story.prompt,
+    lastPrompt,
     promptBox = { x: 0, y: 1436, w: 900, h: 70 },
     promptStyle,
     ink,
@@ -153,6 +154,7 @@ const StoryNarration = forwardRef(function StoryNarration(
   const imageRevealing = segImage || (sharedImage && index === 0);
   const textDelay = startDelay + (imageRevealing ? HKV_MOTION.story.imageToTextDelay : 0);
   const showPrompt = play && segDone && !leaving;
+  const promptText = needsScroll ? '向下滑動 ▾' : (lastPrompt && index === list.length - 1 ? lastPrompt : prompt);
 
   return (
     <div
@@ -165,7 +167,7 @@ const StoryNarration = forwardRef(function StoryNarration(
         className="hkv-story__tap"
         role="button"
         tabIndex={0}
-        aria-label={segDone ? '繼續' : '顯示全部文字'}
+        aria-label={segDone ? (promptText === HKV_MOTION.story.prompt ? '繼續' : promptText || '繼續') : '顯示全部文字'}
         onKeyDown={onKeyDown}
       />
       {title?.text && (
@@ -233,7 +235,7 @@ const StoryNarration = forwardRef(function StoryNarration(
           style={{ ...stageBox(promptBox), color: (textStyle && textStyle.color) || ORIGINAL_TEXT_STYLE.color, ...promptStyle }}
         >
           <span className="hkv-story__rule" />
-          <span className="hkv-story__prompt-text">{needsScroll ? '向下滑動 ▾' : prompt}</span>
+          <span className="hkv-story__prompt-text">{promptText}</span>
           <span className="hkv-story__rule" />
         </div>
       )}
