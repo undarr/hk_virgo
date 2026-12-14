@@ -544,19 +544,12 @@ function CheckboxesGroup({ config, onInteract }) {
 
   const toggleKey = (key, btn) => {
     onInteract?.();
-    setSelectedKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-      if (config.onChange) {
-        config.onChange(Array.from(next));
-      }
-      if (btn.func) btn.func(key, next.has(key));
-      return next;
-    });
+    const next = new Set(selectedKeys);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setSelectedKeys(next);
+    config.onChange?.(Array.from(next));
+    btn.func?.(key, next.has(key));
   };
 
   return (
@@ -2359,10 +2352,10 @@ function App() {
           type: 'checkboxes',
           onChange: (keys) => {setSelectedModes(keys);},
           buttons: {
-            1: { x: 376, y: 585, w: 144, h: 145, z: 2},
-            2: { x: 74, y: 846, w: 148, h: 148, z: 2},
-            3: { x: 674, y: 846, w: 148, h: 148, z: 2},
-            4: { x: 376, y: 1116, w: 147, h: 151, z: 2}
+            1: { ariaLabel: '北', x: 376, y: 585, w: 144, h: 145, z: 2},
+            2: { ariaLabel: '西', x: 74, y: 846, w: 148, h: 148, z: 2},
+            3: { ariaLabel: '東', x: 674, y: 846, w: 148, h: 148, z: 2},
+            4: { ariaLabel: '南', x: 376, y: 1116, w: 147, h: 151, z: 2}
           },
         },
         2: { 

@@ -417,7 +417,7 @@ button:active {
 
 /* Vintage-tech corner brackets + amber lock indicator for selected options. */
 .radio-button {
-  position: relative;
+  /* Use the artwork coordinates from .action-button, without sibling offsets. */
   border-radius: 10%;
   transition: transform 140ms cubic-bezier(.2, 0, 0, 1), box-shadow 220ms ease, background 220ms ease;
 }
