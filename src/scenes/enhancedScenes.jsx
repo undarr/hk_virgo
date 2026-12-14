@@ -2,6 +2,7 @@ import HKVAlphaScene from '../alpha/HKVAlphaScene.jsx';
 import HKVLocationGuidance from '../alpha/HKVLocationGuidance.jsx';
 import PuzzleSuccessScene from './PuzzleSuccessScene.jsx';
 import StoryScene from './StoryScene.jsx';
+import HarbourChapter from './harbour/HarbourChapter.jsx';
 import { isStoryScene } from './storyLayout';
 import { RELEASE_UI } from './releaseConfig';
 // 2.2 專屬分層：暫用整合 Preview 擷取的 webp，待 Kelvin 原檔替換（版位不變）
@@ -47,6 +48,19 @@ export function getEnhancement(sceneId, scene, ctx) {
           onBack={() => ctx.act(scene.divs[2]?.func)}
         />
       ),
+    };
+  }
+  if (sceneId === 50) {
+    return {
+      hideWallpaper: true,
+      node: <div className="harbour-arrival" aria-label="已到達大同新邨"><div /><div /><div /></div>,
+    };
+  }
+  if (sceneId === 58) {
+    return {
+      hideWallpaper: true,
+      node: <HarbourChapter player={scene.player} busy={ctx.busy} story={ctx.afterdiv[5]}
+        previous={scene.previous} onContinue={() => ctx.act(scene.onContinue)} />,
     };
   }
   if (sceneId === 9 && RELEASE_UI.puzzleSuccess?.enabled) {

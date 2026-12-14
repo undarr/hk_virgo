@@ -47,7 +47,7 @@ export default function StoryScene({ scene, ctx }) {
     : { text: p, textBox: illus ? STORY_LAYOUT.textWithImage : textTop }));
   return (
     <>
-      <div className="scene-layer" style={{ backgroundImage: 'url(/alpha-v4-1/intro-bg.png)' }} />
+      <div className="scene-layer" style={{ backgroundImage: meta.id === 'before-5' ? 'url(/harbour/paper.webp)' : 'url(/alpha-v4-1/intro-bg.png)' }} />
       <StoryNarration
         busy={ctx.busy}
         title={meta.title ? { text: meta.title, ...STORY_LAYOUT.title } : undefined}
