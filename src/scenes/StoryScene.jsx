@@ -1,3 +1,4 @@
+import { artwork } from '../web/art.js';
 import StoryNarration from '../components/hkv/StoryNarration.jsx';
 import { autoGroups, pagesOf } from '../components/hkv/storyText';
 import { RELEASE_UI } from './releaseConfig';
@@ -47,7 +48,7 @@ export default function StoryScene({ scene, ctx }) {
     : { text: p, textBox: illus ? STORY_LAYOUT.textWithImage : textTop }));
   return (
     <>
-      <div className="scene-layer" style={{ backgroundImage: meta.id === 'before-5' ? 'url(/harbour/paper.webp)' : 'url(/alpha-v4-1/intro-bg.png)' }} />
+      <div className="scene-layer" style={{ backgroundImage: meta.id === 'before-5' ? 'url(/harbour/paper.webp)' : `url(${artwork('/alpha-v4-1/intro-bg.png')})` }} />
       <StoryNarration
         busy={ctx.busy}
         title={meta.title ? { text: meta.title, ...STORY_LAYOUT.title } : undefined}

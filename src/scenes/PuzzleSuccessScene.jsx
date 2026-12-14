@@ -1,3 +1,4 @@
+import { artwork } from '../web/art.js';
 import { useEffect, useRef } from 'react';
 
 /**
@@ -76,7 +77,7 @@ export default function PuzzleSuccessScene() {
 
   return (
     <div ref={rootRef} className="hkv-success-scene" aria-label="答案正確，新的回憶已解鎖">
-      <img className="hkv-success-art" src="/cor.png" alt="答案正確，獲得回憶鎖匙" draggable={false} />
+      <img className="hkv-success-art" src={artwork('/cor.png')} alt="答案正確，獲得回憶鎖匙" draggable={false} />
       <div className="hkv-success-aura" aria-hidden="true" />
       <div className="hkv-success-reticle" aria-hidden="true">
         <svg viewBox="0 0 200 200">

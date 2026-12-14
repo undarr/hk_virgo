@@ -1,0 +1,51 @@
+.web-location {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqw;
+  padding: 0 15%;
+  background: #28170e url('/harbour/paper.webp') center/cover no-repeat;
+  color: #42200a;
+  text-align: center;
+  container-type: inline-size;
+}
+.web-location h1 { margin: 1em 0 .5em; font-size: 8.3cqw; letter-spacing: .08em; }
+.web-location p { margin: 0 0 1em; font-size: 5.9cqw; line-height: 1.8; text-wrap: pretty; }
+.web-location__seal {
+  font: bold 18cqw/1 Georgia, serif;
+  width: 26cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 4px double #ffdb83;
+  color: #ffe5a5;
+  background: radial-gradient(ellipse at 40% 35%, #bd7524, #6c3409 70%, #e2a04d);
+  box-shadow: 0 2px 5px #50230490, inset 0 0 0 3px #633000;
+  text-shadow: 0 2px 2px #501e08;
+}
+.web-location button {
+  border: 0;
+  min-height: 44px;
+  width: 82%;
+  font-size: 6.8cqw;
+  aspect-ratio: 3.15;
+  color: #351604;
+  cursor: pointer;
+  background: transparent url('/map_bottom.png') center/contain no-repeat;
+}
+.web-location .web-location__back {
+  background: none;
+  font-size: 5.6cqw;
+  text-decoration: underline;
+  text-underline-offset: .4em;
+}
+.web-location button:focus-visible { outline: 2px solid #67350d; }
+.map-frame .leaflet-control-attribution { font: 11px/1.6 system-ui, sans-serif; }
+.map-frame .leaflet-control-attribution a { font: inherit; }
+.map-frame .leaflet-marker-icon { position: absolute; }
+.map-frame .live-gps-marker { box-sizing: border-box; }
+.map-frame .live-gps-marker::after { inset: -8px; }

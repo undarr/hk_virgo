@@ -1,3 +1,4 @@
+import { artwork } from '../web/art.js';
 import { useEffect, useRef, useState } from 'react';
 import './HKVAlphaScene.css';
 import VintageButton from '../components/hkv/VintageButton';
@@ -14,7 +15,7 @@ import '../components/hkv/hkv-motion.css';
 // Original PSD-export coordinates are 942 x 1670. All positions remain proportional.
 const W = 942;
 const H = 1670;
-const asset = (id) => `/alpha-v4-1/${id}.png`;
+const asset = (id) => artwork(`/alpha-v4-1/${id}.png`);
 const box = (x, y, w, h) => ({
   left: `${x / W * 100}%`, top: `${y / H * 100}%`,
   width: `${w / W * 100}%`, height: `${h / H * 100}%`,

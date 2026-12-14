@@ -1,0 +1,9 @@
+android/
+ios/
+capacitor.config.json
+src/assets/f.ttf
+work/
+ram.txt
+dist/
+node_modules/
+.vercel/

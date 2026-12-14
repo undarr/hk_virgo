@@ -1,10 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
-import { Geolocation } from '@capacitor/geolocation';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import { INITIAL_TASKS, locationStatus } from './web/district.js';
+import { LocationNotice } from './web/WebLocation.jsx';
+import { useWebLocation } from './web/useWebLocation.js';
+import { artwork } from './web/art.js';
 import './index.css';
 import HarbourPlayer from './scenes/harbour/HarbourPlayer.jsx';
 import FilmIcon from './scenes/harbour/FilmIcon.jsx';
 import { getEnhancement } from './scenes/enhancedScenes.jsx';
 
+const ExplorationMap = lazy(() => import('./web/ExplorationMap.jsx'));
 const BASE_WIDTH = 900;
 const BASE_HEIGHT = 1600;
 
@@ -56,7 +60,7 @@ const afterdiv = {
   3: <>大角咀的重建歷程堪稱香港填海史的縮影，從1912起夷平小山丘開闢福全街，1990年代西九龍填海工程，2003年奧運站落成。<br/><br/>亞細亞火油於1906年在香港成立辦事處，大角咀油庫亦為香港戰前主要油庫，位於現在福澤街及角祥街一帶，即為大同船塢的南面。 油庫建有一個大型碼頭，供運油輪停泊。亞細亞火油現為硯殼石油的亞洲公司。</>,
   4: <>走到大角咀道與荔枝角道的交界處，很難不被路口那座宏偉優雅的「雷生春」吸引目光。這座落成於 1930 年代的一級歷史建築，憑著獨特的四層高貫通式騎樓與古典風格，成為了這區最耀眼的地標。<br/><br/>這座建築過去曾是雷氏家族的祖業，地下曾開辦跌打藥館，上層則為家族住所。經歷過歲月的洗禮與長期的閒置後，雷氏後人將其捐贈給政府。2012 年，建築完成活化，交由香港浸會大學中醫藥學院負責營運，除了提供中醫療程，地下還設有涼茶鋪與展覽區，開放給公眾參觀。<br/><br/>站在這個路口抬頭仰望，看著那些寬闊的走廊與雕花欄杆，依然能感受到濃厚的舊時代氣息。這座由大學經營並融入社區的古蹟，不僅見證了九龍近百年來的變遷，也是所有來到這裡的人絕不會錯過的風景。</>,
   5: <>回憶中忽然閃過一個船塢的模樣。<br/><br/>噢，對了！大同新邨前身是和記黃埔旗下的大同船塢。這片土地的歷史可追溯至 19 世紀。1869 年蘇彝士運河開通後，香港成為歐亞貿易的重要港口，遠洋輪船的停泊與維修需求隨之大增。當時的大角咀擁有獨特的港灣，加上鄰近租界，且對出海域有堅硬海床適合下錨，被認為具備極佳的船務發展優勢。<br/><br/>1871 年，當時的政府拍賣這塊地段並指定作船塢用途，給予長達 999 年的地契年期，以刺激九龍沿岸的航運發展，並支援尖沙咀碼頭的業務。地段最終由史伯公司（W.B. Spratt & Co.）以港幣數百元投得。船塢於 1871 年底動工，1875 年建成，最初命名為「四海船塢」。直到 1880 年，船塢轉售予香港黃埔船塢公司，該區的船塢業務自此全歸於黃埔旗下。<br/><br/>大同船塢經歷了百年的航運興衰。隨著大角咀海岸不斷填海造地，加上香港造船維修業逐漸式微，船塢最終在 1972 年正式結束服務。同年由大昌集團接手，於原址重建為現今的大同新邨。</>,
-  6: <>回憶中忽然閃過疑似是過往的景象。<br/><br/>img<br/><br/>這個地方曾經名為叫福全鄉，曾是九龍半島西岸一座依山傍海的古老華人聚落，村民昔日多以農耕、捕魚及晒鹽為生。鄉內最著名的地標為建於1881年的洪聖廟，當時廟宇開門見海，是水上人出海前祈求風調雨順的精神寄託。</>,
+  6: <>回憶中忽然閃過疑似是過往的景象。<br/><br/>這個地方曾經名為叫福全鄉，曾是九龍半島西岸一座依山傍海的古老華人聚落，村民昔日多以農耕、捕魚及晒鹽為生。鄉內最著名的地標為建於1881年的洪聖廟，當時廟宇開門見海，是水上人出海前祈求風調雨順的精神寄託。</>,
   7: <>問了舖頭的負責人，原來以上的隱藏訊息是大角咀福全共物的社區藝術創作。</>,
   8: <>站在洋松街與菩提街的交界處，抬頭便能看到極具反差的街景景觀。<br/><br/>一邊是現代感十足的「形品·星寓」，高聳俐落的外觀展現著新一代住宅的精緻與時尚；而斜對角則是帶有歲月痕跡的「麗華商場」，這座老式社區商場走過了幾十年光景，裡面保留著老髮廊、裁縫店與雜貨鋪，默默紀錄著大角咀最真實的街坊日常。<br/><br/>一新一舊、一高一低，兩座風格截然不同的建築就這樣隔街對望，將這個社區的時代交替壓縮在同一個十字路口。站在這個奇妙的交界點，看著新舊建築在陽光下交織出的影子，也讓人迫不及待想走進其中，尋找隱藏在這些歲月縫隙裡的線索。</>,
   9: <>沒錯，大角咀除了北面與深水埗接壤外，其餘三面原本都是海洋。但經過政府多年來多次的填海造地，現在的大角咀已經找不到任何原始海岸線的痕跡。如果不是這個地名被保留下來，大概沒有人會想到這裡曾經是一個三面環海的地區吧！<br/><br/>在了解這段歷史的同時，我也抵達了大角咀。地圖上顯示出幾處「回憶鎖匙」所在的地點，看來要將它們全部收集齊全，還需要花上不少時間。</>
@@ -109,379 +113,6 @@ const hintsdiv = {
     1: <>請查看地圖，對比現今及舊時的大角咀。</>,
     2: <>答案是東面、南面及西面。</>
   },
-}
-
-// Orange boundary coordinates: [lon, lat] -> converted to [lat, lon]
-const ORANGE_BOUNDARY = [
-  [114.16209536142506, 22.326219373571995],
-  [114.16340197828417, 22.326226871915402],
-  [114.16471383698824, 22.3252124341665],
-  [114.16504049448997, 22.32351640791365],
-  [114.16598565758046, 22.318716000269962],
-  [114.16378525104024, 22.318606886173264],
-  [114.1630875611616, 22.31835889927258],
-  [114.16265821354402, 22.318239865403747],
-  [114.1622718006882, 22.318061314410162],
-  [114.16156337711915, 22.317803407016182],
-  [114.16111256212065, 22.31759509685007],
-  [114.16081201878832, 22.317505820969423],
-  [114.16059734497951, 22.31738678637308],
-  [114.16023239950455, 22.318239865403747],
-  [114.15967424760167, 22.319380602471433],
-  [114.15928783474581, 22.319975765935965],
-  [114.15878335129516, 22.320640362138537],
-  [114.15839693843928, 22.321265278068772],
-  [114.15863307962897, 22.321761241101033],
-  [114.15884775343778, 22.3221282526101],
-  [114.15901949248484, 22.322495263153932],
-  [114.15916976415099, 22.322822596067866],
-  [114.15916976415099, 22.32335823008894],
-  [114.15908389462744, 22.323606208106106],
-  [114.15877261760471, 22.323824428396687],
-  [114.1585042753437, 22.324072405585355],
-  [114.15823593308272, 22.324241029821938],
-  [114.15802125927392, 22.32437989668728],
-  [114.15788172129818, 22.324439411015835],
-  [114.15808566141654, 22.324717144213448],
-  [114.1583754710584, 22.32491552473041],
-  [114.15869748177163, 22.325064309933055],
-  [114.15910536200832, 22.325113904965335],
-  [114.15962057914949, 22.3251337429733],
-  [114.16031826902808, 22.325183337980913],
-  [114.16071541557436, 22.325183337980913],
-  [114.1609944915258, 22.325193256980317],
-  [114.16134870331034, 22.32517341898081],
-  [114.16161704557133, 22.325213094977023],
-  [114.16176731723749, 22.325252770961953],
-  [114.1619819910463, 22.325252770961953],
-  [114.1620141921176, 22.32597685570512],
-  [114.16197125735584, 22.3260958829745],
-  [114.16209536142506, 22.326219373571995]
-].map(([lon, lat]) => [lat, lon]);
-
-// 8 Tasks Definition
-const INITIAL_TASKS = {
-  1: {
-    id:1,
-    label: "樂群街公園",
-    shape: "polygon",
-    scene: 19,
-    vertices: [
-      [114.15996034807675, 22.324090568926795],
-      [114.1609371326603, 22.324090568926795],
-      [114.16095055003095, 22.32323256609015],
-      [114.1602984658172, 22.32321272781189],
-      [114.16029309886896, 22.32317801081812],
-      [114.1599737654474, 22.323173051246865],
-      [114.15996034807675, 22.324090568926795]
-    ]
-  },
-  2: {
-    id:2,
-    label: "詩歌舞街",
-    shape: "polygon",
-    scene: 29,
-    vertices: [
-      [114.16311968271641, 22.326227850968706],
-      [114.16318945784441, 22.326227850968706],
-      [114.16320555979702, 22.3256525521035],
-      [114.16315725393919, 22.32565751158661],
-      [114.16311968271641, 22.326227850968706]
-    ]
-  },
-  3: {
-    id:3,
-    label: "嘉善街",
-    shape: "polygon",
-    scene: 39,
-    vertices: [
-      [114.16087514630489, 22.320071683417922],
-      [114.161653395424, 22.320076643099384],
-      [114.16165607904165, 22.319945211480995],
-      [114.16087514630489, 22.319935292108536],
-      [114.16087514630489, 22.320071683417922]
-    ]
-  },
-  4: {
-    id:4,
-    label: "雷生春",
-    shape: "polygon",
-    scene: 49,
-    vertices: [
-      [114.16463017101881, 22.325197235980415],
-      [114.16519104710811, 22.324770718381384],
-      [114.16509712049027, 22.32463433166472],
-      [114.1647428829602, 22.32457977694072],
-      [114.16463017101881, 22.325197235980415]
-    ]
-  },
-  5: {
-    id:5,
-    label: "大同新邨",
-    shape: "polygon",
-    scene: 50,
-    vertices: [
-      [114.160005792551, 22.321989054746762],
-      [114.15995480654252, 22.321969216291684],
-      [114.15996554043905, 22.321393899868113],
-      [114.16001920992167, 22.321361662239713],
-      [114.16139314867652, 22.321374061328434],
-      [114.16138778172824, 22.321989054746762],
-      [114.160005792551, 22.321989054746762]
-    ]
-  },
-  6: {
-    id:6,
-    label: "港灣豪庭",
-    shape: "polygon",
-    scene: 69,
-    vertices: [
-      [114.16013177883337, 22.324254484291345],
-      [114.16022570042793, 22.324162732902625],
-      [114.16149766716583, 22.324152813829954],
-      [114.16148424979517, 22.324261923590473],
-      [114.16013177883337, 22.324254484291345]
-    ]
-  },
-  7: {
-    id:7,
-    label: "福澤街轉角",
-    shape: "polygon",
-    scene: 79,
-    vertices: [
-      [114.16179292306619, 22.320339505964856],
-      [114.16179292306619, 22.32029982858294],
-      [114.1619163628762, 22.320304788256287],
-      [114.1619163628762, 22.320428780032955],
-      [114.16186806034185, 22.320423820363985],
-      [114.1618626933936, 22.320364304322837],
-      [114.16179292306619, 22.320339505964856]
-    ]
-  },
-  8: {
-    id:8,
-    label: "形品星寓",
-    shape: "polygon",
-    scene: 89,
-    vertices: [
-      [114.16439173697295, 22.321848576636373],
-      [114.16548130243321, 22.320988080190077],
-      [114.1653310175421, 22.320782254605323],
-      [114.16422803378802, 22.321662590822246],
-      [114.16439173697295, 22.321848576636373]
-    ]
-  }
-};
-
-/**
- * Ray-casting algorithm to test point [lat, lon] in polygon
- */
-function isPointInPolygon(point, vs) {
-  const x = point[0];
-  const y = point[1];
-  let inside = false;
-  for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) {
-    const xi = vs[i][0], yi = vs[i][1];
-    const xj = vs[j][0], yj = vs[j][1];
-    const intersect = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
-    if (intersect) inside = !inside;
-  }
-  return inside;
-}
-
-/**
- * Calculates geographic center (centroid) of polygon vertices
- */
-function getCentroid(coords) {
-  let latSum = 0;
-  let lonSum = 0;
-  const count = coords.length;
-  for (let i = 0; i < count; i++) {
-    latSum += coords[i][0];
-    lonSum += coords[i][1];
-  }
-  return [latSum / count, lonSum / count];
-}
-
-/**
- * OpenStreetMap Component with Tasks and Dynamic Shading
- */
-function OSMMap({ coords, setcoords, taskcomplete, onMapTouch }) {
-  const mapContainerRef = useRef(null);
-  const mapInstanceRef = useRef(null);
-  const markerRef = useRef(null);
-  const orangePolyRef = useRef(null);
-  const taskGroupRef = useRef(null); // Dedicated Leaflet LayerGroup for tasks
-
-  const syncMapState = (map, currentCoords) => {
-    if (!map || !currentCoords || !taskGroupRef.current) return;
-    const userPt = [currentCoords.lat, currentCoords.lon];
-    setcoords(currentCoords);
-
-    // 1. Move User GPS Dot
-    if (markerRef.current) {
-      markerRef.current.setLatLng(userPt);
-    }
-
-    // 2. Check if user is inside orange boundary
-    const isInsideOrange = isPointInPolygon(userPt, ORANGE_BOUNDARY);
-    if (orangePolyRef.current) {
-      orangePolyRef.current.setStyle({
-        fillColor: (isInsideOrange && !taskcomplete[9]) ? '#ffeb3b' : '#c2185b',
-        fillOpacity: (isInsideOrange && taskcomplete[9]) ? 0 : 0.35,
-      });
-    }
-
-    // 3. Clear existing task layers before re-drawing
-    taskGroupRef.current.clearLayers();
-
-    // If outside orange area, do not draw tasks
-    if (!isInsideOrange) {
-      return;
-    }
-
-    // 4. Render all 8 tasks inside taskGroup
-    if (taskcomplete[9]) {
-      Object.entries(INITIAL_TASKS).forEach(([taskId, task]) => {
-        const taskCoords = task.vertices.map(([lon, lat]) => [lat, lon]);
-        const userInTask = isPointInPolygon(userPt, taskCoords);
-        const isComplete = taskcomplete[taskId];
-
-        let strokeColor, fillColor, badgeClass, dotClass;
-
-        if (isComplete) {
-          strokeColor = '#2e7d32';
-          fillColor = '#81c784';
-          badgeClass = 'green-badge-inner';
-          dotClass = 'green-badge-dot';
-        } else if (userInTask) {
-          strokeColor = '#f57f17';
-          fillColor = '#ffeb3b';
-          badgeClass = 'yellow-badge-inner';
-          dotClass = 'yellow-badge-dot';
-        } else {
-          strokeColor = '#ff6600'; 
-          fillColor = '#ffa500'; 
-          badgeClass = null;
-        }
-
-        // Draw task polygon
-      const poly = window.L.polygon(taskCoords, {
-        color: strokeColor,
-        weight: 3,
-        fillColor: fillColor,
-        fillOpacity: 0.6,
-      });
-
-      poly.on('click', () => {
-        onMapTouch?.();
-        const originalWeight = 3;
-        poly.setStyle({ weight: 5 });
-        setTimeout(() => { if (mapInstanceRef.current) poly.setStyle({ weight: originalWeight }); }, 420);
-      });
-      taskGroupRef.current.addLayer(poly);
-      poly.bringToFront(); // Ensure it renders above the orange boundary
-
-      // Centroid badge if user is inside this specific task
-      if (userInTask) {
-        const centroid = getCentroid(taskCoords);
-        const badgeHtml = `
-          <div class="task-badge-wrapper">
-            <div class="${badgeClass}">
-              <span class="${dotClass}"></span>
-              <span>${task.label}</span>
-            </div>
-          </div>
-        `;
-        /*
-        <div class="${badgeClass}">
-              <span class="${dotClass}"></span>
-              <span>${task.label}</span>
-            </div>
-        */
-        const badgeIcon = window.L.divIcon({
-          className: 'task-yellow-badge',
-          html: badgeHtml,
-          iconSize: [0, 0],
-        });
-
-        const badgeMarker = window.L.marker(centroid, { icon: badgeIcon, keyboard: true });
-        badgeMarker.on('click', () => {
-          onMapTouch?.();
-          const badgeEl = badgeMarker.getElement()?.querySelector('.task-badge-wrapper');
-          if (!badgeEl) return;
-          badgeEl.classList.remove('hkv-marker-touched');
-          void badgeEl.offsetWidth;
-          badgeEl.classList.add('hkv-marker-touched');
-        });
-        taskGroupRef.current.addLayer(badgeMarker);
-      }
-    });
-    }
-  };
-
-  // Map Initialization
-  useEffect(() => {
-    if (!window.L || !mapContainerRef.current) return;
-
-    const userPt = [coords.lat, coords.lon];
-    const isInsideOrange = isPointInPolygon(userPt, ORANGE_BOUNDARY);
-
-    // Zoom level 15 ensures the ~1km orange zone fits on mobile screen
-    const map = window.L.map(mapContainerRef.current, {
-      zoomControl: false,
-      attributionControl: false,
-    }).setView(userPt, 15);
-
-    window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      minZoom: 15,
-      maxZoom: 19,
-    }).addTo(map);
-
-    // 1. Base Orange Boundary
-    const orangePoly = window.L.polygon(ORANGE_BOUNDARY, {
-      color: '#800020',
-      weight: 3,
-      fillColor: '#ffeb3b', //'#c2185b', //#ffa500
-      fillOpacity: isInsideOrange ? 0 : 0.35,
-    }).addTo(map);
-    orangePolyRef.current = orangePoly;
-
-    // 2. Task LayerGroup (Rendered above the base map)
-    const taskGroup = window.L.layerGroup().addTo(map);
-    taskGroupRef.current = taskGroup;
-
-    // 3. User GPS Marker
-    const gpsIcon = window.L.divIcon({
-      className: 'live-gps-marker',
-      iconSize: [22, 22],
-      iconAnchor: [11, 11],
-    });
-    const marker = window.L.marker(userPt, { icon: gpsIcon }).addTo(map);
-    markerRef.current = marker;
-    mapInstanceRef.current = map;
-
-    // Force Leaflet to recalculate container bounds after flex layout stabilizes
-    setTimeout(() => {
-      map.invalidateSize();
-      syncMapState(map, coords);
-    }, 150);
-
-    return () => {
-      map.remove();
-      taskGroupRef.current = null;
-      mapInstanceRef.current = null;
-    };
-  }, []);
-
-  // Update on GPS movement
-  useEffect(() => {
-    if (!mapInstanceRef.current || !coords) return;
-    //mapInstanceRef.current.panTo([coords.lat, coords.lon], { animate: true, duration: 1 });
-    syncMapState(mapInstanceRef.current, coords);
-  }, [coords]);
-
-  return <div ref={mapContainerRef} className="map-frame" style={{ zIndex: 0 }} />;
 }
 
 /**
@@ -945,7 +576,7 @@ function GeneratorsGroup({ config, stageRef }) {
     if (!dragState) return;
     try {
       e.target.releasePointerCapture(e.pointerId);
-    } catch (_) {}
+    } catch {}
 
     const { source, originSlotId, image, x, y } = dragState;
 
@@ -1064,7 +695,7 @@ function GeneratorsGroup({ config, stageRef }) {
   );
 }
 
-function App() {
+function App({ locationProvider = navigator.geolocation }) {
   const audioCtxRef = useRef(null);
   useEffect(() => {
     return () => {
@@ -1096,26 +727,25 @@ function App() {
       osc.connect(gain); gain.connect(ctx.destination);
       osc.start(now); osc.stop(now + (kind === 'collect' ? .23 : .12));
       osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-    } catch (_) { /* Browser audio is optional. */ }
+    } catch { /* Browser audio is optional. */ }
   };
   const tactileCue = (kind = 'tap') => {
     playUiCue(kind);
     // Tiny haptic on devices that implement vibration; browsers may ignore it.
     if (kind !== 'close' && navigator.vibrate) {
-      try { navigator.vibrate(kind === 'collect' ? 16 : 9); } catch (_) { /* optional */ }
+      try { navigator.vibrate(kind === 'collect' ? 16 : 9); } catch { /* optional */ }
     }
   };
   const handleSceneAction = (callback, kind = 'tap') => {
     tactileCue(kind);
     callback?.();
   };
-  const [blankText, setBlankText] = useState("");
   const [tutorialStep, setTutorialStep] = useState(1);
   const [currentSceneId, setCurrentSceneId] = useState(1);
   const [taskId, setTaskId] = useState(9);
   const [hintId, setHintId] = useState(1);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [userCoords, setUserCoords] = useState({ lat: 0, lon: 0 });
+  const { coords: userCoords, reason, request } = useWebLocation(currentSceneId === 5, locationProvider);
 
   const [textboxValue, setTextboxValue] = useState('');
   const [timeText, setTimeText] = useState('12:00');
@@ -1124,9 +754,9 @@ function App() {
 
   const stageRef = useRef(null);
   const harbourPlayer = useRef(null);
-  const watchIdRef = useRef(null);
 
-  const taskcompleteRef = useRef({1:false, 2:false, 3:false, 4:false, 5:false, 6:false, 7:false, 8:false, 9:false});
+  const [completed, setCompleted] = useState({});
+  const complete = id => setCompleted(prev => prev[id] ? prev : { ...prev, [id]: true });
   const [currentOverlayId, setCurrentOverlayId] = useState(null);
 
   const openOverlay = (id) => setCurrentOverlayId(id);
@@ -1152,76 +782,7 @@ function App() {
   const [blackFade, setBlackFade] = useState({ opacity: 1, duration: 0 });
   const [crossfade, setCrossfade] = useState(null);
 
-  const enablelocation = async () => {
-    setUserCoords({ lat: 22.32040329, lon: 114.161784 });
-    goToScene(5, 'fade', 800);
-    /*
-    try {
-
-      const permissionStatus = await Geolocation.requestPermissions();
-      if (permissionStatus.location !== 'granted') {
-        goToScene(4, 'fade', 800);
-        return;
-      }
-
-      let isFirstFix = true;
-      const id = await Geolocation.watchPosition(
-        { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 },
-        (position, err) => {
-          if (err) {
-            if (isFirstFix) goToScene(4, 'fade', 800);
-            return;
-          }
-          if (position?.coords) {
-            const { latitude, longitude } = position.coords;
-            setUserCoords({ lat: latitude, lon: longitude });
-            if (isFirstFix) {
-              isFirstFix = false;
-              goToScene(5, 'fade', 800);
-            }
-          }
-        }
-      );
-      watchIdRef.current = id;
-    } catch (_) {
-      goToScene(4, 'fade', 800);
-    }
-    */
-  };
-
-  const getUserLocationStatus = () => {
-    if (!userCoords) return { text: "💡前往大角咀", activeTask: null };
-
-    const userPt = [userCoords.lat, userCoords.lon];
-    const inOrange = isPointInPolygon(userPt, ORANGE_BOUNDARY);
-
-    if (!inOrange) {
-      return { text: "💡前往大角咀", activeTask: null };
-    }
-
-    if (!taskcompleteRef.current[9]) {
-      return { text: "📍已到達大角咀", activeTask: null };
-    }
-
-    for (const task of Object.values(INITIAL_TASKS)) {
-      const taskCoords = task.vertices.map(([lon, lat]) => [lat, lon]);
-      if (isPointInPolygon(userPt, taskCoords)) {
-        return { text: `📍已到達${task.label}`, activeTask: task };
-      }
-    }
-
-    return { text: "💡前往謎題區域", activeTask: null };
-  };
-
-  const { text: statusText, activeTask } = getUserLocationStatus();
-
-  useEffect(() => {
-    return () => {
-      if (watchIdRef.current !== null) {
-        Geolocation.clearWatch({ id: watchIdRef.current });
-      }
-    };
-  }, []);
+  const { text: statusText, activeTask, inside } = locationStatus(userCoords, completed[9]);
 
   const goToScene = (sceneId, transition = 'default', time = 600) => {
     if (sceneId==9) {setTimeout(() => goToScene(8, 'fade', 800), 3500);}
@@ -1332,9 +893,9 @@ function App() {
     };
   };
 
-  // Demo Scenes Configuration
+  // Game scenes
   // Task 9 opens the district. Only the eight location tasks have pieces.
-  const collected = Object.entries(taskcompleteRef.current)
+  const collected = Object.entries(completed)
     .filter(([id, done]) => done && id !== '9')
     .map(([id]) => id);
 
@@ -1407,7 +968,11 @@ function App() {
         1: {
           type: 'button',
           x: 194, y: 1254, w: 515, h: 161, z: 1,
-          func: () => enablelocation(),
+          func: () => {
+            if (isTransitioning) return;
+            request();
+            goToScene(5, 'fade', 800);
+          },
         },
         2: {
           type: 'button',
@@ -1415,10 +980,6 @@ function App() {
           func: () => goToScene(6, 'fade', 1000),
         }
       },
-    },
-    4: {
-      wallpaper: '/2_3.png',
-      divs: {},
     },
     5: {
       isMap: true,
@@ -1433,54 +994,6 @@ function App() {
           x: 49, y: 48, w: 807, h: 176, z: 199, 
           image: '/3_1.png'
         },
-        2: { 
-          type: 'button',
-          x: 600, y: 500, w: 50, h: 50, z: 199,
-          noeffect: true,
-          func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat + 0.00005 }))
-        },
-        3: { 
-          type: 'button',
-          x: 550, y: 550, w: 50, h: 50, z: 199,
-          noeffect: true,
-          func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon - 0.00005 }))
-        },
-        4: { 
-          type: 'button',
-          x: 600, y: 600, w: 50, h: 50, z: 199,
-          noeffect: true,
-          func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat - 0.00005 }))
-        },
-        5: { 
-          type: 'button',
-          x: 650, y: 550, w: 50, h: 50, z: 199,
-          noeffect: true,
-          func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon + 0.00005 }))
-        },
-        6: { 
-          type: 'button',
-          x: 600, y: 750, w: 100, h: 100, z: 199,
-          noeffect: true,
-          func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat + 0.0005 }))
-        },
-        7: { 
-          type: 'button',
-          x: 500, y: 850, w: 100, h: 100, z: 199,
-          noeffect: true,
-          func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon - 0.0005 }))
-        },
-        8: { 
-          type: 'button',
-          x: 600, y: 950, w: 100, h: 100, z: 199,
-          noeffect: true,
-          func: () => setUserCoords(prev => ({ ...prev, lat: prev.lat - 0.0005 }))
-        },
-        9: { 
-          type: 'button',
-          x: 700, y: 850, w: 100, h: 100, z: 199,
-          noeffect: true,
-          func: () => setUserCoords(prev => ({ ...prev, lon: prev.lon + 0.0005 }))
-        },
         10: { 
           type: 'text',
           text: statusText,
@@ -1488,7 +1001,7 @@ function App() {
           fontSize: 20,
           x: 93, y: 89, w: 465, h: 98, z: 199,
         },
-        ...(activeTask && !taskcompleteRef.current[activeTask.id] && {
+        ...(activeTask && !completed[activeTask.id] && {
           11: { 
             type: 'button',
             image: '/map_bottom.png',
@@ -1496,6 +1009,7 @@ function App() {
             x: 191, y: 1248, w: 524, h: 170, z: 1,
             func: () => {
               setTextboxValue("");
+              setSelectedModes([]);
               setTaskId(activeTask.id);
               setHintId(1);
               goToScene(activeTask.scene, 'fade', 800);
@@ -1511,17 +1025,17 @@ function App() {
             func: () => {setTutorialStep(n => n+1);},
           },
         }),
-        /*
-        ...(tutorialStep==5 && !isPointInPolygon([userCoords.lat, userCoords.lon], ORANGE_BOUNDARY) && {
-          13: { 
+        ...(tutorialStep === 5 && !inside && {
+          13: {
             type: 'button',
-            image: `/t5.png`,
+            image: '/t5.png',
+            ariaLabel: '前往大角咀',
             x: 0, y: 0, w: 900, h: 1600, z: 10,
             noeffect: true,
-            func: () => {setTutorialStep(6);},
+            func: () => setTutorialStep(6),
           },
         }),
-        ...([5,6].includes(tutorialStep) && isPointInPolygon([userCoords.lat, userCoords.lon], ORANGE_BOUNDARY) && {
+        ...([5,6].includes(tutorialStep) && inside && {
           14: { 
             type: 'button',
             image: `/t6.png`,
@@ -1530,17 +1044,7 @@ function App() {
             func: () => {setTutorialStep(7);},
           },
         }),
-        */
-       ...([5,6].includes(tutorialStep) && {
-          14: { 
-            type: 'button',
-            image: `/t6.png`,
-            x: 0, y: 0, w: 900, h: 1600, z: 10,
-            noeffect: true,
-            func: () => {setTutorialStep(7);},
-          },
-        }),
-        ...(tutorialStep>4 && !taskcompleteRef.current[9] && isPointInPolygon([userCoords.lat, userCoords.lon], ORANGE_BOUNDARY) && {
+        ...(tutorialStep === 7 && !completed[9] && inside && {
           15: { 
             type: 'button',
             image: '/map_bottom.png',
@@ -1552,7 +1056,7 @@ function App() {
             },
           },
         }),
-        ...(taskcompleteRef.current[9] && [12,13].includes(tutorialStep) && {
+        ...(completed[9] && [12,13].includes(tutorialStep) && {
           16: { 
             type: 'button',
             image: `/t${tutorialStep}.png`,
@@ -1561,7 +1065,7 @@ function App() {
             func: () => {setTutorialStep(n => n+1);},
           },
         }),
-        ...(taskcompleteRef.current[9] && {20: { 
+        ...(completed[9] && {20: {
             type: 'button',
             x: 580, y: 80, w: 119, h: 107, z: 199,
             func: () => openOverlay(2),
@@ -1666,7 +1170,7 @@ function App() {
               document.querySelector('[data-slot-id="7"]')?.style.backgroundImage.includes('/1w4.png') &&
               document.querySelector('[data-slot-id="8"]')?.style.backgroundImage.includes('/1w8.png');
             if (cor) {
-              taskcompleteRef.current[1]=true;
+              complete(1);
               setafterdivid(1);
               goToScene(9, 'crossfade', 800);
             }
@@ -1783,7 +1287,7 @@ function App() {
           x: 278, y: 1383, w: 534, h: 160, z: 1,
           func: () => {
             if (textboxValue=="彩虹") {
-              taskcompleteRef.current[2]=true;
+              complete(2);
               setafterdivid(2);
               goToScene(9, 'crossfade', 800);
             }
@@ -1858,7 +1362,7 @@ function App() {
           x: 278, y: 1383, w: 534, h: 160, z: 1,
           func: () => {
             if (textboxValue=="無間道") {
-              taskcompleteRef.current[3]=true;
+              complete(3);
               setafterdivid(3);
               goToScene(9, 'crossfade', 800);
             }
@@ -1933,7 +1437,7 @@ function App() {
           x: 278, y: 1383, w: 534, h: 160, z: 1,
           func: () => {
             if (textboxValue=="好世界洋樓") {
-              taskcompleteRef.current[4]=true;
+              complete(4);
               setafterdivid(4);
               goToScene(9, 'crossfade', 800);
             }
@@ -1944,7 +1448,7 @@ function App() {
         },
         3: { 
           type: 'button',
-          x: 775, y: 61, w: 94, h: 88, z: 1, z: 1,
+          x: 775, y: 61, w: 94, h: 88, z: 1,
           func: () => {
             openOverlay(4);
           },
@@ -2031,8 +1535,8 @@ function App() {
             x: 191, y: 1348, w: 524, h: 170, z: 2,
             func: () => {
               setTextboxValue("");
-              if (isTransitioning || taskcompleteRef.current[5]) return;
-              taskcompleteRef.current[5] = true;
+              if (isTransitioning || completed[5]) return;
+              complete(5);
               goToScene(58, 'fade', 800);
             },
           },
@@ -2051,20 +1555,16 @@ function App() {
     60: {
       wallpaper: '/60_1.png',
       divs: {
-        1: { 
-            type: 'button',
-            x: 203, y: 1201, w: 490, h: 144, z: 1,
-            func: () => goToScene(9, 'crossfade', 800), //goToScene(60, 'fade', 800),
+        1: {
+          type: 'button',
+          ariaLabel: '下一步：解鎖港灣豪庭回憶',
+          x: 203, y: 1201, w: 490, h: 144, z: 1,
+          func: () => {
+            complete(6);
+            setafterdivid(6);
+            goToScene(9, 'crossfade', 800);
           },
-        2: { 
-            type: 'button',
-            x: 278, y: 1383, w: 534, h: 160, z: 1,
-            func: () => {
-              taskcompleteRef.current[6]=true;
-              setafterdivid(6);
-              goToScene(9, 'crossfade', 800);
-            }
-          },
+        },
       },
     },
     69: {
@@ -2132,8 +1632,8 @@ function App() {
           type: "button",
           x: 278, y: 1383, w: 534, h: 160,
           func: () => {
-            if (timeText=="02:00" && JSON.stringify(selectedModes.sort())==JSON.stringify(['1','10','3','5','6'])) {
-              taskcompleteRef.current[7]=true;
+            if (timeText=="02:00" && JSON.stringify([...selectedModes].sort())==JSON.stringify(['1','10','3','5','6'])) {
+              complete(7);
               setafterdivid(7);
               goToScene(9, 'crossfade', 800);
             }
@@ -2285,7 +1785,7 @@ function App() {
           x: 278, y: 1383, w: 534, h: 160, z: 1,
           func: () => {
             if (textboxValue.toUpperCase()=="AGE") {
-              taskcompleteRef.current[8]=true;
+              complete(8);
               setafterdivid(8);
               goToScene(9, 'crossfade', 800);
             }
@@ -2362,8 +1862,8 @@ function App() {
           type: 'button',
           x: 278, y: 1383, w: 534, h: 160, z: 1,
           func: () => {
-            if (JSON.stringify(selectedModes.sort())==JSON.stringify(['2','3','4'])) {
-              taskcompleteRef.current[9]=true;
+            if (JSON.stringify([...selectedModes].sort())==JSON.stringify(['2','3','4'])) {
+              complete(9);
               setafterdivid(9);
               goToScene(9, 'crossfade', 800);
             }
@@ -2677,7 +2177,7 @@ function App() {
     const scene = SCENES[sceneId];
     if (!scene) return null;
 
-    const elements = scene.divs || {};
+    const elements = scene.isMap && !userCoords ? {} : scene.divs || {};
     // Track A：已批准的 UI 加強層（只換畫面，按鈕仍呼叫原有 func）；null＝維持原樣
     const enhancement = getEnhancement(sceneId, scene, {
       act: handleSceneAction, busy: isTransitioning, beforediv, afterdiv, tasks: INITIAL_TASKS,
@@ -2688,14 +2188,20 @@ function App() {
         key={sceneId}
         className={`scene-layer hkv-scene-art ${sceneId === 9 ? 'puzzle-success-layer' : ''}`}
         style={{
-          backgroundImage: scene.isMap || enhancement?.hideWallpaper ? 'none' : `url(${scene.wallpaper})`,
+          backgroundImage: scene.isMap || enhancement?.hideWallpaper ? 'none' : `url(${artwork(scene.wallpaper)})`,
           opacity,
           transition: duration > 0 ? `opacity ${duration}ms ease-in-out` : 'none',
           zIndex,
         }}
       >
         {enhancement?.node}
-        {scene.isMap && userCoords && <OSMMap coords={userCoords} setcoords={setUserCoords} taskcomplete={taskcompleteRef.current} onMapTouch={() => tactileCue('tap')} />}
+        {scene.isMap && (userCoords ? (
+          <Suspense fallback={<div role="status" className="web-location">正在打開探索地圖…</div>}>
+            <ExplorationMap coords={userCoords} taskcomplete={completed} onMapTouch={() => tactileCue('tap')} />
+          </Suspense>
+        ) : (
+          <LocationNotice reason={reason} onRetry={request} onBack={() => goToScene(3, 'fade', 800)} />
+        ))}
 
         {Object.entries(elements).filter(([key]) => !enhancement?.hideKeys?.includes(key)).map(([key, item]) => {
           // 1. Radio Group
@@ -2744,7 +2250,7 @@ function App() {
 
           // Standard items: image, button, div, textbox
           const bgImage = item.image
-            ? `url(${item.image.startsWith('/') ? item.image : `/${item.image}`})`
+            ? `url(${artwork(item.image.startsWith('/') ? item.image : `/${item.image}`)})`
             : undefined;
 
           const itemStyle = {
@@ -2867,7 +2373,7 @@ function App() {
           aria-label={currentOverlayId === 2 ? '記憶碎片' : currentOverlayId === 1 ? '答案未正確，請再試一次' : '遊戲提示'}
           style={{
             zIndex: 1000,
-            backgroundImage: overlay.wallpaper ? `url(${overlay.wallpaper})` : 'none',
+            backgroundImage: overlay.wallpaper ? `url(${artwork(overlay.wallpaper)})` : 'none',
           }}
         >
           {currentOverlayId === 2 && collected.includes('5') && (
@@ -2879,7 +2385,7 @@ function App() {
           {overlay.divs &&
             Object.entries(overlay.divs).map(([key, item]) => {
               const bgImage = item.image
-                ? `url(${item.image.startsWith('/') ? item.image : `/${item.image}`})`
+                ? `url(${artwork(item.image.startsWith('/') ? item.image : `/${item.image}`)})`
                 : undefined;
 
               const itemStyle = {

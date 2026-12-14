@@ -1,3 +1,4 @@
+import { artwork } from '../../web/art.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StoryNarration, useReducedMotion } from '../../components/hkv';
 import { paragraphs } from '../../components/hkv/storyText';
@@ -30,7 +31,7 @@ function FragmentReward({ previous, onSeat }) {
     <div className="harbour-reward" data-ready={ready} data-reduced={reduced}>
       <div className="harbour-board">
         <img ref={board} src="/harbour/collection.webp" alt="記憶碎片收藏" />
-        {previous.map(id => <img key={id} src={`/puz${id}.png`} alt="" />)}
+        {previous.map(id => <img key={id} src={artwork(`/puz${id}.png`)} alt="" />)}
         <span>{previous.length + Number(seated)}</span>
       </div>
       <img ref={piece} className="harbour-piece" src="/harbour/piece.webp" alt="大同新邨" />
