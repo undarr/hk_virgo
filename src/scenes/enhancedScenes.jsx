@@ -1,6 +1,6 @@
 import HKVAlphaScene from '../alpha/HKVAlphaScene.jsx';
 import HKVLocationGuidance from '../alpha/HKVLocationGuidance.jsx';
-import PuzzleSuccessScene from './PuzzleSuccessScene.jsx';
+import GuideTwo from '../journey/GuideTwo.jsx';
 import StoryScene from './StoryScene.jsx';
 import HarbourChapter from './harbour/HarbourChapter.jsx';
 import { isStoryScene } from './storyLayout';
@@ -50,23 +50,18 @@ export function getEnhancement(sceneId, scene, ctx) {
       ),
     };
   }
-  if (sceneId === 50) {
-    return {
-      hideWallpaper: true,
-      node: <div className="harbour-arrival" aria-label="已到達大同新邨"><div /><div /><div /></div>,
-    };
+  if (sceneId === 6) {
+    return { hideWallpaper:true, hideKeys:['1','2'], node:<GuideTwo
+      back={()=>ctx.act(scene.divs[2].func)} next={()=>ctx.act(scene.divs[1].func)}/> };
   }
   if (sceneId === 58) {
     return {
       hideWallpaper: true,
       node: <HarbourChapter player={scene.player} busy={ctx.busy} story={ctx.afterdiv[5]}
-        previous={scene.previous} onContinue={() => ctx.act(scene.onContinue)} />,
+        onContinue={() => ctx.act(scene.onContinue)} />,
     };
   }
-  if (sceneId === 9 && RELEASE_UI.puzzleSuccess?.enabled) {
-    return { hideWallpaper: true, hideKeys: [], node: <PuzzleSuccessScene /> };
-  }
-  if (RELEASE_UI.story.enabled && isStoryScene(scene)) {
+  if (RELEASE_UI.story.enabled && (scene.story || isStoryScene(scene))) {
     return { hideWallpaper: true, hideKeys: ['1', '2'], node: <StoryScene scene={scene} ctx={ctx} /> };
   }
   return null;

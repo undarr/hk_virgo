@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { INITIAL_TASKS, locationStatus } from './web/district.js';
 import { LocationNotice } from './web/WebLocation.jsx';
 import { useWebLocation } from './web/useWebLocation.js';
@@ -6,6 +6,14 @@ import { artwork } from './web/art.js';
 import './index.css';
 import HarbourPlayer from './scenes/harbour/HarbourPlayer.jsx';
 import FilmIcon from './scenes/harbour/FilmIcon.jsx';
+import MapGuide from './journey/MapGuide';
+import Arrival from './journey/Arrival';
+import Hint from './journey/Hint';
+import Puzzle from './journey/Puzzle';
+import Reward, { Collection } from './journey/Reward';
+import { journey, puzzleAction, puzzleIds } from './journey/flow';
+import { useReducedMotion } from './components/hkv';
+import './journey/theme.css';
 import { getEnhancement } from './scenes/enhancedScenes.jsx';
 
 const ExplorationMap = lazy(() => import('./web/ExplorationMap.jsx'));
@@ -25,7 +33,7 @@ const SCENE_ACTION_NAMES = {
 };
 
 function actionName(item, sceneId, key) {
-  return item.ariaLabel ||
+  return item.ariaLabel || (puzzleIds.includes(sceneId) && puzzleAction(sceneId,key)) ||
     (typeof item.label === 'string' && item.label.trim()) ||
     SCENE_ACTION_NAMES[sceneId]?.[key] ||
     `畫面 ${sceneId} 操作 ${key}`;
@@ -421,7 +429,7 @@ function WheelColumn({ items, value, onChange, loop = true }) {
               scrollSnapStop: 'normal',
               fontSize: isSelected ? '28px' : '20px',
               fontWeight: isSelected ? '600' : '400',
-              color: isSelected ? '#ffffff' : '#666666',
+              color: isSelected ? '#ffe6ac' : '#cfad79',
               transform: isSelected ? 'scale(1.1)' : 'scale(0.9)',
               transition: 'transform 0.15s ease, color 0.15s ease',
               userSelect: 'none',
@@ -477,7 +485,8 @@ function WheelTimePicker({ config, onChange }) {
         width: `${(config.w / BASE_WIDTH) * 100}%`,
         height: `${ITEM_HEIGHT * VISIBLE_ITEMS}px`,
         zIndex: config.z || 2,
-        backgroundColor: '#1c1c1e',
+        background: 'linear-gradient(#241508, #502c13 50%, #241508)',
+        outline: '2px solid #af772e',
         borderRadius: '16px',
         overflow: 'hidden',
         display: 'flex',
@@ -492,7 +501,8 @@ function WheelTimePicker({ config, onChange }) {
           left: '4%',
           width: '92%',
           height: `${ITEM_HEIGHT}px`,
-          backgroundColor: 'rgba(255, 255, 255, 0.08)',
+          backgroundColor: '#b47a333d',
+          boxShadow: 'inset 0 0 0 1px #d6a154',
           borderRadius: '8px',
           pointerEvents: 'none',
           zIndex: 1,
@@ -505,7 +515,7 @@ function WheelTimePicker({ config, onChange }) {
           position: 'absolute',
           inset: 0,
           background:
-            'linear-gradient(to bottom, #1c1c1e 0%, rgba(28,28,30,0) 25%, rgba(28,28,30,0) 75%, #1c1c1e 100%)',
+            'linear-gradient(to bottom,#231106bb,transparent 32%,transparent 68%,#231106bb)',
           pointerEvents: 'none',
           zIndex: 2,
         }}
@@ -740,10 +750,12 @@ function App({ locationProvider = navigator.geolocation }) {
     tactileCue(kind);
     callback?.();
   };
-  const [tutorialStep, setTutorialStep] = useState(1);
+  const [guide, setGuide] = useState(0);
+  const reduced = useReducedMotion();
   const [currentSceneId, setCurrentSceneId] = useState(1);
   const [taskId, setTaskId] = useState(9);
-  const [hintId, setHintId] = useState(1);
+
+  const [turning, setTurning] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const { coords: userCoords, reason, request } = useWebLocation(currentSceneId === 5, locationProvider);
 
@@ -759,11 +771,19 @@ function App({ locationProvider = navigator.geolocation }) {
   const complete = id => setCompleted(prev => prev[id] ? prev : { ...prev, [id]: true });
   const [currentOverlayId, setCurrentOverlayId] = useState(null);
 
-  const openOverlay = (id) => setCurrentOverlayId(id);
-  const closeOverlay = () => {
+  const [helpTip, setHelpTip] = useState('');
+  const teachingMap = currentSceneId === 5 && guide < 3;
+  const openOverlay = (id) => {
+    setHelpTip('');
+    setCurrentOverlayId(id);
+  };
+  const closeOverlay = useCallback(() => {
+    if (currentSceneId === 5 && ((guide === 1 && currentOverlayId === 2) || (guide === 2 && currentOverlayId === 4))) {
+      setGuide(guide + 1);
+    }
     playUiCue('close');
     setCurrentOverlayId(null);
-  };
+  }, [currentSceneId, guide, currentOverlayId]);
 
   // Let keyboard / assistive-technology users dismiss the existing overlay.
   useEffect(() => {
@@ -771,12 +791,12 @@ function App({ locationProvider = navigator.geolocation }) {
     const onKeyDown = (event) => {
       if (event.key === 'Escape' && !event.target.closest?.('.hkv-film')) {
         event.preventDefault();
-        setCurrentOverlayId(null);
+        closeOverlay();
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [currentOverlayId]);
+  }, [currentOverlayId, closeOverlay]);
 
 
   const [blackFade, setBlackFade] = useState({ opacity: 1, duration: 0 });
@@ -785,12 +805,15 @@ function App({ locationProvider = navigator.geolocation }) {
   const { text: statusText, activeTask, inside } = locationStatus(userCoords, completed[9]);
 
   const goToScene = (sceneId, transition = 'default', time = 600) => {
-    if (sceneId==9) {setTimeout(() => goToScene(8, 'fade', 800), 3500);}
+    if (reduced) transition = 'default';
     if (isTransitioning) return;
+    const turnPage = (SCENES[currentSceneId]?.arrival && sceneId === currentSceneId + 9) ||
+      (currentSceneId === 9 && (sceneId === 8 || sceneId === 58));
+    setTurning(Boolean(turnPage));
     const durationMs = time <= 20 ? time * 1000 : time;
 
     if (transition === 'fade') {
-      const halfTime = durationMs / 2;
+      const halfTime = turnPage ? 360 : durationMs / 2;
       setIsTransitioning(true);
       setBlackFade({ opacity: 0, duration: halfTime });
 
@@ -801,7 +824,7 @@ function App({ locationProvider = navigator.geolocation }) {
         setTimeout(() => {
           setIsTransitioning(false);
           setBlackFade({ opacity: 1, duration: 0 });
-        }, halfTime);
+        }, turnPage ? 440 : halfTime);
       }, halfTime);
     } else if (transition === 'crossfade') {
       setIsTransitioning(true);
@@ -899,7 +922,36 @@ function App({ locationProvider = navigator.geolocation }) {
     .filter(([id, done]) => done && id !== '9')
     .map(([id]) => id);
 
+  const startTask = inside && !completed[9] ? {id:9,label:'大角咀',scene:journey(9).arrival} : activeTask;
+  const destination = startTask && !completed[startTask.id] ? startTask : null;
+  const enter = () => {
+    if (!destination || guide < 3 || isTransitioning) return;
+    setTextboxValue('');
+    setSelectedModes([]);
+    setTimeText('12:00');
+    setTaskId(destination.id);
+    goToScene(destination.scene,'fade',700);
+  };
+  const chapter = id => {
+    const {arrival,story,puzzle} = journey(id);
+    return {
+      [arrival]: { arrival:id, next:()=>goToScene(story,'fade',800) },
+      [story]: { story:beforediv[id], next:()=>{
+        if (puzzle) goToScene(puzzle,'fade',560);
+        else {
+          setafterdivid(id);
+          goToScene(9,'fade',500);
+        }
+      } },
+    };
+  };
   const SCENES = {
+    ...Object.assign({}, ...[1,2,3,4,5,6,7,8,9].map(chapter)),
+    23: { /* first Sycamore answer, key only */ },
+    58: {
+      player:harbourPlayer,
+      onContinue:()=>goToScene(5,'fade',800),
+    },
     1: {
       wallpaper: '/1_1.png',
       divs: {
@@ -981,98 +1033,7 @@ function App({ locationProvider = navigator.geolocation }) {
         }
       },
     },
-    5: {
-      isMap: true,
-      divs: {
-        30: { 
-          type: 'button',
-          x: 706, y: 80, w: 122, h: 110, z: 199,
-          func: () => openOverlay(3),
-        },
-        1: { 
-          type: 'div',
-          x: 49, y: 48, w: 807, h: 176, z: 199, 
-          image: '/3_1.png'
-        },
-        10: { 
-          type: 'text',
-          text: statusText,
-          color: "000000",
-          fontSize: 20,
-          x: 93, y: 89, w: 465, h: 98, z: 199,
-        },
-        ...(activeTask && !completed[activeTask.id] && {
-          11: { 
-            type: 'button',
-            image: '/map_bottom.png',
-            label: `進入${activeTask.label}`,
-            x: 191, y: 1248, w: 524, h: 170, z: 1,
-            func: () => {
-              setTextboxValue("");
-              setSelectedModes([]);
-              setTaskId(activeTask.id);
-              setHintId(1);
-              goToScene(activeTask.scene, 'fade', 800);
-            },
-          },
-        }),
-        ...(tutorialStep<=4 && {
-          12: { 
-            type: 'button',
-            image: `/t${tutorialStep}.png`,
-            x: 0, y: 0, w: 900, h: 1600, z: 10,
-            noeffect: true,
-            func: () => {setTutorialStep(n => n+1);},
-          },
-        }),
-        ...(tutorialStep === 5 && !inside && {
-          13: {
-            type: 'button',
-            image: '/t5.png',
-            ariaLabel: '前往大角咀',
-            x: 0, y: 0, w: 900, h: 1600, z: 10,
-            noeffect: true,
-            func: () => setTutorialStep(6),
-          },
-        }),
-        ...([5,6].includes(tutorialStep) && inside && {
-          14: { 
-            type: 'button',
-            image: `/t6.png`,
-            x: 0, y: 0, w: 900, h: 1600, z: 10,
-            noeffect: true,
-            func: () => {setTutorialStep(7);},
-          },
-        }),
-        ...(tutorialStep === 7 && !completed[9] && inside && {
-          15: { 
-            type: 'button',
-            image: '/map_bottom.png',
-            label: `進入大角咀`,
-            x: 191, y: 1248, w: 524, h: 170, z: 11,
-            func: () => {
-              setTextboxValue("");
-              goToScene(99, 'fade', 800);
-            },
-          },
-        }),
-        ...(completed[9] && [12,13].includes(tutorialStep) && {
-          16: { 
-            type: 'button',
-            image: `/t${tutorialStep}.png`,
-            x: 0, y: 0, w: 900, h: 1600, z: 10,
-            noeffect: true,
-            func: () => {setTutorialStep(n => n+1);},
-          },
-        }),
-        ...(completed[9] && {20: {
-            type: 'button',
-            x: 580, y: 80, w: 119, h: 107, z: 199,
-            func: () => openOverlay(2),
-          },
-        })
-      },
-    },
+    5: { isMap:true },
     8: {
       wallpaper: '/blank.png',
       divs: {
@@ -1101,16 +1062,6 @@ function App({ locationProvider = navigator.geolocation }) {
     9: {
       wallpaper: '/cor.png',
       divs: {},
-    },
-    10: {
-      wallpaper: '/10_1.png',
-      divs: {
-        1: { 
-            type: 'button',
-            x: 187, y: 1176, w: 519, h: 151, z: 1,
-            func: () => goToScene(11, 'fade', 800),
-          },
-      },
     },
     11: {
       wallpaper: '/10_2.png',
@@ -1170,7 +1121,6 @@ function App({ locationProvider = navigator.geolocation }) {
               document.querySelector('[data-slot-id="7"]')?.style.backgroundImage.includes('/1w4.png') &&
               document.querySelector('[data-slot-id="8"]')?.style.backgroundImage.includes('/1w8.png');
             if (cor) {
-              complete(1);
               setafterdivid(1);
               goToScene(9, 'crossfade', 800);
             }
@@ -1195,42 +1145,6 @@ function App({ locationProvider = navigator.geolocation }) {
         },
       },
     },
-    19: {
-      wallpaper: '/blank.png',
-      divs: {
-        1: { 
-            type: 'button',
-            image: '/map_bottom.png',
-            label: `繼續…`,
-            x: 191, y: 1348, w: 524, h: 170, z: 2,
-            func: () => {
-              setTextboxValue("");
-              goToScene(10, 'fade', 800);
-            },
-          },
-        2: {
-            type: 'paragraph',
-            div: <div style={{  
-              fontFamily: 'MyCustomFont',
-              fontSize: '1rem',
-              lineHeight: '1.2',
-              color: '#3A1301',//'#503414',
-            }}>{beforediv[1]}</div>,
-            x: 90, y: 220, w: 740, h: 1100, z: 1,
-          }
-      },
-    },
-    20: {
-      wallpaper: '/20_1.png',
-      divs: {
-        1: { 
-            type: 'button',
-            label: '',
-            x: 200, y: 1198, w: 499, h: 151, z: 1,
-            func: () => goToScene(21, 'fade', 800),
-          },
-      },
-    },
     21: {
       wallpaper: '/20_2.png',
       divs: {
@@ -1248,8 +1162,8 @@ function App({ locationProvider = navigator.geolocation }) {
             if (textboxValue=="76374760") {
               setTextboxValue("");
               setTaskId(22);
-              setHintId(1);
-              goToScene(22, 'crossfade', 800);
+
+              goToScene(23, 'crossfade', 800);
             }
             else {
               openOverlay(1);
@@ -1287,7 +1201,6 @@ function App({ locationProvider = navigator.geolocation }) {
           x: 278, y: 1383, w: 534, h: 160, z: 1,
           func: () => {
             if (textboxValue=="彩虹") {
-              complete(2);
               setafterdivid(2);
               goToScene(9, 'crossfade', 800);
             }
@@ -1312,41 +1225,6 @@ function App({ locationProvider = navigator.geolocation }) {
         },
       },
     },
-    29: {
-      wallpaper: '/blank.png',
-      divs: {
-        1: { 
-            type: 'button',
-            image: '/map_bottom.png',
-            label: `繼續…`,
-            x: 191, y: 1348, w: 524, h: 170, z: 2,
-            func: () => {
-              setTextboxValue("");
-              goToScene(20, 'fade', 800);
-            },
-          },
-        2: {
-            type: 'paragraph',
-            div: <div style={{  
-              fontFamily: 'MyCustomFont',
-              fontSize: '1rem',
-              lineHeight: '1.2',
-              color: '#3A1301',//'#503414',
-            }}>{beforediv[2]}</div>,
-            x: 90, y: 220, w: 740, h: 1100, z: 1,
-          }
-      },
-    },
-    30: {
-      wallpaper: '/30_1.png',
-      divs: {
-        1: { 
-            type: 'button',
-            x: 200, y: 1198, w: 496, h: 147, z: 1,
-            func: () => goToScene(31, 'fade', 800),
-          },
-      },
-    },
     31: {
       wallpaper: '/30_2.png',
       divs: {
@@ -1362,7 +1240,6 @@ function App({ locationProvider = navigator.geolocation }) {
           x: 278, y: 1383, w: 534, h: 160, z: 1,
           func: () => {
             if (textboxValue=="無間道") {
-              complete(3);
               setafterdivid(3);
               goToScene(9, 'crossfade', 800);
             }
@@ -1387,41 +1264,6 @@ function App({ locationProvider = navigator.geolocation }) {
         },
       },
     },
-    39: {
-      wallpaper: '/blank.png',
-      divs: {
-        1: { 
-            type: 'button',
-            image: '/map_bottom.png',
-            label: `繼續…`,
-            x: 191, y: 1348, w: 524, h: 170, z: 2,
-            func: () => {
-              setTextboxValue("");
-              goToScene(30, 'fade', 800);
-            },
-          },
-        2: {
-            type: 'paragraph',
-            div: <div style={{  
-              fontFamily: 'MyCustomFont',
-              fontSize: '1rem',
-              lineHeight: '1.2',
-              color: '#3A1301',//'#503414',
-            }}>{beforediv[3]}</div>,
-            x: 90, y: 220, w: 740, h: 1100, z: 1,
-          }
-      },
-    },
-    40: {
-      wallpaper: '/40_1.png',
-      divs: {
-        1: { 
-            type: 'button',
-            x: 203, y: 1223, w: 490, h: 135, z: 1,
-            func: () => goToScene(41, 'fade', 800),
-          },
-      },
-    },
     41: {
       wallpaper: '/40_2.png',
       divs: {
@@ -1437,7 +1279,6 @@ function App({ locationProvider = navigator.geolocation }) {
           x: 278, y: 1383, w: 534, h: 160, z: 1,
           func: () => {
             if (textboxValue=="好世界洋樓") {
-              complete(4);
               setafterdivid(4);
               goToScene(9, 'crossfade', 800);
             }
@@ -1483,131 +1324,12 @@ function App({ locationProvider = navigator.geolocation }) {
         },
       },
     },
-    49: {
-      wallpaper: '/blank.png',
-      divs: {
-        1: { 
-            type: 'button',
-            image: '/map_bottom.png',
-            label: `繼續…`,
-            x: 191, y: 1348, w: 524, h: 170, z: 2,
-            func: () => {
-              setTextboxValue("");
-              goToScene(40, 'fade', 800);
-            },
-          },
-        2: {
-            type: 'paragraph',
-            div: <div style={{  
-              fontFamily: 'MyCustomFont',
-              fontSize: '1rem',
-              lineHeight: '1.2',
-              color: '#3A1301',//'#503414',
-            }}>{beforediv[4]}</div>,
-            x: 90, y: 220, w: 740, h: 1100, z: 1,
-          }
-      },
-    },
-    50: {
-      wallpaper: '/harbour/arrival.webp',
-      divs: {
-        1: {
-          type: 'button',
-          ariaLabel: '下一步：閱讀大同新邨背景故事',
-          x: 200, y: 1201, w: 496, h: 141, z: 1,
-          func: () => goToScene(59, 'fade', 800),
-        },
-      },
-    },
-    // Task 5 has no separate answer screen. Its chapter returns directly to the map.
-    58: {
-      player: harbourPlayer,
-      previous: collected.filter(id => id !== '5'),
-      onContinue: () => goToScene(5, 'fade', 800),
-    },
-    59: {
-      wallpaper: '/blank.png',
-      divs: {
-        1: { 
-            type: 'button',
-            image: '/map_bottom.png',
-            label: `繼續…`,
-            x: 191, y: 1348, w: 524, h: 170, z: 2,
-            func: () => {
-              setTextboxValue("");
-              if (isTransitioning || completed[5]) return;
-              complete(5);
-              goToScene(58, 'fade', 800);
-            },
-          },
-        2: {
-            type: 'paragraph',
-            div: <div style={{  
-              fontFamily: 'MyCustomFont',
-              fontSize: '1rem',
-              lineHeight: '1.2',
-              color: '#3A1301',//'#503414',
-            }}>{beforediv[5]}</div>,
-            x: 90, y: 220, w: 740, h: 1100, z: 1,
-          }
-      },
-    },
-    60: {
-      wallpaper: '/60_1.png',
-      divs: {
-        1: {
-          type: 'button',
-          ariaLabel: '下一步：解鎖港灣豪庭回憶',
-          x: 203, y: 1201, w: 490, h: 144, z: 1,
-          func: () => {
-            complete(6);
-            setafterdivid(6);
-            goToScene(9, 'crossfade', 800);
-          },
-        },
-      },
-    },
-    69: {
-      wallpaper: '/blank.png',
-      divs: {
-        1: { 
-            type: 'button',
-            image: '/map_bottom.png',
-            label: `繼續…`,
-            x: 191, y: 1348, w: 524, h: 170, z: 2,
-            func: () => {
-              setTextboxValue("");
-              goToScene(60, 'fade', 800);
-            },
-          },
-        2: {
-            type: 'paragraph',
-            div: <div style={{  
-              fontFamily: 'MyCustomFont',
-              fontSize: '1rem',
-              lineHeight: '1.2',
-              color: '#3A1301',//'#503414',
-            }}>{beforediv[6]}</div>,
-            x: 90, y: 220, w: 740, h: 1100, z: 1,
-          }
-      },
-    },
-    70: {
-      wallpaper: '/70_1.png',
-      divs: {
-        1: { 
-            type: 'button',
-            x: 200, y: 1198, w: 496, h: 144, z: 1,
-            func: () => goToScene(71, 'fade', 800),
-          },
-      },
-    },
     71: {
       wallpaper: '/70_2.png',
       divs: {
         1: {
           type: 'button',
-          x: 209, y: 598, w: 478, h: 113, z: 3,
+          ariaLabel:'設定時間', x: 209, y: 598, w: 478, h: 113, z: 3,
           func: () => {openOverlay(9);},
         },
         2: {
@@ -1633,7 +1355,6 @@ function App({ locationProvider = navigator.geolocation }) {
           x: 278, y: 1383, w: 534, h: 160,
           func: () => {
             if (timeText=="02:00" && JSON.stringify([...selectedModes].sort())==JSON.stringify(['1','10','3','5','6'])) {
-              complete(7);
               setafterdivid(7);
               goToScene(9, 'crossfade', 800);
             }
@@ -1663,42 +1384,6 @@ function App({ locationProvider = navigator.geolocation }) {
           fontSize: 20,
           x: 329, y: 607, w: 301, h: 88, z: 1,
         },
-      },
-    },
-    79: {
-      wallpaper: '/blank.png',
-      divs: {
-        1: { 
-            type: 'button',
-            image: '/map_bottom.png',
-            label: `繼續…`,
-            x: 191, y: 1348, w: 524, h: 170, z: 2,
-            func: () => {
-              setTextboxValue("");
-              goToScene(70, 'fade', 800);
-            },
-          },
-        2: {
-            type: 'paragraph',
-            div: <div style={{  
-              fontFamily: 'MyCustomFont',
-              fontSize: '1rem',
-              lineHeight: '1.2',
-              color: '#3A1301',//'#503414',
-            }}>{beforediv[7]}</div>,
-            x: 90, y: 220, w: 740, h: 1100, z: 1,
-          }
-      },
-    },
-    80: {
-      wallpaper: '/80_1.png',
-      divs: {
-        1: { 
-            type: 'button',
-            label: '',
-            x: 200, y: 1204, w: 502, h: 148, z: 1,
-            func: () => goToScene(81, 'fade', 800),
-          },
       },
     },
     81: {
@@ -1785,7 +1470,6 @@ function App({ locationProvider = navigator.geolocation }) {
           x: 278, y: 1383, w: 534, h: 160, z: 1,
           func: () => {
             if (textboxValue.toUpperCase()=="AGE") {
-              complete(8);
               setafterdivid(8);
               goToScene(9, 'crossfade', 800);
             }
@@ -1810,41 +1494,6 @@ function App({ locationProvider = navigator.geolocation }) {
         },
       },
     },
-    89: {
-      wallpaper: '/blank.png',
-      divs: {
-        1: { 
-            type: 'button',
-            image: '/map_bottom.png',
-            label: `繼續…`,
-            x: 191, y: 1348, w: 524, h: 170, z: 2,
-            func: () => {
-              setTextboxValue("");
-              goToScene(80, 'fade', 800);
-            },
-          },
-        2: {
-            type: 'paragraph',
-            div: <div style={{  
-              fontFamily: 'MyCustomFont',
-              fontSize: '1rem',
-              lineHeight: '1.2',
-              color: '#3A1301',//'#503414',
-            }}>{beforediv[8]}</div>,
-            x: 90, y: 220, w: 740, h: 1100, z: 1,
-          }
-      },
-    },
-    90: {
-      wallpaper: '/90_1.png',
-      divs: {
-        1: { 
-            type: 'button',
-            x: 200, y: 1226, w: 496, h: 141, z: 1,
-            func: () => goToScene(91, 'fade', 800),
-          },
-      },
-    },
     91: {
       wallpaper: '/90_2.png',
       divs: {
@@ -1863,7 +1512,6 @@ function App({ locationProvider = navigator.geolocation }) {
           x: 278, y: 1383, w: 534, h: 160, z: 1,
           func: () => {
             if (JSON.stringify([...selectedModes].sort())==JSON.stringify(['2','3','4'])) {
-              complete(9);
               setafterdivid(9);
               goToScene(9, 'crossfade', 800);
             }
@@ -1886,62 +1534,9 @@ function App({ locationProvider = navigator.geolocation }) {
             openOverlay(5);
           },
         },
-        ...([8,9,10,11].includes(tutorialStep) && {
-          8: { 
-            type: 'button',
-            image: `/t${tutorialStep}.png`,
-            noeffect: true,
-            x: 0, y: 0, w: 900, h: 1600, z: 10,
-            func: () => {setTutorialStep(n => n+1);},
-          },
-        }),
-      },
-    },
-    99: {
-      wallpaper: '/blank.png',
-      divs: {
-        1: { 
-            type: 'button',
-            image: '/map_bottom.png',
-            label: `繼續…`,
-            x: 191, y: 1348, w: 524, h: 170, z: 2,
-            func: () => {
-              setTextboxValue("");
-              setTaskId(9);
-              setHintId(1);
-              goToScene(90, 'fade', 800);
-            },
-          },
-        2: {
-            type: 'paragraph',
-            div: <div style={{  
-              fontFamily: 'MyCustomFont',
-              fontSize: '1rem',
-              lineHeight: '1.2',
-              color: '#3A1301',//'#503414',
-            }}>{beforediv[9]}</div>,
-            x: 90, y: 220, w: 740, h: 1100, z: 1,
-          },
-        ...([5,6,7].includes(tutorialStep) && {
-          3: { 
-            type: 'button',
-            image: `/t7.png`,
-            x: 0, y: 0, w: 900, h: 1600, z: 10,
-            func: () => {setTutorialStep(9);},
-          },
-        }),
       },
     },
   };
-
-  const puzzleElements = collected.reduce((acc, id) => {
-    acc[3 + Number(id)] = {
-      type: 'div',
-      x: 0, y: 0, w: 900, h: 1600, z: 2,
-      image: id === '5' ? '/harbour/piece.webp' : `/puz${id}.png`,
-    };
-    return acc;
-  }, {});
 
   const OVERLAY = {
     1: {
@@ -1949,29 +1544,21 @@ function App({ locationProvider = navigator.geolocation }) {
       divs: {
         1: {
           type: 'button',
-          x: 203, y: 950, w: 493, h: 125, z: 2,
+          ariaLabel:'再試一次', x: 203, y: 950, w: 493, h: 125, z: 2,
           label: '',
           func: () => closeOverlay(),
         },
       },
     },
     2: {
-      wallpaper: '/harbour/collection.webp',
+      wallpaper: null,
       divs: {
         1: {
           type: 'button',
-          x: 762, y: 117, w: 85, h: 82, z: 3,
+          ariaLabel:'關閉記憶碎片', x: 756, y: 105, w: 97, h: 100, z: 3,
           label: '',
           func: () => closeOverlay(),
         },
-        2: { 
-          type: 'text',
-          text: String(collected.length),
-          color: "#f2ce6d",
-          fontSize: 30,
-          x: 469, y: 1365, w: 50, h: 69, z: 2,
-        },
-        ...puzzleElements
       },
     },
     3: {
@@ -1979,95 +1566,45 @@ function App({ locationProvider = navigator.geolocation }) {
       divs: {
         1: {
           type: 'button',
-          x: 693, y: 457, w: 79, h: 78, z: 2,
+          ariaLabel:'關閉聯絡我們', x: 693, y: 457, w: 79, h: 78, z: 2,
           label: '',
           func: () => closeOverlay(),
         },
       },
     },
     4: {
-      wallpaper: '/pop.png',
+      wallpaper: currentSceneId === 5 ? '/journey/helpPanel.webp' : '/pop.png',
       divs: {
         1: {
           type: 'button',
-          x: 690, y: 375, w: 160, h: 150, z: 2,
+          ariaLabel:'關閉協助選單', x: 699, y: 382, w: 144, h: 139, z: 2,
           label: '',
           func: () => closeOverlay(),
         },
         2: {
           type: 'button',
-          x: 87, y: 563, w: 741, h: 164, z: 2,
+          ariaLabel:'聯絡我們', x: 87, y: 563, w: 741, h: 164, z: 2,
           label: '',
           func: () => openOverlay(3),
         },
         3: {
           type: 'button',
-          x: 87, y: 727, w: 741, h: 191, z: 2,
+          ariaLabel:'打開拼圖', x: 87, y: 727, w: 741, h: 191, z: 2,
           label: '',
           func: () => openOverlay(2),
         },
         4: {
           type: 'button',
-          x: 87, y: 918, w: 741, h: 179, z: 2,
+          ariaLabel:currentSceneId === 5 ? '返回主頁' : '返回探索地圖', x: 87, y: 918, w: 741, h: 179, z: 2,
           label: '',
           func: () => {
             closeOverlay();
-            goToScene(5, 'fade', 800);
+            goToScene(currentSceneId === 5 ? 1 : 5, 'fade', 800);
           },
         },
       },
     },
-    5: {
-      wallpaper: '/hint.png',
-      divs: {
-        1: {
-          type: 'button',
-          x: 709, y: 388, w: 69, h: 75, z: 2,
-          label: '',
-          func: () => closeOverlay(),
-        },
-        2: {
-          type: 'button',
-          x: 150, y: 1094, w: 100, h: 98, z: 2,
-          label: '',
-          func: () => {
-            if (hintId!==1) {setHintId(n => n-1);}
-          },
-        },
-        3: {
-          type: 'button',
-          x: 655, y: 1100, w: 91, h: 92, z: 2,
-          label: '',
-          func: () => {
-            if (hintId!==Object.keys(hintsdiv[Math.floor(taskId)]).length) {setHintId(n => n+1);}
-          },
-        },
-        4: {
-          type: 'paragraph',
-          div: <div style={{  
-              fontFamily: 'MyCustomFont',
-              fontSize: '2rem',
-              lineHeight: '1.2',
-              color: '#f2ce6d',//'#503414',
-            }}>{hintsdiv[taskId][hintId]}</div>,
-          x: 143, y: 582, w: 619, h: 487, z: 3
-        },
-        ... (taskId==2 && hintId==3 && {
-          5: {
-            type: 'div',
-            image: '2h.png',
-            x: 143, y: 582, w: 619, h: 487, z: 3
-          },
-        }),
-        ... (taskId==8 && hintId==2 && {
-          6: {
-            type: 'div',
-            image: '8h.png',
-            x: 143, y: 582, w: 619, h: 487, z: 3
-          },
-        })
-      },
-    },
+    5: { wallpaper:null },
     6: {
       wallpaper: '/40_mag1.png',
       divs: {
@@ -2141,7 +1678,7 @@ function App({ locationProvider = navigator.geolocation }) {
       divs: {
         1: {
           type: 'button',
-          x: 0, y: 0, w: 900, h: 1600, z: 1,
+          ariaLabel:'確認時間', x: 0, y: 0, w: 900, h: 1600, z: 1,
           label: '',
           func: () => closeOverlay(),
         },
@@ -2177,33 +1714,14 @@ function App({ locationProvider = navigator.geolocation }) {
     const scene = SCENES[sceneId];
     if (!scene) return null;
 
-    const elements = scene.isMap && !userCoords ? {} : scene.divs || {};
+    const elements = scene.divs || {};
+    const quiz = puzzleIds.includes(sceneId);
     // Track A：已批准的 UI 加強層（只換畫面，按鈕仍呼叫原有 func）；null＝維持原樣
     const enhancement = getEnhancement(sceneId, scene, {
       act: handleSceneAction, busy: isTransitioning, beforediv, afterdiv, tasks: INITIAL_TASKS,
     });
 
-    return (
-      <div
-        key={sceneId}
-        className={`scene-layer hkv-scene-art ${sceneId === 9 ? 'puzzle-success-layer' : ''}`}
-        style={{
-          backgroundImage: scene.isMap || enhancement?.hideWallpaper ? 'none' : `url(${artwork(scene.wallpaper)})`,
-          opacity,
-          transition: duration > 0 ? `opacity ${duration}ms ease-in-out` : 'none',
-          zIndex,
-        }}
-      >
-        {enhancement?.node}
-        {scene.isMap && (userCoords ? (
-          <Suspense fallback={<div role="status" className="web-location">正在打開探索地圖…</div>}>
-            <ExplorationMap coords={userCoords} taskcomplete={completed} onMapTouch={() => tactileCue('tap')} />
-          </Suspense>
-        ) : (
-          <LocationNotice reason={reason} onRetry={request} onBack={() => goToScene(3, 'fade', 800)} />
-        ))}
-
-        {Object.entries(elements).filter(([key]) => !enhancement?.hideKeys?.includes(key)).map(([key, item]) => {
+    const renderItems = () => (Object.entries(elements).filter(([key]) => !enhancement?.hideKeys?.includes(key)).map(([key, item]) => {
           // 1. Radio Group
           if (item.type === 'radio') {
             return <RadioGroup key={key} config={item} onInteract={() => tactileCue('tap')} />;
@@ -2273,7 +1791,16 @@ function App({ locationProvider = navigator.geolocation }) {
                 key={key}
                 type="text"
                 className="action-textbox"
-                style={itemStyle}
+                style={{...itemStyle,left:'6.22%',width:'87%',top:sceneId===22?'72.94%':'75.62%',height:'8.25%'}}
+                inputMode={sceneId===21?'numeric':'text'}
+                enterKeyHint="done"
+                onKeyDown={event=>{
+                  if(event.key==='Enter' && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                    handleSceneAction(elements[sceneId===81?15:2].func);
+                  }
+                }}
                 aria-label={item.ariaLabel || item.placeholder || `謎題答案輸入 ${key}`}
                 autoComplete="off"
                 spellCheck={false}
@@ -2285,7 +1812,6 @@ function App({ locationProvider = navigator.geolocation }) {
           }
 
           if (item.type === 'paragraph') {
-            const hex = item.color ? (item.color.startsWith('#') ? item.color : `#${item.color}`) : '#ffffff';
             return (
               <div
                 key={key}
@@ -2342,7 +1868,39 @@ function App({ locationProvider = navigator.geolocation }) {
               {item.label}
             </button>
           );
-        })}
+        }));
+    return (
+      <div
+        data-scene={sceneId}
+        inert={!!currentOverlayId || isTransitioning}
+        key={sceneId}
+        className={`scene-layer hkv-scene-art ${[9,23].includes(sceneId) ? 'puzzle-success-layer' : ''}`}
+        style={{
+          backgroundImage: !scene.wallpaper || enhancement?.hideWallpaper || sceneId===9 ? 'none' : `url(${artwork(scene.wallpaper)})`,
+          opacity,
+          transition: duration > 0 ? `opacity ${duration}ms ease-in-out` : 'none',
+          zIndex,
+        }}
+      >
+        {enhancement?.node}
+        {scene.isMap && (userCoords ? (
+          <Suspense fallback={<div role="status" className="web-location">正在打開探索地圖…</div>}>
+            <ExplorationMap coords={userCoords} taskcomplete={completed} onMapTouch={() => tactileCue('tap')} />
+          </Suspense>
+        ) : (
+          <LocationNotice reason={reason} onRetry={request} onBack={() => goToScene(3, 'fade', 800)} />
+        ))}
+
+        {scene.arrival && <Arrival task={scene.arrival} title={INITIAL_TASKS[scene.arrival]?.label || '大角咀'}
+          next={()=>handleSceneAction(scene.next)}/>}
+        {sceneId===23 && <Reward id={null} onFinish={()=>goToScene(22,'fade',460)}/>}
+        {sceneId===9 && <Reward id={afterdivid} previous={collected.filter(n=>Number(n)!==afterdivid)} onFinish={()=>{
+          complete(afterdivid);
+          goToScene(afterdivid===5?58:8,'fade',700);
+        }}/>}
+        {scene.isMap && userCoords && <MapGuide step={guide} next={()=>setGuide(1)}
+          status={statusText} destination={destination?.label} open={openOverlay} enter={enter} />}
+        {quiz ? <Puzzle id={sceneId} src={artwork(scene.wallpaper)}>{renderItems()}</Puzzle> : renderItems()}
       </div>
     );
   };
@@ -2370,12 +1928,17 @@ function App({ locationProvider = navigator.geolocation }) {
           className={`scene-layer overlay-layer hkv-overlay-enter ${currentOverlayId === 1 ? 'puzzle-wrong-layer' : ''} ${[6, 7, 8].includes(currentOverlayId) ? 'hkv-clue-overlay' : ''}`}
           role="dialog"
           aria-modal="true"
-          aria-label={currentOverlayId === 2 ? '記憶碎片' : currentOverlayId === 1 ? '答案未正確，請再試一次' : '遊戲提示'}
+          aria-label={({1:'答案未正確，請再試一次',2:'記憶碎片',3:'聯絡我們',4:'協助選單',9:'設定時間'})[currentOverlayId] || '遊戲提示'}
           style={{
             zIndex: 1000,
             backgroundImage: overlay.wallpaper ? `url(${artwork(overlay.wallpaper)})` : 'none',
           }}
         >
+          {currentOverlayId === 4 && teachingMap && helpTip &&
+            <div className="map-help-tip" role="status">{helpTip}</div>}
+          {currentOverlayId === 1 && <span className="wrong-flare" aria-hidden="true"/>}
+          {currentOverlayId === 5 && <Hint task={taskId} pages={hintsdiv[taskId]} close={closeOverlay}/>}
+          {currentOverlayId === 2 && <Collection ids={collected}/>}
           {currentOverlayId === 2 && collected.includes('5') && (
             <button type="button" className="harbour-replay" aria-label="重溫大同船塢回憶"
               onClick={e => harbourPlayer.current.open(e.currentTarget)}>
@@ -2396,7 +1959,6 @@ function App({ locationProvider = navigator.geolocation }) {
                 height: `${(item.h / BASE_HEIGHT) * 100}%`,
                 zIndex: item.z || 2,
                 backgroundImage: bgImage,
-                clipPath: item.image === '/harbour/piece.webp' ? 'inset(29.8% 45.8% 54.7% 11.2%)' : undefined,
                 backgroundSize: bgImage ? '100% 100%' : undefined,
                 backgroundPosition: 'center',
                 backgroundRepeat: 'no-repeat',
@@ -2407,10 +1969,21 @@ function App({ locationProvider = navigator.geolocation }) {
                 return (
                   <button
                     key={`overlay-btn-${key}`}
+                    data-guide-close={teachingMap && [2,4].includes(currentOverlayId) && key === '1'}
                     type="button"
                     aria-label={item.ariaLabel || item.label || (key === '1' ? '關閉提示' : `提示操作 ${key}`)}
                     className={`action-button ${item.noeffect? 'vintage-button--asset' : 'vintage-button--baked'}`}
-                    onClick={() => handleSceneAction(item.func)}
+                    onClick={() => {
+                      if (teachingMap && currentOverlayId === 4 && key !== '1') {
+                        setHelpTip({
+                          2:'探索期間遇到困難，可以喺呢度聯絡我哋。',
+                          3:'完成地點任務後，可以喺拼圖頁查看記憶碎片。',
+                          4:'教學完結後，可以喺呢度返回主頁。',
+                        }[key]);
+                        return;
+                      }
+                      handleSceneAction(item.func);
+                    }}
                     style={
                     {...itemStyle,
                       fontFamily: 'MyCustomFont',
@@ -2425,7 +1998,7 @@ function App({ locationProvider = navigator.geolocation }) {
               }
 
               if (item.type === 'clock') {
-                return(<WheelTimePicker
+                return(<WheelTimePicker key={key}
                   config={{
                     x: 200,
                     y: 380,
@@ -2464,7 +2037,6 @@ function App({ locationProvider = navigator.geolocation }) {
               }
 
               if (item.type === 'paragraph') {
-                const hex = item.color ? (item.color.startsWith('#') ? item.color : `#${item.color}`) : '#ffffff';
                 return (
                   <div
                     key={key}
@@ -2513,7 +2085,7 @@ function App({ locationProvider = navigator.geolocation }) {
     <div className="screen-container">
       <div
         ref={stageRef}
-        className="stage"
+        className={'stage'+(isTransitioning && turning ? ' turn':'')}
         style={{
           pointerEvents: isTransitioning ? 'none' : 'auto',
         }}

@@ -32,12 +32,13 @@ export function Artwork({ id, src, xywh, delay = 0, duration = 700, float = fals
 // Pixel-based, irregular ink frontier. For text PNGs, each original PNG line is
 // revealed without retyping Chinese characters or shipping third-party fonts.
 // Batch A：新增 src（可傳入完整 URL）與 lineHeight（預設 48 = Kit 原值）兩個可選參數，供定位提示頁重用。
-export function InkArtwork({ id, src, xywh, delay, duration, lines = 1, lineHeight = 48, skipped = false, reduced = false }) {
+export function InkArtwork({ id, src, xywh, delay, duration, crop = false, breaks, lines = 1, lineHeight = 48, skipped = false, reduced = false }) {
   const canvasRef = useRef(null);
   const rafRef = useRef(0);
+  const [cx,cy,w,h] = xywh;
   useEffect(() => {
     const canvas = canvasRef.current;
-    const [,, width, height] = xywh;
+    const width = crop ? w*2 : w, height = crop ? h*2 : h;
     let cancelled = false;
     const image = new Image();
     image.onload = () => {
@@ -48,7 +49,17 @@ export function InkArtwork({ id, src, xywh, delay, duration, lines = 1, lineHeig
       const full = document.createElement('canvas');
       full.width = width; full.height = height;
       const fullCtx = full.getContext('2d', { willReadFrequently: true });
-      fullCtx.drawImage(image, 0, 0, width, height);
+      if (crop) {
+        const sx = image.naturalWidth/439, sy = image.naturalHeight/780;
+        fullCtx.drawImage(image,cx*sx,cy*sy,w*sx,h*sy,0,0,width,height);
+        const pixels = fullCtx.getImageData(0,0,width,height);
+        const d = pixels.data;
+        for(let i=0;i<d.length;i+=4){
+          const luma = .21*d[i]+.72*d[i+1]+.07*d[i+2];
+          d[i+3] *= Math.min(1,Math.max(0,(173-luma)/53));
+        }
+        fullCtx.putImageData(pixels,0,0);
+      } else fullCtx.drawImage(image, 0, 0, width, height);
       const original = fullCtx.getImageData(0, 0, width, height).data;
       if (skipped || reduced) { ctx.drawImage(full, 0, 0); return; }
       const output = ctx.createImageData(width, height);
@@ -61,6 +72,7 @@ export function InkArtwork({ id, src, xywh, delay, duration, lines = 1, lineHeig
         seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
         grid[n] = (seed >>> 0) / 4294967295;
       }
+      const rowLine = Array.from({length:height}, (_,y)=>breaks?.filter(b=>y>=2*b).length);
       const noise = new Float32Array(width * height);
       for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
         const gx = x / 19, gy = y / 17;
@@ -83,7 +95,7 @@ export function InkArtwork({ id, src, xywh, delay, duration, lines = 1, lineHeig
           const spacing = lines > 1 ? 0.52 / (lines - 1) : 0;
           for (let j = 0; j < width * height; j++) {
             const x = j % width, y = Math.floor(j / width);
-            const line = lines > 1 ? Math.min(lines - 1, Math.floor(y / lineHeight)) : 0;
+            const line = breaks ? rowLine[y] : lines > 1 ? Math.min(lines - 1, Math.floor(y / lineHeight)) : 0;
             const local = lines > 1 ? (progress - line * spacing) / 0.48 : progress;
             const edge = local * 1.34 - 0.17 - x / width - (noise[j] - 0.5) * 0.24;
             const alpha = Math.max(0, Math.min(1, edge / 0.15 + 0.4));
@@ -100,8 +112,8 @@ export function InkArtwork({ id, src, xywh, delay, duration, lines = 1, lineHeig
     };
     image.src = src || asset(id);
     return () => { cancelled = true; cancelAnimationFrame(rafRef.current); };
-  }, [id, src, xywh.join(','), delay, duration, lines, lineHeight, skipped, reduced]);
-  return <canvas aria-hidden="true" ref={canvasRef} className="hkva-ink" style={box(...xywh)} />;
+  }, [id, src, cx,cy,w,h, delay, duration, lines, lineHeight, skipped, reduced, crop, breaks]);
+  return <canvas aria-hidden="true" ref={canvasRef} className="hkva-ink" style={crop ? box(...xywh.map((n,i)=>n*(i%2?H/780:W/439))) : box(...xywh)} />;
 }
 
 export function ArtButton({ id, src, xywh, delay, onClick, label, skipped, reduced }) {

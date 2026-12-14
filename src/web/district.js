@@ -52,7 +52,7 @@ export const INITIAL_TASKS = {
     id:1,
     label: "樂群街公園",
     shape: "polygon",
-    scene: 19,
+    scene: 10,
     vertices: [
       [114.15996034807675, 22.324090568926795],
       [114.1609371326603, 22.324090568926795],
@@ -67,7 +67,7 @@ export const INITIAL_TASKS = {
     id:2,
     label: "詩歌舞街",
     shape: "polygon",
-    scene: 29,
+    scene: 20,
     vertices: [
       [114.16311968271641, 22.326227850968706],
       [114.16318945784441, 22.326227850968706],
@@ -80,7 +80,7 @@ export const INITIAL_TASKS = {
     id:3,
     label: "嘉善街",
     shape: "polygon",
-    scene: 39,
+    scene: 30,
     vertices: [
       [114.16087514630489, 22.320071683417922],
       [114.161653395424, 22.320076643099384],
@@ -93,7 +93,7 @@ export const INITIAL_TASKS = {
     id:4,
     label: "雷生春",
     shape: "polygon",
-    scene: 49,
+    scene: 40,
     vertices: [
       [114.16463017101881, 22.325197235980415],
       [114.16519104710811, 22.324770718381384],
@@ -121,7 +121,7 @@ export const INITIAL_TASKS = {
     id:6,
     label: "港灣豪庭",
     shape: "polygon",
-    scene: 69,
+    scene: 60,
     vertices: [
       [114.16013177883337, 22.324254484291345],
       [114.16022570042793, 22.324162732902625],
@@ -134,7 +134,7 @@ export const INITIAL_TASKS = {
     id:7,
     label: "福澤街轉角",
     shape: "polygon",
-    scene: 79,
+    scene: 70,
     vertices: [
       [114.16179292306619, 22.320339505964856],
       [114.16179292306619, 22.32029982858294],
@@ -149,7 +149,7 @@ export const INITIAL_TASKS = {
     id:8,
     label: "形品星寓",
     shape: "polygon",
-    scene: 89,
+    scene: 80,
     vertices: [
       [114.16439173697295, 22.321848576636373],
       [114.16548130243321, 22.320988080190077],
@@ -190,18 +190,45 @@ export function getCentroid(coords) {
   return [latSum / count, lonSum / count];
 }
 
-// The district puzzle gates all eight original location polygons.
-export function locationStatus(coords, unlocked) {
-  const point = coords && [coords.lat, coords.lon];
-  if (!point || !isPointInPolygon(point, ORANGE_BOUNDARY)) {
-    return { text: '💡前往大角咀', activeTask: null, inside: false };
+
+// The preview measures a 20% buffer against the radius of a circle with
+// the polygon's area. Keep the original vertices for drawing and direct hits.
+export const taskPolygons = Object.fromEntries(Object.entries(INITIAL_TASKS)
+  .map(([id,t])=>[id,t.vertices.map(([lon,lat])=>[lat,lon])]));
+
+const metrics = new WeakMap();
+export function withinFence(point, polygon) {
+  if (isPointInPolygon(point,polygon)) return true;
+  let fence = metrics.get(polygon);
+  if (!fence) {
+    const [lat,lon] = polygon[0];
+    const east = 111320 * Math.cos(lat * Math.PI/180);
+    const local = ([y,x]) => [(x-lon)*east,(y-lat)*111320];
+    const vertices = polygon.map(local);
+    const twiceArea = vertices.reduce((sum,[x,y],i)=>{
+      const [u,v] = vertices[(i+1)%vertices.length];
+      return sum + x*v - y*u;
+    },0);
+    fence = { vertices,local,buffer:.2*Math.sqrt(Math.abs(twiceArea)/(2*Math.PI)) };
+    metrics.set(polygon,fence);
   }
-  if (!unlocked) return { text: '📍已到達大角咀', activeTask: null, inside: true };
-  const activeTask = Object.values(INITIAL_TASKS).find(task =>
-    isPointInPolygon(point, task.vertices.map(([lon, lat]) => [lat, lon]))) ?? null;
-  return {
-    text: activeTask ? '📍已到達' + activeTask.label : '💡前往謎題區域',
-    activeTask,
-    inside: true,
-  };
+  const [x,y] = fence.local(point);
+  return fence.vertices.some(([ax,ay],i)=>{
+    const [bx,by] = fence.vertices[(i+1)%polygon.length];
+    const dx=bx-ax, dy=by-ay;
+    const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
+    return Math.hypot(x-ax-dx*t,y-ay-dy*t)<=fence.buffer;
+  });
+}
+
+export function locationStatus(coords, unlocked) {
+  const pt = coords && [coords.lat,coords.lon];
+  if (!pt || !withinFence(pt,ORANGE_BOUNDARY)) {
+    return {text:'💡前往大角咀',activeTask:null,inside:false};
+  }
+  if (!unlocked) return {text:'📍已到達大角咀',activeTask:null,inside:true};
+  const tasks = Object.values(INITIAL_TASKS);
+  const activeTask = tasks.find(t=>isPointInPolygon(pt,taskPolygons[t.id]))
+    ?? tasks.find(t=>withinFence(pt,taskPolygons[t.id])) ?? null;
+  return {text:activeTask ? '📍已到達'+activeTask.label : '💡前往謎題區域',activeTask,inside:true};
 }

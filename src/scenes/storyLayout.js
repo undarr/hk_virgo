@@ -9,8 +9,8 @@ export const STORY_LAYOUT = {
   marks: { x: 0, y: 1412, w: 900, h: 30 },
 };
 
-// prototype 行高約 1.7、段落間距較寬；原 App 為 1.2。字型、字號、顏色維持原 App。
-export const STORY_TEXT_STYLE = { lineHeight: 1.7 };
+// 字級跟隨舞台寬度，維持字形原有比例。
+export const STORY_TEXT_STYLE = { fontSize: 'clamp(16px, 4.35cqw, 25px)', lineHeight: 1.62 };
 
 /** 原有故事頁的共同結構：divs[1]＝map_bottom「繼續…」按鈕，divs[2]＝故事段落。 */
 export function isStoryScene(scene) {

@@ -1,0 +1,28 @@
+.screen-container { isolation:isolate; background:#23170f; }
+.screen-container::before {
+  content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(#1d100ae0,#321e0f55,#1d100ae0),url('/harbour/desk.webp') center/cover;
+}
+.stage { container-type:inline-size; isolation:isolate; box-shadow:0 0 4rem #13090199; }
+.stage .hkv-scene-art { animation:none }
+.stage .hkv-story__title { font-size:5.65cqw }
+.stage .hkv-story__prompt { font-size:3.65cqw }
+.stage .hkv-story__scroll { scrollbar-width:thin; scrollbar-color:#99653677 transparent }
+.archive-caption { position:absolute; top:45.4%; left:11%; width:78%; font-size:3.15cqw; line-height:1.38; color:#634125 }
+.guide-two { background-size:100% 100% }
+.guide-layer { position:absolute; border:none; padding:0; background:transparent no-repeat; animation:guide-ink .52s cubic-bezier(.18,.7,.2,1) both }
+.guide-two[data-skip=true] .guide-layer { animation:none }
+button.guide-layer { cursor:pointer; border-radius:14% }
+button.guide-layer:active { filter:brightness(1.2) drop-shadow(0 0 6px #ffc870) }
+@keyframes guide-ink {
+  from { opacity:0; visibility:hidden; transform:translateY(7px); filter:blur(1.5px) }
+  to { opacity:1; visibility:visible; transform:none; filter:none }
+}
+.arrival,.arrival canvas { position:absolute; inset:0; width:100%; height:100% }
+.arrival { background:#24150e url('/harbour/desk.webp') center/cover }
+.arrival button { background:none; position:absolute; padding:0; cursor:pointer; border:none; border-radius:22% }
+.arrival button:disabled { pointer-events:none }
+.arrival button:active { background:radial-gradient(ellipse,#ffe6a8a1,transparent 70%) }
+.stage.turn::after { content:''; position:absolute; inset:-5% -12%; z-index:50; background:linear-gradient(102deg,transparent,#25160d 11%,#291a10 39%,#4d3320 73%,#d4a45d66 89%,#a87d4aae 92%,transparent); animation:turn .8s linear both; pointer-events:none }
+@keyframes turn { 0%{transform:translateX(120%);animation-timing-function:cubic-bezier(.28,.08,.75,.67)} 45%{transform:none;animation-timing-function:cubic-bezier(.23,.34,.31,1)} 100%{transform:translateX(-122%)} }
+@media(prefers-reduced-motion:reduce){.stage.turn::after{display:none}}

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { ORANGE_BOUNDARY, INITIAL_TASKS, isPointInPolygon, getCentroid } from './district.js';
+import { ORANGE_BOUNDARY, INITIAL_TASKS, withinFence, taskPolygons, locationStatus, getCentroid } from './district.js';
 
 /**
  * OpenStreetMap Component with Tasks and Dynamic Shading
@@ -23,7 +23,7 @@ export default function ExplorationMap({ coords, taskcomplete, onMapTouch }) {
     }
 
     // 2. Check if user is inside orange boundary
-    const isInsideOrange = isPointInPolygon(userPt, ORANGE_BOUNDARY);
+    const {inside:isInsideOrange,activeTask} = locationStatus(currentCoords,taskcomplete[9]);
     if (orangePolyRef.current) {
       orangePolyRef.current.setStyle({
         fillColor: (isInsideOrange && !taskcomplete[9]) ? '#ffeb3b' : '#c2185b',
@@ -42,8 +42,8 @@ export default function ExplorationMap({ coords, taskcomplete, onMapTouch }) {
     // 4. Render all 8 tasks inside taskGroup
     if (taskcomplete[9]) {
       Object.entries(INITIAL_TASKS).forEach(([taskId, task]) => {
-        const taskCoords = task.vertices.map(([lon, lat]) => [lat, lon]);
-        const userInTask = isPointInPolygon(userPt, taskCoords);
+        const taskCoords = taskPolygons[taskId];
+        const userInTask = activeTask?.id === task.id;
         const isComplete = taskcomplete[taskId];
 
         let strokeColor, fillColor, badgeClass, dotClass;
@@ -120,7 +120,7 @@ export default function ExplorationMap({ coords, taskcomplete, onMapTouch }) {
     if (!mapContainerRef.current) return;
 
     const userPt = [initial.current.lat, initial.current.lon];
-    const isInsideOrange = isPointInPolygon(userPt, ORANGE_BOUNDARY);
+    const isInsideOrange = withinFence(userPt, ORANGE_BOUNDARY);
 
     // Zoom level 15 ensures the ~1km orange zone fits on mobile screen
     const map = L.map(mapContainerRef.current, {
@@ -175,7 +175,7 @@ export default function ExplorationMap({ coords, taskcomplete, onMapTouch }) {
     if (!mapInstanceRef.current || !coords) return;
     const point = [coords.lat, coords.lon];
     const map = mapInstanceRef.current;
-    if (isPointInPolygon(point, ORANGE_BOUNDARY) && !map.getBounds().pad(-0.15).contains(point)) {
+    if (withinFence(point, ORANGE_BOUNDARY) && !map.getBounds().pad(-0.15).contains(point)) {
       map.panTo(point, { animate: false });
     }
     syncMapState(mapInstanceRef.current, coords);

@@ -1,0 +1,21 @@
+.hints { z-index:1000; color:#ffe4a2 }
+.hints>button,.lamp,.hint-page,.hint-count { position:absolute }
+.hints>button { padding:0; width:12.8%; top:67%; height:8%; background:none; border:none; border-radius:50%; cursor:pointer }
+.hints .hint-close { top:23.2%; left:76.2%; height:7.2%; border-radius:22% }
+.hints>button:disabled { background:radial-gradient(ellipse,#1d0f01aa,transparent 74%);cursor:default }
+.hints>button:not(:disabled):active,.hints>button:focus-visible { background:radial-gradient(ellipse,#ffd371a8,transparent 68%); outline:1px solid #ffe29b; scale:.93 }
+.hints .prev { left:15.5% }
+.hints .next { left:71% }
+.hint-count { width:100%; text-align:center; top:69.4%; pointer-events:none; font-size:4cqw }
+.lamp { top:23.5%;left:14.3%;width:16%;height:10%;background:radial-gradient(ellipse,#ffdf77a3,transparent 68%);mix-blend-mode:screen;animation:lamp 1.15s ease-in-out infinite alternate }
+.hint-page { left:15.8%;top:36%;width:68.5%; height:30%; font-size:4.4cqw; line-height:1.55; overflow:auto; animation:hint-in .24s both }
+.hint-page img {width:100%;height:100%;object-fit:contain}
+.spoiler { box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center; background:radial-gradient(ellipse at 50% 15%,#542a14,#2e160c 70%);border:1px solid #d89b4e;border-radius:8px;padding:2% 5%;height:100%;text-align:center }
+.spoiler h3 { margin:0; font-size:5.4cqw; width:88%; border-bottom:1px solid #c4844377 }
+.spoiler p { font-size:3.85cqw; margin:.3em 0 }
+.spoiler strong { width:6cqw; aspect-ratio:1; border-radius:50%;border:1px solid #e5a552;color:#ffcf72;line-height:6cqw }
+.spoiler button { background:transparent url('/journey/brass.webp') center/contain no-repeat; width:84%; aspect-ratio:539/160; color:#361c0c;font-size:4cqw; font-weight:700; border:none;cursor:pointer }
+.spoiler button:active { filter:brightness(1.2) }
+@keyframes lamp { from{opacity:.24} to{opacity:1} }
+@keyframes hint-in { from{opacity:0;transform:translateX(5%)} to{opacity:1;transform:none} }
+@media(prefers-reduced-motion:reduce){.lamp,.hint-page{animation:none}}

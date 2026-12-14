@@ -28,6 +28,7 @@ const StoryNarration = forwardRef(function StoryNarration(
     segments,
     children,
     play = true,
+    activateOnClick = false, // Delay opening the player until the browser has dispatched the tap’s click.
     busy = false,           // 場景轉場中：忽略點擊（避免「繼續」被轉場吃掉後鎖死）
     startDelay = 0,
     textBox = { x: 90, y: 220, w: 740, h: 1100 },
@@ -161,7 +162,7 @@ const StoryNarration = forwardRef(function StoryNarration(
       className={`hkv-story ${className}`}
       data-state={leaving ? 'leaving' : segDone ? 'ready' : 'revealing'}
       style={style}
-      {...tap}
+      {...(activateOnClick ? { onClick: handleTap } : tap)}
     >
       <div
         className="hkv-story__tap"
@@ -204,6 +205,7 @@ const StoryNarration = forwardRef(function StoryNarration(
           onComplete={() => { setImageDone(true); log('image-complete'); }}
         />
       )}
+      {seg.caption && <div className="archive-caption">{seg.caption}</div>}
       <div
         ref={scrollRef}
         className={`hkv-story__scroll action-paragraph${needsScroll ? ' is-scrollable' : ''}`}
