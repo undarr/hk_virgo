@@ -19,7 +19,7 @@ export default function HarbourPlayer({ ref }) {
   const waitTimer = useRef();
   const hideTimer = useRef();
   const seekTimer = useRef(null);
-  const [replay, setReplay] = useState(false);
+  const [mode, setMode] = useState('first');
   const [paused, setPaused] = useState(true);
   const [muted, setMuted] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -27,6 +27,20 @@ export default function HarbourPlayer({ ref }) {
   const [feedback, setFeedback] = useState('');
   const [position, setPosition] = useState(0);
   const reduced = useReducedMotion();
+
+  function prepare() {
+    const film = video.current;
+    if (!film || film.hasAttribute('src')) return;
+    film.playsInline = true;
+    film.poster = '/harbour/dock.webp';
+    film.preload = 'auto';
+    film.src = filmSource();
+  }
+  function release(film) {
+    film.removeAttribute('src');
+    film.preload = 'none';
+    film.load();
+  }
 
   function reveal() {
     clearTimeout(hideTimer.current);
@@ -94,7 +108,7 @@ export default function HarbourPlayer({ ref }) {
     if (!active) return;
     session.current = null;
     const film = video.current;
-    resume.current = ended || film.currentTime > 59 ? 0 : film.currentTime;
+    resume.current = active.mode==='album' && !ended && film.currentTime<59 ? film.currentTime : 0;
     film.pause();
     clearTimeout(hideTimer.current);
     clearTimeout(waitTimer.current);
@@ -109,31 +123,32 @@ export default function HarbourPlayer({ ref }) {
     // Stop fetching on an early exit. Keep complete buffers for collection replays.
     const buffered = film.buffered;
     if (film.error || buffered.length !== 1 || buffered.start(0) > 0.15 || buffered.end(0) < 59.85) {
-      film.removeAttribute('src');
-      film.load();
+      release(film);
     }
-    active.continueStory?.();
+    active.onExit?.();
   }
 
   useImperativeHandle(ref, () => ({
-    open(origin, continueStory) {
+    open({mode,origin,onExit}) {
       const film = video.current;
       if (dialog.current.open) return;
+      clearTimeout(hideTimer.current);
       const rect = origin?.getBoundingClientRect();
-      session.current = { continueStory };
-      setReplay(!continueStory);
+      session.current = { mode, onExit };
+      setMode(mode);
+      const start = mode==='album' ? resume.current : 0;
+      const rate = mode==='first' ? 1.5 : 1;
       setFeedback('');
-      setPosition(resume.current);
+      setPosition(start);
       dialog.current.showModal();
-      film.playsInline = !!supportsFullscreen() || !film.webkitEnterFullscreen;
-      if (!film.hasAttribute('src')) {
-        film.poster = '/harbour/dock.webp';
-        film.src = filmSource();
-      }
-      if (resume.current || film.currentTime) film.currentTime = resume.current;
-      // Both calls must happen in the tap handler, before asynchronous work.
+      film.defaultPlaybackRate = rate;
+      prepare();
+      film.playbackRate = rate;
+      if (start || film.currentTime) film.currentTime = start;
+      // Automatic playback stays inline in a viewport-sized dialog. Request
+      // OS fullscreen only when the browser has a fresh user gesture.
       play();
-      enterFull();
+      if (navigator.userActivation?.isActive && supportsFullscreen()) enterFull();
       reveal();
       if (rect && !reduced && film.parentElement.animate) {
         const box = film.parentElement.getBoundingClientRect();
@@ -198,13 +213,17 @@ export default function HarbourPlayer({ ref }) {
       onCancel={e => { e.preventDefault(); finish(); }}
       onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation(); reveal(); }}
       onFocus={reveal} onPointerMove={e => { if (e.pointerType === 'mouse') reveal(); }}>
-      <div ref={surface} className="film-surface" data-controls={visible || paused || !!feedback}>
+      <div ref={surface} className="film-surface" data-mode={mode} data-controls={visible || paused || !!feedback}>
         <header><span>大角咀　1949</span><h2>大同船塢</h2><small>歷史情景重構</small></header>
         <div className="film-frame">
           <video ref={video} preload="none" playsInline aria-label="約 1949 年大同船塢與亞細亞火油庫，環境聲，沒有對白"
             onPlaying={() => { clearTimeout(waitTimer.current); setFeedback(''); setPaused(false); reveal(); }}
             onPause={() => setPaused(true)} onWaiting={waiting} onEnded={() => finish(true)}
-            onTimeUpdate={e => { if (!seekTimer.current) setPosition(e.currentTarget.currentTime); }}
+            onTimeUpdate={e => {
+              if (!seekTimer.current && (visible || !matchMedia('(min-aspect-ratio:3/4)').matches)) {
+                setPosition(e.currentTarget.currentTime);
+              }
+            }}
             onVolumeChange={e => setMuted(e.currentTarget.muted)}
             onError={() => { if (session.current) setFeedback('未能載入影片。輕按重試，或先返回。'); }} />
           <button type="button" className="film-tap" aria-label={paused ? '繼續播放影片' : '暫停影片'}
@@ -225,7 +244,7 @@ export default function HarbourPlayer({ ref }) {
               onClick={() => { video.current.muted = !video.current.muted; reveal(); }}>
               <FilmIcon name={muted ? 'volume-x' : 'volume-2'} />
             </button>
-            <span>橫放手機可放大畫面</span>
+            <span>{mode==='first' ? '1.5 倍速　·　約 40 秒' : '原速播放'}</span>
             {supportsFullscreen() && <button type="button" aria-label={fullscreen ? '退出全螢幕' : '全螢幕'}
               onClick={() => fullscreen ? leaveFull() : enterFull()}>
               <FilmIcon name={fullscreen ? 'minimize' : 'maximize'} />
@@ -233,7 +252,7 @@ export default function HarbourPlayer({ ref }) {
           </div>
         </div>
         <button type="button" className="film-leave" onClick={() => finish()}>
-          {replay ? '返回碎片' : '繼續故事'}<FilmIcon name="chevron-right" />
+          {mode==='first' ? '跳過影片' : mode==='puzzle' ? '返回謎題' : '返回碎片'}<FilmIcon name="chevron-right" />
         </button>
       </div>
     </dialog>

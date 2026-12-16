@@ -3,18 +3,24 @@
 
 /* ---------- InkBleedText ---------- */
 .hkv-ink { position: relative; }
-.hkv-ink__text { transition: opacity var(--hkv-ink-settle, 140ms) ease-out; }
-.hkv-ink[data-phase='pending'] .hkv-ink__text,
-.hkv-ink[data-phase='revealing'] .hkv-ink__text { opacity: 0; }
-.hkv-ink__layer {
-  position: absolute;
-  left: 0; top: 0; width: 0; height: 0;
-  overflow: visible;
-  pointer-events: none;
-  transition: opacity var(--hkv-ink-settle, 140ms) ease-out;
+.hkv-ink__text {
+  opacity:0;
+  text-spacing-trim:space-all;
+  hanging-punctuation:none;
+  line-break:strict;
+  font-kerning:none;
 }
-.hkv-ink[data-phase='settling'] .hkv-ink__layer,
-.hkv-ink[data-phase='done'] .hkv-ink__layer { opacity: 0; }
+.hkv-story__text {box-sizing:border-box;padding-inline:.12em}
+.hkv-dash {white-space:nowrap;letter-spacing:0;color:inherit}
+.hkv-ink[data-phase=native] .hkv-dash {
+  background:linear-gradient(currentColor,currentColor) center / 100% .065em no-repeat;
+  -webkit-text-fill-color:transparent;
+}
+.hkv-ink__layer {
+  position:absolute; inset:0; overflow:clip; pointer-events:none;
+}
+.hkv-ink[data-phase='native'] .hkv-ink__text { opacity:1 }
+.hkv-ink[data-phase='native'] .hkv-ink__layer { display:none }
 
 /* ---------- OrganicInkImageReveal ---------- */
 .hkv-ink-img { position: absolute; overflow: hidden; pointer-events: none; }
@@ -25,12 +31,9 @@
   display: block;
   user-select: none; -webkit-user-select: none;
 }
-.hkv-ink-img__final { opacity: 0; transition: opacity 160ms ease-out; }
-.hkv-ink-img__canvas { transition: opacity 160ms ease-out; }
-.hkv-ink-img[data-phase='settling'] .hkv-ink-img__final,
-.hkv-ink-img[data-phase='done'] .hkv-ink-img__final { opacity: 1; }
-.hkv-ink-img[data-phase='settling'] .hkv-ink-img__canvas,
-.hkv-ink-img[data-phase='done'] .hkv-ink-img__canvas { opacity: 0; }
+.hkv-ink-img__final { opacity:0 }
+.hkv-ink-img[data-phase='native'] .hkv-ink-img__final { opacity:1 }
+.hkv-ink-img[data-phase='native'] .hkv-ink-img__canvas { display:none }
 
 /* ---------- VintageButton ---------- */
 .hkv-vbtn {
@@ -167,9 +170,11 @@
 
 /* ---------- StoryNarration ---------- */
 .hkv-story { position: absolute; inset: 0; z-index: 1; }
+.story-figure { position:absolute; inset:0; margin:0; pointer-events:none }
 .hkv-story__tap { position: absolute; inset: 0; outline: none; -webkit-tap-highlight-color: transparent; }
 .hkv-story__tap:focus-visible ~ .hkv-story__prompt[data-visible='true'] .hkv-story__prompt-text { text-decoration: underline; text-underline-offset: .3em; }
 .hkv-story__scroll {
+  overflow-anchor:none; scrollbar-gutter:stable;
   overflow-y: auto;
   overflow-x: hidden;
   white-space: pre-wrap;
@@ -179,7 +184,8 @@
   -webkit-overflow-scrolling: touch;
   -webkit-tap-highlight-color: transparent;
 }
-.hkv-story__illustration {
+.hkv-story__illustration,
+.archive-still {
   z-index: 1;
   filter: drop-shadow(0 3px 5px rgba(69, 38, 16, .24));
   -webkit-mask-image:
@@ -256,7 +262,7 @@
   .hkv-vbtn__face, .hkv-vbtn__art, .hkv-vbtn__sheen, .hkv-vbtn__glow { transition: none !important; }
   .hkv-vbtn--asset.is-pressed .hkv-vbtn__art, .hkv-vbtn--asset.is-pressed .hkv-vbtn__label { transform: none; }
   .hkv-vbtn--asset.is-released .hkv-vbtn__face { animation: none; }
-  .hkv-story__prompt[data-visible='true'] { animation: none; }
+  .hkv-story__prompt[data-visible='true'], .hkv-story__prompt[data-visible='true'][data-scroll='true'] { animation: none; }
 }
 /* 預覽頁「強制減少動態」開關（與系統設定同效果） */
 .hkv-force-reduced .hkv-layer[data-state='playing'] { animation: none !important; }

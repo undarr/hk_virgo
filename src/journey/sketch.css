@@ -1,0 +1,73 @@
+.puzzle svg.tracing-ink {
+  position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;
+}
+.puzzle .sketchbook {
+  padding:0;margin:auto;border:0;background:none;color:#f6d797;
+  width:min(98vw,780px);max-width:100vw;max-height:100dvh;overscroll-behavior:contain;
+}
+.sketchbook::backdrop {background:radial-gradient(ellipse,#25150c,#090502fc)}
+.sketch-desk {
+  --window:min(98vw,780px,calc((100dvh - 178px)*1.2917));
+  display:flex;align-items:center;flex-direction:column;
+  padding:6px 0 10px;gap:8px;
+}
+.sketch-desk header,.tracing-modes,.ink-tools {
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  width:min(94vw,480px);flex:none;
+}
+.sketch-desk h2 {
+  margin:0;display:flex;align-items:center;gap:10px;
+  color:#ffe3a6;font-size:20px;letter-spacing:.12em;text-shadow:0 2px 4px #0e0400;
+}
+.sketch-desk h2::before,.sketch-desk h2::after {
+  content:'';width:min(7vw,44px);height:1px;background:linear-gradient(90deg,transparent,#c38842);
+}
+.sketch-desk h2::after {transform:scaleX(-1)}
+.sketch-desk button {min-width:44px;min-height:44px;gap:6px;font-size:16px;border-radius:8px}
+.sketch-desk button:active:not(:disabled) {background-color:#f6c46e20}
+.sketch-desk button:disabled {opacity:.4}
+.sketch-desk button svg {width:21px;height:21px}
+.sketch-desk header button {width:56px}
+.sketch-desk header button:last-child {color:#ffcf76;font-weight:bold}
+.tracing-view {
+  width:max(265px,var(--window));aspect-ratio:797/617;flex:none;
+  border-radius:8px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;
+  box-shadow:0 4px 14px #090300,inset 0 0 0 1px #b78a4f;
+}
+.tracing-view .clue-plate::before,.tracing-view .clue-plate::after {display:none}
+.tracing-view[data-large=true] .clue-plate {width:200%}
+.tracing-view[data-large=true] .clue-window {border-radius:0}
+.puzzle .tracing-view svg.tracing-ink {touch-action:none;cursor:crosshair;pointer-events:auto}
+.puzzle .tracing-view svg[data-pan=true] {cursor:grab}
+.puzzle .tracing-view svg[data-pan=true]:active {cursor:grabbing}
+.tracing-modes {gap:8px;margin-top:2px}
+.sketchbook .tracing-modes button {
+  flex:1;border:1px solid #aa78417d;color:#f4ce90;
+  background:linear-gradient(#412718,#27160c);box-shadow:inset 0 1px #ecc9892b;
+}
+.tracing-modes button[aria-pressed=true] {
+  color:#351a07;background:var(--grain),linear-gradient(170deg,#ffe7aa,#cb8c3b);
+  background-blend-mode:soft-light;border:1px solid #efc27d;box-shadow:inset 0 0 0 2px #79491d;
+}
+.ink-tools {
+  width:min(91vw,390px);justify-content:space-evenly;
+  height:50px;color:#f7d7a0;
+}
+.ink-tools button span {
+  width:26px;height:26px;border-radius:50%;box-shadow:inset 0 2px 3px #21090170,0 0 0 1px #efd1a9;
+}
+.ink-tools button[aria-pressed=true] span {outline:2px solid #ffda89;outline-offset:4px}
+.ink-tools i {width:1px;height:23px;background:#bd884b99}
+.clear-marks strong {font-size:16px}
+.clear-marks button:last-child {color:#ffad79}
+@media (max-height:455px) and (orientation:landscape) {
+  .puzzle .sketchbook {width:min(99vw,900px)}
+  .sketch-desk {display:grid;grid-template-columns:minmax(0,1fr) 210px;padding:0 4px;gap:3px 12px}
+  .sketch-desk header,.tracing-modes,.ink-tools {width:100%;gap:0}
+  .sketch-desk h2 {font-size:16px;gap:0}
+  .sketch-desk h2::before,.sketch-desk h2::after {display:none}
+  .tracing-view {grid-area:1/1/4/2;width:min(100%,125dvh);justify-self:center}
+  .tracing-modes {flex-direction:column;gap:5px}
+  .sketchbook .tracing-modes button {width:100%}
+  .ink-tools button {min-width:40px}
+}

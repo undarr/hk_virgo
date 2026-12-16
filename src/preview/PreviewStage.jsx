@@ -222,7 +222,7 @@ function HarbourPreview() {
   const [round, setRound] = useState(0);
   return (
     <>
-      <HarbourChapter key={round} player={player} story={afterdiv[5]} previous={[]}
+      <HarbourChapter key={round} player={round%2===0?player:null} story={afterdiv[5]}
         onContinue={() => { emit('continue', { story: 'harbour' }); setRound(n => n + 1); }} />
       <HarbourPlayer ref={player} />
     </>

@@ -3,16 +3,78 @@
 .hints>button { padding:0; width:12.8%; top:67%; height:8%; background:none; border:none; border-radius:50%; cursor:pointer }
 .hints .hint-close { top:23.2%; left:76.2%; height:7.2%; border-radius:22% }
 .hints>button:disabled { background:radial-gradient(ellipse,#1d0f01aa,transparent 74%);cursor:default }
-.hints>button:not(:disabled):active,.hints>button:focus-visible { background:radial-gradient(ellipse,#ffd371a8,transparent 68%); outline:1px solid #ffe29b; scale:.93 }
+.hints>button:not(:disabled):active,.hints>button:focus-visible { background:radial-gradient(ellipse,#ffd371a8,transparent 68%); outline:2px solid #ffe29b }
 .hints .prev { left:15.5% }
 .hints .next { left:71% }
+.hint-example {display:block;width:100%;height:20cqw;margin:0 auto 1.6cqw}
+.hint-melody {
+  width:100%;height:100%;border:0;background:none;color:#ffe2a8;padding:0;cursor:pointer;
+  display:grid;justify-items:center;grid-template-rows:minmax(0,1fr) 9cqw;align-items:center;
+  font:700 3.7cqw/1 MyCustomFont,serif;letter-spacing:.08em;
+}
+.hint-piano {width:100%;height:100%;display:block}
+.hint-melody[data-sound=true] {color:#fff6cf;text-shadow:0 0 2cqw #ffab43}
+.hint-melody:focus-visible {outline:2px solid #ffc673;outline-offset:-2px}
+.hint-melody:active .hint-piano {filter:brightness(1.1)}
+.hint-melody[data-sound=true] .melody-ring {opacity:1}
+.melody-ring {opacity:0;stroke:#ffed9f;fill:none;stroke-width:2;filter:drop-shadow(0 0 3px #ffae37)}
+.hint-copy:has(.hint-example) {font-size:4.05cqw;line-height:1.55}
 .hint-count { width:100%; text-align:center; top:69.4%; pointer-events:none; font-size:4cqw }
 .lamp { top:23.5%;left:14.3%;width:16%;height:10%;background:radial-gradient(ellipse,#ffdf77a3,transparent 68%);mix-blend-mode:screen;animation:lamp 1.15s ease-in-out infinite alternate }
-.hint-page { left:15.8%;top:36%;width:68.5%; height:30%; font-size:4.4cqw; line-height:1.55; overflow:auto; animation:hint-in .24s both }
-.hint-page img {width:100%;height:100%;object-fit:contain}
+.hint-page { left:15.8%;top:36%;width:68.5%; height:30%; font-size:4.55cqw; line-height:1.65; overflow:auto; overscroll-behavior:contain }
+.hint-copy {min-height:100%;box-sizing:border-box;display:grid;align-content:center;text-align:center;white-space:pre-line;text-wrap:pretty;color:#ffedc4;letter-spacing:.04em;padding:1cqw 1.2cqw}
+.hint-count {font-family:Georgia,serif;font-variant-numeric:tabular-nums;letter-spacing:.07em;color:#ffdb93}
+.hint-answer {gap:3.4cqw;color:#e9c390;font-size:4cqw}
+.hint-letters {display:flex;gap:1.65cqw;justify-content:center}
+.hint-letters span {
+  display:grid;place-items:center;width:10.7cqw;height:13.5cqw;border:1px solid #c08b45;border-radius:1cqw;
+  background:linear-gradient(#663714,#38200e);box-shadow:inset 0 0 0 .48cqw #30190b,0 .6cqw 1cqw #140800c7;
+  color:#ffe7a5;font-size:7.5cqw;letter-spacing:0;line-height:1;text-shadow:0 0 1.6cqw #ed962e88;
+}
+.hint-letters span[data-blank=true] {background:#14080366;border-color:#96612d}
+.hint-letters span[data-blank=true]::after {content:"";width:1.65cqw;aspect-ratio:1;border:1px solid #a3723d;transform:rotate(45deg)}
+.hint-letters span[aria-current=step] {border-color:#ffd37a;color:#fff3cf;background:linear-gradient(#884517,#512408)}
+.poster-step {display:flex;align-items:center;justify-content:center;gap:2.8cqw;color:#ffedc4}
+.poster-step svg {
+  flex:none;width:18.25cqw;height:30cqw;border:1px solid #d6984b;border-radius:.65cqw;
+  box-shadow:0 0 0 .6cqw #150b04,0 .6cqw 1.1cqw #0e0602aa;
+}
+.poster-step strong {display:block;font-size:4cqw;line-height:1.3;color:#ffca78;letter-spacing:.03em}
+.poster-step p {font-size:3.8cqw;line-height:1.52;letter-spacing:0;margin:1.3cqw 0 0}
+/* These three explanations already have authored line breaks. WebKit's
+   pretty wrapping otherwise splits each quoted character onto a new line. */
+.poster-step svg + div {flex:1;min-width:0;text-align:left;text-wrap:wrap}
+@media(prefers-reduced-motion:no-preference) {
+  .hints {animation:hkv-modal-spring 360ms var(--hkv-spring) both}
+  .hint-page {animation:hint-in 300ms var(--hkv-spring) both}
+  .stage .hints>button {transition:scale 150ms ease-out,filter 150ms ease-out}
+  .hints>button:not(:disabled):active,.hints>button:focus-visible {scale:.96}
+  .hint-letters span[data-blank=false] {animation:hint-letter .27s ease-out both}
+}
+@keyframes hkv-modal-spring {from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes hint-letter {from{opacity:0;transform:scale(.87)}to{opacity:1;transform:none}}
+.hint-page img {display:block;width:100%;height:100%;object-fit:contain}
+.hint-page .gate-still { height:29cqw; margin:0 auto 2cqw; }
+.hint-code,.hint-details {gap:1.35cqw;line-height:1.35}
+.hint-code img {display:block;height:31cqw}
+.hint-code strong {font:700 6.8cqw/1.1 Georgia,serif;letter-spacing:.14em;color:#ffe7a5}
+.hint-details :is(dl,dd,ol) {margin:0;padding:0}
+.hint-details :is(dl>div,li) {display:flex;align-items:center;gap:2cqw;padding:1.5cqw 0;border-top:1px solid #c78d4859}
+.hint-details :is(dt,b) {font-size:3.55cqw;color:#e9be83}
+.hint-details :is(dd,li) {color:#ffebbd}
+.park-solution {display:grid;grid-template-columns:1fr 1fr;column-gap:3cqw}
+.park-solution>div {justify-content:center}
+.park-solution>div:nth-child(3) {grid-column:1/-1}
+.park-solution dd {font-size:5.65cqw;letter-spacing:.1em}
+.case-solution {letter-spacing:0}
+.case-solution dt {flex:0 0 16cqw}
+.case-solution dd {text-align:left}
+.film-solution li {justify-content:center}
+.film-solution img {width:15cqw;height:7.2cqw}
+.film-solution b {font-family:Georgia,serif}
 .spoiler { box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center; background:radial-gradient(ellipse at 50% 15%,#542a14,#2e160c 70%);border:1px solid #d89b4e;border-radius:8px;padding:2% 5%;height:100%;text-align:center }
-.spoiler h3 { margin:0; font-size:5.4cqw; width:88%; border-bottom:1px solid #c4844377 }
-.spoiler p { font-size:3.85cqw; margin:.3em 0 }
+.spoiler h3 { margin:0; color:#ffc26e;font-size:5.4cqw; width:88%; border-bottom:1px solid #c4844377 }
+.spoiler p { font-size:3.54cqw; line-height:1.55;margin:.52em 0 }
 .spoiler strong { width:6cqw; aspect-ratio:1; border-radius:50%;border:1px solid #e5a552;color:#ffcf72;line-height:6cqw }
 .spoiler button { background:transparent url('/journey/brass.webp') center/contain no-repeat; width:84%; aspect-ratio:539/160; color:#361c0c;font-size:4cqw; font-weight:700; border:none;cursor:pointer }
 .spoiler button:active { filter:brightness(1.2) }

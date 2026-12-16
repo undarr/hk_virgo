@@ -1,4 +1,6 @@
-export function paintPaper(art,canvas){
+import { shapeMask } from './softMask.js';
+
+export function paintPaper(art,canvas,{showLocation=true}={}){
     const w=art.naturalWidth,h=art.naturalHeight;
     if(!w||!h)return;
     canvas.width=w;canvas.height=h;
@@ -18,24 +20,35 @@ export function paintPaper(art,canvas){
     ctx.closePath();
     ctx.clip();
     ctx.drawImage(art,0,0);
-    function featheredPatch(box,sample,shape){
+    function featheredPatch(box,sample,shape,feather=4){
       const [x,y,width,height]=box,[u,v,sw,sh]=sample;
       const patch=document.createElement('canvas');patch.width=Math.ceil(width*sx);patch.height=Math.ceil(height*sy);
       const g=patch.getContext('2d');
       g.drawImage(art,u*sx,v*sy,sw*sx,sh*sy,0,0,patch.width,patch.height);
-      const mask=document.createElement('canvas');mask.width=patch.width;mask.height=patch.height;
-      const m=mask.getContext('2d');m.fillStyle='#fff';m.filter='blur('+3*sx+'px)';
-      m.beginPath();shape(m,sx,sy);m.fill();
-      g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);
+      const mask=shapeMask(patch.width,patch.height,sx,feather,m=>shape(m,sx,sy));
+      g.globalCompositeOperation='destination-in';
+      g.drawImage(mask,0,0,patch.width,patch.height);
       ctx.drawImage(patch,x*sx,y*sy);
+      mask.width=patch.width=0;
     }
-    featheredPatch([265,148,133,94],[156,255,121,87],(g,x,y)=>{
+    featheredPatch([265,148,133,94],[239,251,126,90],(g,x,y)=>{
       [[8,43],[26,22],[62,10],[107,7],[122,15],[124,53],[121,75],[99,88],[45,86],[11,75]].forEach(([px,py],i)=>{
         if(i===0)g.moveTo(px*x,py*y);else g.lineTo(px*x,py*y);
       });g.closePath();
     });
-    featheredPatch([48,162,66,59],[139,210,63,53],(g,x,y)=>{
+    featheredPatch([48,162,66,59],[84,200,63,53],(g,x,y)=>{
       g.ellipse(38*x,26*y,20*x,22*y,0,0,Math.PI*2);
       g.moveTo(64*x,42*y);g.ellipse(31*x,42*y,30*x,8*y,0,0,Math.PI*2);
+    });
+    // Only the first card explains the blue dot. Continue the paper grain
+    // across the entire halo and its rays on both button instructions.
+    if(!showLocation){
+      featheredPatch([25,245,118,128],[125,245,118,128],(g,x,y)=>{
+        g.ellipse(59*x,64*y,45*x,52*y,0,0,Math.PI*2);
+      },6);
+    }
+    // Match the worn lower edge beneath the prompt with a nearby fold.
+    featheredPatch([184,389,58,55],[130,388,58,46],(g,x,y)=>{
+      g.ellipse(29*x,33*y,20*x,24*y,0,0,Math.PI*2);
     });
   }

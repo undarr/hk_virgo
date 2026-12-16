@@ -1,15 +1,133 @@
+/* The demo's restart dialog lives outside the stage. */
+:root {
+  --hkv-spring:cubic-bezier(.2,0,0,1);
+  --hkv-spring-lift:cubic-bezier(.22,1,.36,1);
+}
 .screen-container { isolation:isolate; background:#23170f; }
 .screen-container::before {
   content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
   background:linear-gradient(#1d100ae0,#321e0f55,#1d100ae0),url('/harbour/desk.webp') center/cover;
 }
-.stage { container-type:inline-size; isolation:isolate; box-shadow:0 0 4rem #13090199; }
+.stage { container-type:inline-size; isolation:isolate; box-shadow:0 0 4rem #13090199; background:#20130b }
 .stage .hkv-scene-art { animation:none }
 .stage .hkv-story__title { font-size:5.65cqw }
 .stage .hkv-story__prompt { font-size:3.65cqw }
-.stage .hkv-story__scroll { scrollbar-width:thin; scrollbar-color:#99653677 transparent }
-.archive-caption { position:absolute; top:45.4%; left:11%; width:78%; font-size:3.15cqw; line-height:1.38; color:#634125 }
+.stage .hkv-story__scroll { scrollbar-width:thin; scrollbar-color:#99653677 transparent; overscroll-behavior:contain }
+.story-archive {
+  position:absolute; margin:0; inset:24% 4% auto; height:29.6%; z-index:2;
+  display:flex; flex-direction:column; pointer-events:none; color:#56351c;
+}
+.archive-row {position:relative; flex:0 1 69%; min-height:0}
+.archive-row .archive-still {
+  position:absolute; left:7.5%; top:0; width:85%; height:100%; object-fit:contain;
+  filter:none; pointer-events:none;
+}
+/* Keep the arrowheads visible right up to the edge of annotated photos. */
+.archive-row[data-annotated=true] .archive-still {
+  -webkit-mask-image:none; mask-image:none;
+}
+.archive-zoom {
+  position:absolute; inset:0 7.5%; background:none; padding:0; border:none; z-index:2;
+  pointer-events:auto; cursor:zoom-in; touch-action:pan-y pinch-zoom;
+}
+/* Reserve the caption and hint during the ink reveal. Long credits borrow
+   space from the image instead of pushing the reader's paragraph down. */
+.archive-meta {flex:none; opacity:0; text-align:center; padding:1cqw 0 1.7cqw}
+.archive-meta[data-ready=true] {pointer-events:auto}
+.archive-meta[data-ready=false] .archive-prompt {visibility:hidden}
+.archive-zoom,.archive-meta * {-webkit-tap-highlight-color:transparent}
+.archive-line {position:relative; padding-inline:3cqw; font-size:max(11.5px,3.28cqw); line-height:1.34}
+.archive-line[data-many=true] {padding-inline:10cqw}
+.archive-captions {display:grid; align-items:center}
+.archive-caption {grid-area:1 / 1; text-wrap:pretty}
+.archive-caption[aria-hidden=true] {visibility:hidden}
+.archive-credit {display:inline-block}
+.archive-line .archive-turn {
+  position:absolute; top:50%; transform:translate(-50%,-50%); z-index:3;
+  background:none; border:0; padding:0; color:#68380f; cursor:pointer;
+  display:grid; place-items:center; width:max(44px,10cqw); height:max(44px,10cqw);
+}
+.archive-line .archive-turn:first-child {left:6.75cqw}
+.archive-line .archive-turn:last-child {left:calc(100% - 6.75cqw)}
+.archive-line .archive-turn svg {width:max(20px,5.6cqw); height:auto}
+.archive-line .archive-turn path {stroke-width:1.65; transform:scaleX(.72); transform-origin:center}
+.archive-prompt {
+  position:relative; display:flex; width:fit-content; margin:1.35cqw auto 0; align-items:center; gap:.98em;
+  font-size:max(11px,2.75cqw); line-height:1.25; letter-spacing:.1em; color:#774719; cursor:zoom-in;
+}
+.archive-prompt::before {content:""; position:absolute; inset:-.55em -.5em -.3em}
+.archive-dots {display:flex; gap:.52em}
+.archive-dots span {
+  width:.58em; aspect-ratio:1; box-sizing:border-box;
+  border-radius:50%; border:1px solid currentColor;
+}
+.archive-dots [data-active=true] {background:currentColor}
+/* The place name reads down to the same seal on each sheet. The overlay
+   shares the map's aspect ratio at every stage width. */
+.story-archive[data-headlands=true] .archive-row {flex:1}
+.headland-map {
+  position:absolute; inset:0; display:flex; justify-content:center; gap:2cqw;
+}
+.headland-sheet {position:relative; height:100%; aspect-ratio:4/3}
+.headland-sheet .archive-still {
+  inset:0; width:100%; opacity:.91; filter:sepia(.5) saturate(1.15) brightness(.98);
+  mask-image:linear-gradient(to right,transparent,#000 10% 90%,transparent),
+    linear-gradient(to bottom,transparent,#000 11% 89%,transparent),
+    radial-gradient(ellipse 69% 67%,#000 77%,transparent);
+}
+.headland-sheet svg {
+  position:absolute; inset:0; width:100%; height:100%; z-index:2;
+  fill:none; stroke-linecap:round; stroke-linejoin:round;
+}
+.headland-name {
+  display:flex; align-items:center; justify-content:center; writing-mode:vertical-rl;
+  font-size:5.4cqw; font-weight:700; line-height:1; letter-spacing:.14em;
+}
+.headland-name span {
+  color:#962e18; border:1.5px solid; padding:.11em; letter-spacing:0;
+  border-radius:.13em; box-shadow:inset 0 0 0 .06em #f4d39c,inset 0 0 0 .09em;
+}
+.headland-name::before,.headland-name::after {
+  content:""; width:1px; height:4.4cqw; margin:1.7cqw 0;
+  background:linear-gradient(transparent,currentColor);
+}
+.headland-name::after {transform:rotate(180deg)}
+.headland-map[data-ready=false] .headland-name {visibility:hidden}
+.story-archive[data-headlands=true] .archive-meta {
+  display:grid; place-items:center; height:max(44px,10.5cqw); padding:0;
+}
+.story-archive[data-headlands=true] .archive-line,
+.story-archive[data-headlands=true] .archive-prompt {grid-area:1/1; margin:0}
+.story-archive[data-headlands=true] .archive-line {width:83%; padding:0}
+.story-archive[data-headlands=true] .archive-prompt {font-size:max(11.5px,3.1cqw); letter-spacing:.045em}
+@media(prefers-reduced-motion:no-preference) {
+  .headland-sheet path {stroke-dasharray:1; animation:trace-shore 1.25s ease-in-out both}
+  @keyframes trace-shore {from {stroke-dashoffset:1} to {stroke-dashoffset:0}}
+}
+.archive-zoom:focus-visible,.archive-line .archive-turn:focus-visible {
+  outline:2px solid #774719; outline-offset:-3px; border-radius:6px;
+}
+.archive-line .archive-turn:active,.archive-prompt:active {color:#3d1b07}
+.archive-count {display:inline-block; font-variant-numeric:tabular-nums; color:#884619; margin-right:.65em}
+.enlarged.archive-detail {pointer-events:auto; width:min(96vw,1000px); max-height:94dvh; overflow-y:auto; overscroll-behavior:contain}
+.archive-detail .zoom-scroller {max-height:65dvh}
+.archive-detail img {display:block; width:100%; height:65dvh; object-fit:contain; user-select:none}
+.archive-detail [data-large=true] img {width:200%; height:130dvh; max-width:none; cursor:grab}
+.archive-detail [data-large=true]:active img {cursor:grabbing}
+.archive-detail p {font:16px/1.5 MyCustomFont,serif; margin:.7em auto 0; max-width:92%; text-align:center}
+.archive-detail .zoom-tools {gap:min(3vw,16px)}
+.archive-detail .zoom-tools button {min-width:44px; min-height:44px; padding:8px 13px}
+.archive-detail .archive-turn svg {width:20px; display:block}
+.archive-detail .archive-count {color:#efb768}
+@media(prefers-reduced-motion:no-preference) {
+  img.archive-still {animation:archive-develop .22s ease-out}
+  @keyframes archive-develop {from {opacity:0}}
+}
 .guide-two { background-size:100% 100% }
+.guide-two .guide-body {
+  position:absolute; left:30.7%; width:63.3%; text-align:left; white-space:pre-line;
+  font:700 3.78cqw/1.45 MyCustomFont,'HKVIRGO Big5',serif; letter-spacing:.035em; color:#3e200f;
+}
 .guide-layer { position:absolute; border:none; padding:0; background:transparent no-repeat; animation:guide-ink .52s cubic-bezier(.18,.7,.2,1) both }
 .guide-two[data-skip=true] .guide-layer { animation:none }
 button.guide-layer { cursor:pointer; border-radius:14% }
@@ -19,10 +137,31 @@ button.guide-layer:active { filter:brightness(1.2) drop-shadow(0 0 6px #ffc870) 
   to { opacity:1; visibility:visible; transform:none; filter:none }
 }
 .arrival,.arrival canvas { position:absolute; inset:0; width:100%; height:100% }
-.arrival { background:#24150e url('/harbour/desk.webp') center/cover }
+.arrival { background:#24150e }
+.arrival-fallback { display:grid; place-content:center; justify-items:center; color:#ffdf9f; background:radial-gradient(#543218,#1b0d05) }
+.arrival-fallback h2 { margin:0 0 10cqw; letter-spacing:.15em; font-size:8cqw }
+.arrival.arrival-fallback button { position:static; color:#ffdf9f; font-size:5cqw; padding:.7em 2em; border:1px solid #c78f49; border-radius:.3em }
 .arrival button { background:none; position:absolute; padding:0; cursor:pointer; border:none; border-radius:22% }
 .arrival button:disabled { pointer-events:none }
 .arrival button:active { background:radial-gradient(ellipse,#ffe6a8a1,transparent 70%) }
-.stage.turn::after { content:''; position:absolute; inset:-5% -12%; z-index:50; background:linear-gradient(102deg,transparent,#25160d 11%,#291a10 39%,#4d3320 73%,#d4a45d66 89%,#a87d4aae 92%,transparent); animation:turn .8s linear both; pointer-events:none }
-@keyframes turn { 0%{transform:translateX(120%);animation-timing-function:cubic-bezier(.28,.08,.75,.67)} 45%{transform:none;animation-timing-function:cubic-bezier(.23,.34,.31,1)} 100%{transform:translateX(-122%)} }
-@media(prefers-reduced-motion:reduce){.stage.turn::after{display:none}}
+
+.memory-iris {position:absolute; inset:0; pointer-events:none; z-index:50; isolation:isolate;contain:paint}
+.memory-iris svg {display:block; width:100%; height:100%}
+.memory-iris::after {
+  content:''; position:absolute; inset:0; background:url('./patina.svg'); mix-blend-mode:overlay;
+  animation:iris-grain .86s both;
+}
+.iris-scale {animation:iris-dial .86s ease-in-out both}
+.iris-light {animation:iris-flash .86s both}
+@keyframes iris-grain {0%,100%{opacity:0} 32%,62%{opacity:.23}}
+@keyframes iris-dial {
+  0%,28%{opacity:0;transform:scale(1.11) rotate(-9deg)}
+  42%,54%{opacity:.93}
+  73%,100%{opacity:0;transform:scale(.98) rotate(12deg)}
+}
+@keyframes iris-flash {
+  0%,37%{opacity:0;transform:scale(.25)}
+  51%{opacity:.98;transform:scale(.96)}
+  72%,100%{opacity:0;transform:scale(1.5)}
+}
+@media(prefers-reduced-motion:reduce){.memory-iris{display:none}}

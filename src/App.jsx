@@ -1,17 +1,28 @@
-import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
-import { INITIAL_TASKS, locationStatus } from './web/district.js';
+import { lazy, Suspense, useState, useEffect, useSyncExternalStore, useLayoutEffect, useRef, useCallback } from 'react';
+import { preload } from 'react-dom';
+import { INITIAL_TASKS, explorationState } from './web/district.js';
 import { LocationNotice } from './web/WebLocation.jsx';
 import { useWebLocation } from './web/useWebLocation.js';
 import { artwork } from './web/art.js';
+import engravings from './web/atlas/engravings.webp';
 import './index.css';
 import HarbourPlayer from './scenes/harbour/HarbourPlayer.jsx';
 import FilmIcon from './scenes/harbour/FilmIcon.jsx';
 import MapGuide from './journey/MapGuide';
 import Arrival from './journey/Arrival';
+import { arrivalArt } from './journey/arrivalArt';
 import Hint from './journey/Hint';
+import { HintButton } from './journey/Instrument';
+import PosterViewer from './journey/PosterViewer';
 import Puzzle from './journey/Puzzle';
-import Reward, { Collection } from './journey/Reward';
-import { journey, puzzleAction, puzzleIds } from './journey/flow';
+import MemoryIris from './journey/MemoryIris';
+import Reward from './journey/Reward';
+import { Collection } from './journey/Album';
+import { journey, previousPuzzlePage, puzzleIds, pieceArt, collectedPieces } from './journey/flow';
+import { puzzles } from './journey/puzzles';
+import { filmFrames } from './journey/filmFrames';
+import { openProgress, resumeScene } from './journey/progress';
+import Restart from './journey/Restart';
 import { useReducedMotion } from './components/hkv';
 import './journey/theme.css';
 import { getEnhancement } from './scenes/enhancedScenes.jsx';
@@ -25,7 +36,7 @@ const SCENE_ACTION_NAMES = {
   1: { 1: '開始遊戲' },
   2: { 1: '下一頁遊戲指南', 2: '返回首頁' },
   6: { 1: '繼續遊戲', 2: '返回上一頁指南' },
-  7: { 1: '繼續遊戲', 2: '返回上一頁指南' },
+  7: { 1: '進入探索地圖' },
   3: { 1: '進入探索地圖', 2: '返回遊戲指南' },
   5: {
     20: '開啟拼圖收藏', 30: '開啟協助選單',
@@ -33,7 +44,7 @@ const SCENE_ACTION_NAMES = {
 };
 
 function actionName(item, sceneId, key) {
-  return item.ariaLabel || (puzzleIds.includes(sceneId) && puzzleAction(sceneId,key)) ||
+  return item.ariaLabel ||
     (typeof item.label === 'string' && item.label.trim()) ||
     SCENE_ACTION_NAMES[sceneId]?.[key] ||
     `畫面 ${sceneId} 操作 ${key}`;
@@ -50,185 +61,31 @@ const NOTE_OFFSETS = {
 };
 
 const beforediv = {
-  0: <>很多人以為死亡就像電器關機，按鈕一按，一切便歸於沉寂。<br/><br/>事實上，在人類斷氣後的三十秒內，大腦會爆發一場絕無僅有的神經風暴，其強度甚至比清醒時高出十倍。在那短暫的瞬間，時間感知會被無限拉長，大腦會傾盡最後的餘電，強制讀取一生中最珍貴的記憶。那些最刻骨銘心的畫面——初戀的青澀、與親人生離死別、或是埋藏最深的遺憾——會像幻燈片一樣，在意識熄滅前一一放映。<br/><br/>而我的工作，就是捕捉這些餘燼。我是一個「回憶解碼師」。<br/><br/>「回憶機」是這幾年才普及的尖端科技。它能像黑盒子一樣在人類經歷走馬燈之時，將大腦皮層中尚未消散的電信號提取出來，並將一生刻骨銘心的瞬間數位化。但人類的意識極其複雜，越是深重的情感，機主往往會下意識地加上一層「意願鎖」，讓別人難以窺探其記憶深處。<br/><br/>這一天，我的工作室迎來了一台沉重的委託。<br/><br/>「這是我爺爺的回憶。」年輕的委託人將一個散發著金屬冷光的精密黑盒放在桌上，與我這個凌亂破舊的工作室顯得格格不入。<br/><br/>「我還小的時候，一家就已經移民到了外國生活，但爺爺不願跟我們離開，不知在堅持著甚麼。沒有想到時間過得這麼快，轉眼就幾十年。我們得知他有病，趕回到香港之際，他已經病到說不出話來，只有捉著我手，彷彿想讓我幫助他甚麼事。但我對他的往事一無所知，也不知他有甚麼遺願，還好他同意使用回憶機，或者將回憶都解開後，我就能知道他有甚麼遺願。」<br/><br/>「我會努力嘗試，回憶的解鎖需要兩個主要步驟，先要在回憶機主人生前去過的一些重要的地點收集回憶鎖匙，收集完所有的回憶鎖匙後，再將「意願鎖」一層層解開就能夠完整地回顧回憶機主人的一生。讓我來看看該從哪裏開始⋯⋯」我戴上回憶機，所有回憶都幾乎朦朧一片，除了感受到這些回憶片段都圍繞著大角咀這個地方外，沒有甚麼其他有用的資訊。<br/><br/>看來我要動身前往大角咀去收集這些回憶鎖匙了。</>,
+  0: <>很多人以為死亡就像電器關機，按鈕一按，一切便歸於沉寂。<br/><br/>事實上，在人類斷氣後的三十秒內，大腦會爆發一場絕無僅有的神經風暴，其強度甚至比清醒時高出十倍。在那短暫的瞬間，時間感知會被無限拉長，大腦會傾盡最後的餘電，強制讀取一生中最珍貴的記憶。那些最刻骨銘心的畫面——初戀的青澀、與親人生離死別、或是埋藏最深的遺憾——會像幻燈片一樣，在意識熄滅前逐幕放映。<br/><br/>而我的工作，就是捕捉這些餘燼。我是一個「回憶解碼師」。<br/><br/>「回憶機」是這幾年才普及的尖端科技。它能像黑盒子一樣在人類經歷走馬燈之時，將大腦皮層中尚未消散的電信號提取出來，並將一生刻骨銘心的瞬間數位化。但人類的意識極其複雜，越是深重的情感，機主往往會下意識地加上一層「意願鎖」，讓別人難以窺探其記憶深處。<br/><br/>這一天，我的工作室迎來了一台沉重的委託。<br/><br/>「這是我爺爺的回憶。」年輕的委託人將一個散發著金屬冷光的精密黑盒放在桌上，與我這個凌亂破舊的工作室顯得格格不入。<br/><br/>「我還小的時候，一家就已經移民到了外國生活，但爺爺不願跟我們離開，不知在堅持著甚麼。沒有想到時間過得這麼快，轉眼就幾十年。我們得知他有病，趕回到香港之際，他已經病到說不出話來，只有捉著我手，彷彿想讓我幫助他甚麼事。但我對他的往事一無所知，也不知他有甚麼遺願，還好他同意使用回憶機，或者將回憶都解開後，我就能知道他有甚麼遺願。」<br/><br/>「我會努力嘗試，回憶的解鎖需要兩個主要步驟，先要在回憶機主人生前去過的一些重要的地點收集回憶鎖匙，收集完所有的回憶鎖匙後，再將「意願鎖」一層層解開就能夠完整地回顧回憶機主人的一生。讓我來看看該從哪裏開始⋯⋯」我戴上回憶機，所有回憶都幾乎朦朧一片，除了感受到這些回憶片段都圍繞著大角咀這個地方外，沒有甚麼其他有用的資訊。<br/><br/>看來我要動身前往大角咀去收集這些回憶鎖匙了。</>,
   1: <>樂群街公園在密集的大角咀住宅區中算得上是一處獨特的「綠洲」，最特別的是它採用了傳統的中式園林設計——園內建有亭台樓閣、小橋流水與池塘，四周被竹林與綠樹環繞。<br/><br/>對於附近的街坊來說，這裡是一天之中晨運、散步或下棋聊天的好去處；而對我這個尋找線索的人來說，這種隱身於現代與舊式住宅區之間的古典空間，本身就帶著一種探索的神秘感。看著池塘裡的錦鯉與雕樑畫棟的涼亭，在這些精心佈置的園林細節中，或許也藏著等待被發現的線索。</>,
   2: <>詩歌舞街的環境如其名，帶有一種文藝的氣息。除了學校林立以外，這裡最引人注目的，莫過於那幾棟興建於 1960 年代、樓高 6 層的公務員合作社房屋。這些建築擁有簡約的線條與寬闊的陽台，展現了當時典型的現代主義建築風格。</>,
   3: <>來到今天的利奧坊·凱岸，眼前是充滿現代感的精品住宅與時尚商圈，但在八十多年前，這片土地曾是亞細亞火油公司大角咀油庫（Asiatic Petroleum Company Depot）的所在地。在1940年代，這裡並非如今的內陸，而是緊鄰大角咀海旁的戰略重地，巨大的儲油罐整齊排列，源源不絕地為鄰近的大同船塢及九龍西區提供工業與航海命脈。</>,
-  4: <>走到大角咀道與荔枝角道的交界處，很難不被路口那座宏偉優雅的「雷生春」吸引目光。這座落成於 1930 年代的一級歷史建築，憑著獨特的四層高貫通式騎樓與古典風格，成為了這區最耀眼的地標。<br/><br/>這座建築過去曾是雷氏家族的祖業，地下曾開辦跌打藥館，上層則為家族住所。經歷過歲月的洗禮與長期的閒置後，雷氏後人將其捐贈給政府。2012 年，建築完成活化，交由香港浸會大學中醫藥學院負責營運，除了提供中醫療程，地下還設有涼茶鋪與展覽區，開放給公眾參觀。<br/><br/>站在這個路口抬頭仰望，看著那些寬闊的走廊與雕花欄杆，依然能感受到濃厚的舊時代氣息。這座由大學經營並融入社區的古蹟，不僅見證了九龍近百年來的變遷，也是所有來到這裡的人絕不會錯過的風景。</>,
+  4: <>走到荔枝角道與塘尾道的交界處，很難不被路口那座宏偉優雅的「雷生春」吸引目光。這座落成於 1931 年的唐樓，憑著獨特的四層高貫通式騎樓與古典風格，成為了這區最耀眼的地標。<br/><br/>這座建築過去曾是雷氏家族的祖業，地下曾開辦跌打藥館，上層則為家族住所。經歷過歲月的洗禮與長期的閒置後，雷氏後人將其捐贈給政府。2012 年，建築完成活化，交由香港浸會大學中醫藥學院負責營運，除了提供中醫療程，地下還設有涼茶鋪與展覽區，開放給公眾參觀。</>,
   5: <>我來到這個叫大同新邨的地方，這個1974年至1976年期間落成的私人屋苑，一共由15幢大廈組成，共提供超過2000個單位，主要為約200呎至400呎的一房至兩房單位，實用率近8成，勻不設窗台。在屋苑落成的時候，還有好些單位是可以看到海景的。<br/><br/>不知客戶的爺爺是不是曾經在這裏生活過呢？</>,
   6: <>港灣豪庭這個大型屋苑的樓下是一個商場，以豪華郵輪為設計概念，走進其中，隨處可見甲板、船舵與欄杆等還原郵輪細節的元素。這個獨特的航海主題並非單純的裝飾，而是為了呼應這片土地的過去——港灣豪庭的原址，前身正是創立於 1920 年代的「香港小輪大角咀船廠」。<br/><br/>在過去大半個世紀裡，這座船廠負責製造與維修無數穿梭維多利亞港的渡輪，見證了香港海上交通的發展。雖然船廠早已結業，並改建為現今的住宅與商場，但設計師將船隻的意象融入商場的角落，讓這段屬於香港渡輪歷史的記憶，以另一種形式保留在居民的日常生活中。</>,
   7: <>當我在街巷間有些失去方向時，一抬頭就看見了橫亙在半空中的大角咀道行車天橋。<br/><br/>對於大角咀的居民或常來這裡的人來說，這條天橋是個極其重要、甚至可以說是賴以認路的地標。大角咀一帶的街道密集且縱橫交錯，要辨別自己所在的位置不容易，但坊間一直有個心照不宣的認路法則——如果在附近迷失方向，只要向著這條天橋走，就一定能重新找回大角咀的核心區域。這條巨大的混凝土巨龍穿梭於高樓與唐樓之間，不僅分流了繁忙的交通，也在無形中成為了這個社區的地理坐標。<br/><br/>此時回憶機有提示彈出來，細心留意，牆角隱藏住特別訊息。</>,
   8: <>站在洋松街與菩提街的交界處，抬頭便能看到極具反差的街景景觀。<br/><br/>一邊是現代感十足的「形品·星寓」，高聳俐落的外觀展現著新一代住宅的精緻與時尚；而斜對角則是帶有歲月痕跡的「麗華商場」，這座老式社區商場走過了幾十年光景，裡面保留著老髮廊、裁縫店與雜貨鋪，默默紀錄著大角咀最真實的街坊日常。<br/><br/>一新一舊、一高一低，兩座風格截然不同的建築就這樣隔街對望，將這個社區的時代交替壓縮在同一個十字路口。站在這個奇妙的交界點，看著新舊建築在陽光下交織出的影子，也讓人迫不及待想走進其中，尋找隱藏在這些歲月縫隙裡的線索。</>,
-  9: <>在前往大角咀的途中，出於職業本能，我搜尋了一些關於這裡的資料。原來香港地名中帶有「咀」字的地方很多，除了大家熟悉的「尖沙咀」和「石塘咀」，還有西貢的「大浪咀」、「白馬咀」，以及港島南部的「鶴咀」。在地理特徵上，「嘴」是指三面環海、向外延伸的陸地，後來民間為了書寫方便，才多以「咀」字代替。<br/><br/>三面環海？大角咀不是只有西面是海嗎？如何出現三面環海？</>,
+  9: <>前往大角咀的途中，出於職業本能，我搜尋了幾張舊地圖。沿著紅線看，一角陸地向外伸出，三面環海。這就是「嘴」的地理特徵。後來人們為了書寫方便，多用「咀」字代替。<br/><br/>大家熟悉的尖沙咀、石塘咀，還有西貢的大浪咀、白馬咀和港島南部的鶴咀，都有個「咀」字。<br/><br/>三面環海？大角咀不是只有西面是海嗎？</>,
 }
 
 const afterdiv = {
-  1: <>看著池塘裡的流泉與假山造景，我不禁想起剛才查到的資料——這片讓大家「樂山樂水」的土地，過去其實是一片汪洋大海，全靠多年的填海工程才變成了今天的陸地與公園。如今波濤洶湧的大海早已找不到一絲蹤跡，在這種滄海桑田的時空交錯感中，我也趕緊加快步伐，前往下一個回憶地點。</>,
+  1: <>看著池塘裡的流泉與假山造景，我不禁想起剛才查到的資料——這片讓大家「樂山樂水」的土地，過去其實是一片汪洋大海，全靠多年的填海工程才變成了今天的陸地與公園。<br/><br/>正要離開，我又想起剛才拼出的四個字——「迎風待月」。原來「迎風」與「待月」之間，還藏著一條隧道。<br/><br/>難得來到這裡，不妨走下去，穿過隧道再回頭望望。這一回，洞口框住了怎樣的風景？</>,
   2: <>詩歌舞街的英文原名 Sycamore Street，指的是無花果樹。但因華人傳統中，「無花無果」被視為不吉利，寓意沒有好結果。為了避開這個不好的意頭，當時的政府官員巧妙地取其諧音，將其翻譯成富含詩意的「詩歌舞街」。這個名字不僅消除了文化禁忌，也為街道增添了一份優雅的格調，反映了香港中西文化交融下獨有的命名智慧。 </>,
-  3: <>大角咀的重建歷程堪稱香港填海史的縮影，從1912起夷平小山丘開闢福全街，1990年代西九龍填海工程，2003年奧運站落成。<br/><br/>亞細亞火油於1906年在香港成立辦事處，大角咀油庫亦為香港戰前主要油庫，位於現在福澤街及角祥街一帶，即為大同船塢的南面。 油庫建有一個大型碼頭，供運油輪停泊。亞細亞火油現為硯殼石油的亞洲公司。</>,
-  4: <>走到大角咀道與荔枝角道的交界處，很難不被路口那座宏偉優雅的「雷生春」吸引目光。這座落成於 1930 年代的一級歷史建築，憑著獨特的四層高貫通式騎樓與古典風格，成為了這區最耀眼的地標。<br/><br/>這座建築過去曾是雷氏家族的祖業，地下曾開辦跌打藥館，上層則為家族住所。經歷過歲月的洗禮與長期的閒置後，雷氏後人將其捐贈給政府。2012 年，建築完成活化，交由香港浸會大學中醫藥學院負責營運，除了提供中醫療程，地下還設有涼茶鋪與展覽區，開放給公眾參觀。<br/><br/>站在這個路口抬頭仰望，看著那些寬闊的走廊與雕花欄杆，依然能感受到濃厚的舊時代氣息。這座由大學經營並融入社區的古蹟，不僅見證了九龍近百年來的變遷，也是所有來到這裡的人絕不會錯過的風景。</>,
+  3: <>大角咀的重建歷程堪稱香港填海史的縮影。從 1912 年起，這裏的小山丘被夷平，開闢了福全街。到了 1990 年代，西九龍填海工程把海岸線推得更遠。1998 年，東涌綫通車，奧運站啟用。<br/><br/>亞細亞火油於1906年在香港成立辦事處，大角咀油庫亦為香港戰前主要油庫，位於現在福澤街及角祥街一帶，即為大同船塢的南面。油庫建有一個大型碼頭，供運油輪停泊。</>,
+  4: <>我站在雷生春的騎樓下，望向馬路對面。回憶機裡，一塊紅色的戲院招牌亮了起來。再抬頭，那裡已經是一幢洋樓。<br/><br/>我再看了一遍那幾張海報。原來，海報拼出來的「好世界」，正是昔日戲院的名字。<br/><br/>與雷生春隔街相望的好世界戲院在 1940 年代開業，曾放映任劍輝和白雪仙主演的《紫釵記》。1972 年，戲院結業，原址重建成今天的好世界洋樓。<br/><br/>電影散場這麼多年，戲院的名字還留在樓上。</>,
   5: <>回憶中忽然閃過一個船塢的模樣。<br/><br/>噢，對了！大同新邨前身是和記黃埔旗下的大同船塢。這片土地的歷史可追溯至 19 世紀。1869 年蘇彝士運河開通後，香港成為歐亞貿易的重要港口，遠洋輪船的停泊與維修需求隨之大增。當時的大角咀擁有獨特的港灣，加上鄰近租界，且對出海域有堅硬海床適合下錨，被認為具備極佳的船務發展優勢。<br/><br/>1871 年，當時的政府拍賣這塊地段並指定作船塢用途，給予長達 999 年的地契年期，以刺激九龍沿岸的航運發展，並支援尖沙咀碼頭的業務。地段最終由史伯公司（W.B. Spratt & Co.）以港幣數百元投得。船塢於 1871 年底動工，1875 年建成，最初命名為「四海船塢」。直到 1880 年，船塢轉售予香港黃埔船塢公司，該區的船塢業務自此全歸於黃埔旗下。<br/><br/>大同船塢經歷了百年的航運興衰。隨著大角咀海岸不斷填海造地，加上香港造船維修業逐漸式微，船塢最終在 1972 年正式結束服務。同年由大昌集團接手，於原址重建為現今的大同新邨。</>,
-  6: <>回憶中忽然閃過疑似是過往的景象。<br/><br/>這個地方曾經名為叫福全鄉，曾是九龍半島西岸一座依山傍海的古老華人聚落，村民昔日多以農耕、捕魚及晒鹽為生。鄉內最著名的地標為建於1881年的洪聖廟，當時廟宇開門見海，是水上人出海前祈求風調雨順的精神寄託。</>,
+  6: <>回憶中忽然閃過疑似是過往的景象。<br/><br/>這個地方曾名為福全鄉，曾是九龍半島西岸一座依山傍海的古老華人聚落，村民昔日多以農耕、捕魚及晒鹽為生。鄉內最著名的地標為建於1881年的洪聖廟，當時廟宇開門見海，是水上人出海前祈求風調雨順的精神寄託。</>,
   7: <>問了舖頭的負責人，原來以上的隱藏訊息是大角咀福全共物的社區藝術創作。</>,
-  8: <>站在洋松街與菩提街的交界處，抬頭便能看到極具反差的街景景觀。<br/><br/>一邊是現代感十足的「形品·星寓」，高聳俐落的外觀展現著新一代住宅的精緻與時尚；而斜對角則是帶有歲月痕跡的「麗華商場」，這座老式社區商場走過了幾十年光景，裡面保留著老髮廊、裁縫店與雜貨鋪，默默紀錄著大角咀最真實的街坊日常。<br/><br/>一新一舊、一高一低，兩座風格截然不同的建築就這樣隔街對望，將這個社區的時代交替壓縮在同一個十字路口。站在這個奇妙的交界點，看著新舊建築在陽光下交織出的影子，也讓人迫不及待想走進其中，尋找隱藏在這些歲月縫隙裡的線索。</>,
+  8: <>如今看似平實的麗華商場，它的原址其實有一段光輝的電影歲月——這裡的前身是「英京戲院」。<br/><br/>英京戲院於 1960 年 10 月 23 日正式開幕，曾是這一帶街坊極其熱鬧的娛樂聚集地。只可惜隨著時代變遷，戲院在 1977 年 9 月 1 日劃下句點，隨後原址拆卸改建成了今天的麗華大廈與商場。有趣的是，即使戲院結業了，當時熱鬧的人流與街頭氣息卻沒有立刻消失，不少小販檔依然在附近的街頭擺賣了很長一段時間，成為老街坊記憶裡獨特的風景。<br/><br/>如今盛極一時的戲院與熱鬧的小販喧囂早已不復存在，只留下改建後的麗華商場，靜靜陪伴著這條街的興衰變遷。</>,
   9: <>沒錯，大角咀除了北面與深水埗接壤外，其餘三面原本都是海洋。但經過政府多年來多次的填海造地，現在的大角咀已經找不到任何原始海岸線的痕跡。如果不是這個地名被保留下來，大概沒有人會想到這裡曾經是一個三面環海的地區吧！<br/><br/>在了解這段歷史的同時，我也抵達了大角咀。地圖上顯示出幾處「回憶鎖匙」所在的地點，看來要將它們全部收集齊全，還需要花上不少時間。</>
 }
 
-const hintsdiv = {
-  1: {
-    1: <>先找到風、水、山、月代表的意思。</>,
-    2: <>請留意牌坊的位置。</>
-  },
-  2: {
-    1: <>請觀察圖片，找出缺失的部分。（你可以截圖至手機在上面）</>,
-    2: <>頭四個數字是 7637</>,
-    3: <></>,
-  },
-  22: {
-    1: <>每一個數字對應一幅壁畫。(從左至右)</>,
-    2: <>請找出每幅壁畫共同擁有的元素。</>
-  },
-  3: {
-    1: <>將手機打側，從兩個方向看畫面，找出當中的英文字。</>,
-    2: <>FIND THE THREE CHARACTER MOVIE HIDDEN IN THE IRON GATE</>,
-    3: <>鐵閘之間代表著不同電影。</>,
-  },
-  4: {
-    1: <>每一張電影海報代表一個字。</>,
-    2: <>X代表著字的結構。</>,
-    3: <>留意著色的部分。</>,
-    4: <>先從中間的海報開始會更容易。</>,
-  },
-  5: {
-    1: <></>,
-    2: <></>
-  },
-  6: {
-    1: <></>,
-    2: <></>
-  },
-  7: {
-    1: <>請嘗試以小朋友的角度看看。</>,
-    2: <>請尋找色彩繽紛的地方。</>,
-    3: <>請尋找對應的小人物及零件 (時間: 尋找時鐘/ 尋找目標人物)。</>
-  },
-  8: {
-    1: <>請找到琴鍵代表的小朋友圖案。</>,
-    2: <></>,
-    3: <>每一個小朋友代表一個音符。</>,
-  },
-  9: {
-    1: <>請查看地圖，對比現今及舊時的大角咀。</>,
-    2: <>答案是東面、南面及西面。</>
-  },
-}
-
-/**
- * Radio Button Group Component
- * Identical to regular action-buttons, shaded blue when selected.
- */
-function RadioGroup({ config, onInteract }) {
-  const [selectedKey, setSelectedKey] = useState(config.defaultValue || null);
-
-  return (
-    <div className="radio-group" role="radiogroup" aria-label={config.ariaLabel || '選擇答案'} style={{ zIndex: config.z || 2 }}>
-      {Object.entries(config.buttons || {}).map(([key, btn]) => {
-        const isSelected = selectedKey === key;
-        const bgImage = btn.image
-          ? `url(${btn.image.startsWith('/') ? btn.image : `/${btn.image}`})`
-          : undefined;
-
-        return (
-          <button
-            key={`radio-${key}`}
-            type="button"
-            role="radio"
-            aria-checked={isSelected}
-            aria-label={btn.ariaLabel || btn.label || `選項 ${key}`}
-            className={`action-button radio-button ${isSelected ? 'is-selected' : ''}`}
-            onClick={() => {
-              setSelectedKey(key);
-              onInteract?.();
-              if (btn.func) btn.func(key);
-            }}
-            style={{
-              left: `${(btn.x / BASE_WIDTH) * 100}%`,
-              top: `${(btn.y / BASE_HEIGHT) * 100}%`,
-              width: `${(btn.w / BASE_WIDTH) * 100}%`,
-              height: `${(btn.h / BASE_HEIGHT) * 100}%`,
-              zIndex: btn.z || config.z || 2,
-              backgroundImage: bgImage,
-              backgroundSize: bgImage ? '100% 100%' : undefined,
-              backgroundPosition: 'center',
-              backgroundRepeat: 'no-repeat',
-            }}
-          >
-            {btn.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/**
- * Checkboxes Group Component
- * Allows multi-select, reuses identical CSS as radio buttons (shaded blue when selected)
- */
-function CheckboxesGroup({ config, onInteract }) {
-  // Store selected IDs in a Set: e.g. ['1', '2']
-  const [selectedKeys, setSelectedKeys] = useState(
-    new Set(config.defaultValues ? config.defaultValues.map(String) : [])
-  );
-
-  const toggleKey = (key, btn) => {
-    onInteract?.();
-    const next = new Set(selectedKeys);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    setSelectedKeys(next);
-    config.onChange?.(Array.from(next));
-    btn.func?.(key, next.has(key));
-  };
-
-  return (
-    <div className="radio-group checkboxes-group" role="group" aria-label={config.ariaLabel || '多選答案'} style={{ zIndex: config.z || 2 }}>
-      {Object.entries(config.buttons || {}).map(([key, btn]) => {
-        const isSelected = selectedKeys.has(key);
-        const bgImage = btn.image
-          ? `url(${btn.image.startsWith('/') ? btn.image : `/${btn.image}`})`
-          : undefined;
-
-        return (
-          <button
-            key={`checkbox-${key}`}
-            type="button"
-            role="checkbox"
-            aria-checked={isSelected}
-            aria-label={btn.ariaLabel || btn.label || `選項 ${key}`}
-            className={`action-button radio-button ${isSelected ? 'is-selected' : ''}`}
-            onClick={() => toggleKey(key, btn)}
-            style={{
-              left: `${(btn.x / BASE_WIDTH) * 100}%`,
-              top: `${(btn.y / BASE_HEIGHT) * 100}%`,
-              width: `${(btn.w / BASE_WIDTH) * 100}%`,
-              height: `${(btn.h / BASE_HEIGHT) * 100}%`,
-              zIndex: btn.z || config.z || 2,
-              backgroundImage: bgImage,
-              backgroundSize: bgImage ? '100% 100%' : undefined,
-              backgroundPosition: 'center',
-              backgroundRepeat: 'no-repeat',
-            }}
-          >
-            {btn.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function WheelColumn({ items, value, onChange, loop = true }) {
+function WheelColumn({ items, value, onChange, label, loop = true }) {
   const ITEM_HEIGHT = 44;
   const VISIBLE_ITEMS = 5;
   const containerRef = useRef(null);
@@ -247,13 +104,11 @@ function WheelColumn({ items, value, onChange, loop = true }) {
   const repeatedItems = loop ? [...items, ...items, ...items] : items;
   const offset = loop ? items.length : 0;
 
-  // Set initial position
-  useEffect(() => {
-    if (containerRef.current) {
-      const targetIndex = items.indexOf(value) + offset;
-      containerRef.current.scrollTop = targetIndex * ITEM_HEIGHT;
-    }
-  }, []);
+  // Align before the panel is painted. A live value change must not restart a flick.
+  const [initialTop] = useState(() => (items.indexOf(value) + offset) * ITEM_HEIGHT);
+  useLayoutEffect(() => {
+    containerRef.current.scrollTop = initialTop;
+  }, [initialTop]);
 
   // Attach global mousemove / mouseup listeners for desktop dragging
   useEffect(() => {
@@ -392,7 +247,14 @@ function WheelColumn({ items, value, onChange, loop = true }) {
   return (
     <div
       ref={containerRef}
-      className="wheel"
+      className="wheel" role="spinbutton" tabIndex={0} aria-label={label}
+      aria-valuemin={items[0]} aria-valuemax={items.at(-1)} aria-valuenow={value}
+      onKeyDown={e=>{
+        if (e.key==='ArrowUp' || e.key==='ArrowDown') {
+          e.preventDefault();
+          e.currentTarget.scrollBy({top:(e.key==='ArrowUp'?-1:1)*ITEM_HEIGHT});
+        }
+      }}
       onScroll={handleScroll}
       onMouseDown={handleMouseDown}
       onDragStart={(e) => e.preventDefault()}
@@ -460,24 +322,13 @@ function WheelColumn({ items, value, onChange, loop = true }) {
 function WheelTimePicker({ config, onChange }) {
   const ITEM_HEIGHT = 44; // Height of each number row in pixels
   const VISIBLE_ITEMS = 5; // How many items visible at once (must be odd)
-  const [hour, setHour] = useState(config.defaultHour || 12);
-  const [minute, setMinute] = useState(config.defaultMinute || 0);
+  const {hour, minute} = config;
 
   const hours = Array.from({ length: 12 }, (_, i) => i + 1); // 1 to 12
   const minutes = Array.from({ length: 60 }, (_, i) => i);   // 0 to 59
 
-  const handleHourChange = (newHour) => {
-    setHour(newHour);
-    if (onChange) onChange({ hour: newHour, minute });
-  };
-
-  const handleMinuteChange = (newMinute) => {
-    setMinute(newMinute);
-    if (onChange) onChange({ hour, minute: newMinute });
-  };
-
   return (
-    <div
+    <div className="time-wheels"
       style={{
         position: 'absolute',
         left: `${(config.x / BASE_WIDTH) * 100}%`,
@@ -521,191 +372,33 @@ function WheelTimePicker({ config, onChange }) {
         }}
       />
 
+      <span className="clock-colon" aria-hidden="true">∶</span>
       {/* Hour Column */}
       <WheelColumn
-        items={hours}
+        items={hours} label="小時"
         value={hour}
-        onChange={handleHourChange}
+        onChange={hour=>onChange({hour})}
       />
 
       {/* Minute Column */}
       <WheelColumn
-        items={minutes}
+        items={minutes} label="分鐘"
         value={minute}
-        onChange={handleMinuteChange}
+        onChange={minute=>onChange({minute})}
       />
     </div>
   );
 }
 
-/**
- * Infinite Generator & Slot Drag-and-Drop Component
- * (Plus sign badge removed)
- */
-function GeneratorsGroup({ config, stageRef }) {
-  const [slotItems, setSlotItems] = useState({});
-  const [dragState, setDragState] = useState(null);
-
-  const startDrag = (sourceType, originSlotId, itemData, e) => {
-    e.stopPropagation();
-    e.target.setPointerCapture(e.pointerId);
-
-    const stageRect = stageRef.current.getBoundingClientRect();
-    const initX = sourceType === 'gen' ? itemData.x : config.slots[originSlotId].x;
-    const initY = sourceType === 'gen' ? itemData.y : config.slots[originSlotId].y;
-
-    setDragState({
-      source: sourceType,
-      originSlotId: originSlotId,
-      image: itemData.image,
-      x: initX,
-      y: initY,
-      initX,
-      initY,
-      startX: e.clientX,
-      startY: e.clientY,
-      stageW: stageRect.width,
-      stageH: stageRect.height,
-    });
-  };
-
-  const handlePointerMove = (e) => {
-    if (!dragState) return;
-
-    const deltaX = ((e.clientX - dragState.startX) / dragState.stageW) * BASE_WIDTH;
-    const deltaY = ((e.clientY - dragState.startY) / dragState.stageH) * BASE_HEIGHT;
-
-    setDragState((prev) => ({
-      ...prev,
-      x: prev.initX + deltaX,
-      y: prev.initY + deltaY,
-    }));
-  };
-
-  const handlePointerUp = (e) => {
-    if (!dragState) return;
-    try {
-      e.target.releasePointerCapture(e.pointerId);
-    } catch {}
-
-    const { source, originSlotId, image, x, y } = dragState;
-
-    let targetSlotId = null;
-    let minDistance = Infinity;
-
-    Object.entries(config.slots).forEach(([slotId, slotCoords]) => {
-      const dist = Math.hypot(slotCoords.x - x, slotCoords.y - y);
-      if (dist < minDistance) {
-        minDistance = dist;
-        targetSlotId = Number(slotId);
-      }
-    });
-
-    const SNAP_RADIUS = 125;
-
-    setSlotItems((prev) => {
-      const next = { ...prev };
-
-      // Remove from source slot if dragged from a slot
-      if (source === 'slot' && originSlotId !== null) {
-        delete next[originSlotId];
-      }
-
-      // If dropped onto a slot, replace/set item
-      if (targetSlotId !== null && minDistance < SNAP_RADIUS) {
-        next[targetSlotId] = {
-          id: Date.now(),
-          image: image,
-        };
-      }
-
-      return next;
-    });
-    setDragState(null);
-  };
-
-  return (
-    <div
-      className="generators-container"
-      style={{ zIndex: config.z || 2 }}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-    >
-      {/* 1. Target Slots */}
-      {Object.entries(config.slots).map(([slotId, slot]) => (
-        <div
-          key={`slot-${slotId}`}
-          className="slot-target"
-          style={{
-            left: `${(slot.x / BASE_WIDTH) * 100}%`,
-            top: `${(slot.y / BASE_HEIGHT) * 100}%`,
-            width: `${(config.w / BASE_WIDTH) * 100}%`,
-            height: `${(config.h / BASE_HEIGHT) * 100}%`,
-          }}
-        />
-      ))}
-
-      {/* 2. Items currently placed in Slots */}
-      {Object.entries(slotItems).map(([slotId, item]) => {
-        if (dragState?.source === 'slot' && String(dragState.originSlotId) === String(slotId)) {
-          return null;
-        }
-
-        const slot = config.slots[slotId];
-        if (!slot) return null;
-
-        return (
-          <div
-            key={`slot-item-${slotId}`}
-            data-slot-id={slotId}
-            className="generator-item slotted-item"
-            onPointerDown={(e) => startDrag('slot', slotId, item, e)}
-            style={{
-              left: `${(slot.x / BASE_WIDTH) * 100}%`,
-              top: `${(slot.y / BASE_HEIGHT) * 100}%`,
-              width: `${(config.w / BASE_WIDTH) * 100}%`,
-              height: `${(config.h / BASE_HEIGHT) * 100}%`,
-              backgroundImage: `url(${item.image})`,
-            }}
-          />
-        );
-      })}
-
-      {/* 3. The Generator Spawners (Plus sign removed) */}
-      {Object.entries(config.gen || {}).map(([genId, genData]) => (
-        <div
-          key={`gen-${genId}`}
-          className="generator-spawner"
-          onPointerDown={(e) => startDrag('gen', null, genData, e)}
-          style={{
-            left: `${(genData.x / BASE_WIDTH) * 100}%`,
-            top: `${(genData.y / BASE_HEIGHT) * 100}%`,
-            width: `${(config.w / BASE_WIDTH) * 100}%`,
-            height: `${(config.h / BASE_HEIGHT) * 100}%`,
-            backgroundImage: `url(${genData.image})`,
-          }}
-        />
-      ))}
-
-      {/* 4. Active Dragging Floating Clone */}
-      {dragState && (
-        <div
-          className="generator-item is-dragging"
-          style={{
-            left: `${(dragState.x / BASE_WIDTH) * 100}%`,
-            top: `${(dragState.y / BASE_HEIGHT) * 100}%`,
-            width: `${(config.w / BASE_WIDTH) * 100}%`,
-            height: `${(config.h / BASE_HEIGHT) * 100}%`,
-            backgroundImage: `url(${dragState.image})`,
-          }}
-        />
-      )}
-    </div>
-  );
+function App(props) {
+  const [run,newGame]=useState(0);
+  // Unmount the whole run, including open dialogs, timers and puzzle drafts.
+  return <Game key={run} {...props} fresh={run>0} restart={()=>newGame(n=>n+1)}/>;
 }
 
-function App({ locationProvider = navigator.geolocation }) {
+const districtIntro = {id:9,label:'大角咀',scene:journey(9).arrival};
+
+function Game({ fresh, restart, ...options }) {
   const audioCtxRef = useRef(null);
   useEffect(() => {
     return () => {
@@ -715,15 +408,21 @@ function App({ locationProvider = navigator.geolocation }) {
     };
   }, []);
 
-  // Round 5: optional, quiet game feedback (no new artwork or screen controls).
-  // AudioContext is created only after an actual user gesture; unsupported devices fall back silently.
-  const playUiCue = (kind = 'tap') => {
+  // Prepare on a real button press so first-time audio setup doesn't overlap
+  // the first iris frame. Touch browsers may require a further resume on click.
+  const prepareAudio = () => {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      if (!audioCtxRef.current) audioCtxRef.current = new Ctx();
-      const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') void ctx.resume();
+      if (!Ctx) return null;
+      const ctx = audioCtxRef.current ??= new Ctx();
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') void ctx.resume().catch(()=>{});
+      return ctx;
+    } catch { return null; }
+  };
+  const playUiCue = (kind = 'tap') => {
+    try {
+      const ctx = prepareAudio();
+      if (!ctx) return;
       const now = ctx.currentTime;
       const frequency = kind === 'collect' ? 660 : kind === 'clue' ? 510 : kind === 'close' ? 330 : 420;
       const osc = ctx.createOscillator();
@@ -750,46 +449,111 @@ function App({ locationProvider = navigator.geolocation }) {
     tactileCue(kind);
     callback?.();
   };
-  const [guide, setGuide] = useState(0);
   const reduced = useReducedMotion();
-  const [currentSceneId, setCurrentSceneId] = useState(1);
-  const [taskId, setTaskId] = useState(9);
-
-  const [turning, setTurning] = useState(false);
+  const demo = import.meta.env.MODE === 'demo' && Boolean(options.DemoMenu);
+  const locationProvider = demo ? options.locationProvider : navigator.geolocation;
+  const [progress]=useState(()=>openProgress(demo));
+  const [initial]=useState(()=>{
+    const saved=progress.initial;
+    if (!demo || fresh) return saved;
+    const {demoPuzzle,demoStation}=options;
+    const direct=puzzleIds.includes(demoPuzzle);
+    if (!direct && !INITIAL_TASKS[demoStation]) return saved;
+    const stop=direct ? Math.floor(demoPuzzle/10) : demoStation;
+    return {...saved,scene:direct ? demoPuzzle : 5,station:stop===9 ? 0 : stop,
+      completed:{...saved.completed,9:stop!==9},page:0,guide:3};
+  });
+  const [station,setStation]=useState(initial.station);
+  useLayoutEffect(()=>{
+    if (demo) locationProvider.select(station);
+  },[demo,station,locationProvider]);
+  const [currentSceneId, setCurrentSceneId] = useState(initial.scene);
+  const [bookmark,setBookmark]=useState({scene:initial.scene,page:initial.page});
+  useEffect(() => {
+    // Only fetch the next puzzle while reading its story, never the full set.
+    const chapter = journey(Math.floor(currentSceneId/10));
+    // Start the shared image before the lazy map renderer and street sheet.
+    if (SCENES[currentSceneId]?.isMap) preload(engravings,{as:'image',fetchPriority:'high'});
+    // Let the second guide's illustrated headings load while reading the first.
+    if (currentSceneId===2) preload(artwork('/1_5.png'),{as:'image',fetchPriority:'low'});
+    if (puzzleIds.includes(currentSceneId)) preload(artwork('/cor.png'),{as:'image'});
+    if ((currentSceneId===chapter.story && !chapter.puzzle) ||
+        (puzzleIds.includes(currentSceneId) && currentSceneId!==21)) {
+      for (const src of ['/journey/reward.webp','/harbour/collection.webp',artwork(pieceArt(Math.floor(currentSceneId/10)))]) {
+        preload(src,{as:'image',fetchPriority:'low'});
+      }
+    }
+    const next = currentSceneId===23 ? 22 : currentSceneId===chapter.story ? chapter.puzzle : null;
+    if (currentSceneId===59) preload('/harbour/dock.webp',{as:'image',fetchPriority:'low'});
+    if (puzzles[next]?.file) {
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.decoding = 'async';
+      image.src = artwork('/'+puzzles[next].file+'.png');
+    }
+  },[currentSceneId]);
+  const taskId = currentSceneId===22 ? 22 : Math.floor(currentSceneId/10);
+  const [guide, setGuide] = useState(initial.guide);
+  const [iris, setIris] = useState(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const { coords: userCoords, reason, request } = useWebLocation(currentSceneId === 5, locationProvider);
+  const { coords: userCoords, reason, request } = useWebLocation(currentSceneId === 5 || (!demo && currentSceneId === 81), locationProvider);
 
-  const [textboxValue, setTextboxValue] = useState('');
-  const [timeText, setTimeText] = useState('12:00');
-  const [selectedModes, setSelectedModes] = useState([]);
-  const [afterdivid, setafterdivid] = useState(9);
+  const [timeText, setTimeText] = useState(initial.time);
+  const [drafts, setDrafts] = useState(initial.drafts);
+  const saveDraft = (id, draft) => setDrafts(prev => ({ ...prev, [id]: draft }));
+  const [afterdivid, setafterdivid] = useState(initial.after);
 
-  const stageRef = useRef(null);
   const harbourPlayer = useRef(null);
 
-  const [completed, setCompleted] = useState({});
-  const complete = id => setCompleted(prev => prev[id] ? prev : { ...prev, [id]: true });
-  const [currentOverlayId, setCurrentOverlayId] = useState(null);
+  const [completed, setCompleted] = useState(initial.completed);
+  // In the demo a station can be visited without having solved the compass.
+  const [compassEarned,setCompassEarned] = useState(initial.compassEarned);
+  const saveStatus=useSyncExternalStore(progress.subscribe,progress.getStatus);
+  // Save on committed changes, without depending on a mobile unload event.
+  useLayoutEffect(()=>{
+    progress.save({scene:resumeScene(bookmark.scene,afterdivid), page:bookmark.page,
+      after:afterdivid, completed, compassEarned, drafts, time:timeText, guide, station});
+  },[progress,bookmark,afterdivid,completed,compassEarned,drafts,timeText,guide,station]);
+  const resetGame=()=>{
+    if (!progress.reset() && saveStatus!=='unavailable') return false;
+    restart();
+    return true;
+  };
+  const earnPiece=id=>{
+    setafterdivid(id);
+    if (id===9) setCompassEarned(true);
+    setCompleted(prev=>prev[id] ? prev : {...prev,[id]:true});
+    setDrafts({});
+    setBookmark({scene:9});
+  };
+  const [activeOverlay, setActiveOverlay] = useState(null);
+  const currentOverlayId=activeOverlay?.id ?? null;
 
   const [helpTip, setHelpTip] = useState('');
   const teachingMap = currentSceneId === 5 && guide < 3;
-  const openOverlay = (id) => {
+  const openOverlay = (id,origin) => {
     setHelpTip('');
-    setCurrentOverlayId(id);
+    setActiveOverlay({id,origin});
   };
   const closeOverlay = useCallback(() => {
     if (currentSceneId === 5 && ((guide === 1 && currentOverlayId === 2) || (guide === 2 && currentOverlayId === 4))) {
       setGuide(guide + 1);
+      // Finish GPS guidance and bookmark the prologue together. Its final
+      // page returns to the live map for the district check and compass.
+      if (guide === 2 && !demo && !compassEarned) {
+        setBookmark({scene:7});
+        setCurrentSceneId(7);
+      }
     }
     playUiCue('close');
-    setCurrentOverlayId(null);
-  }, [currentSceneId, guide, currentOverlayId]);
+    setActiveOverlay(null);
+  }, [currentSceneId, guide, currentOverlayId, demo, compassEarned]);
 
   // Let keyboard / assistive-technology users dismiss the existing overlay.
   useEffect(() => {
     if (currentOverlayId === null) return;
     const onKeyDown = (event) => {
-      if (event.key === 'Escape' && !event.target.closest?.('.hkv-film')) {
+      if (event.key === 'Escape' && !event.target.closest?.('dialog')) {
         event.preventDefault();
         closeOverlay();
       }
@@ -802,18 +566,40 @@ function App({ locationProvider = navigator.geolocation }) {
   const [blackFade, setBlackFade] = useState({ opacity: 1, duration: 0 });
   const [crossfade, setCrossfade] = useState(null);
 
-  const { text: statusText, activeTask, inside } = locationStatus(userCoords, completed[9]);
+  const { status, activeTask, inside, entryId, entryFor, stationsOpen } = explorationState(userCoords, {
+    guide, completed, updating: !!reason, ...(demo && {demo}),
+  });
+  const pianoLocked = !demo && currentSceneId===81 && crossfade?.toId!==9 && activeTask?.id!==8;
+  const entryTarget = useRef(null);
+  useLayoutEffect(()=>{
+    entryTarget.current = entryId;
+  },[entryId]);
+  // Discard an open hint on loss of GPS before the next paint.
+  if (pianoLocked && currentOverlayId) setActiveOverlay(null);
 
   const goToScene = (sceneId, transition = 'default', time = 600) => {
     if (reduced) transition = 'default';
     if (isTransitioning) return;
-    const turnPage = (SCENES[currentSceneId]?.arrival && sceneId === currentSceneId + 9) ||
-      (currentSceneId === 9 && (sceneId === 8 || sceneId === 58));
-    setTurning(Boolean(turnPage));
+    setBookmark({scene:sceneId});
+    // Request the four stills under the shutter after the movie, so they
+    // never compete with playback or load on a visit to the map alone.
+    if (sceneId===51) {
+      for (const {src} of filmFrames) preload(src,{as:'image'});
+    }
+    if (SCENES[sceneId]?.story && sceneId!==59) preload(artwork('/alpha-v4-1/intro-bg.png'),{as:'image'});
+    const useLens = SCENES[sceneId]?.arrival || (SCENES[currentSceneId]?.arrival && sceneId === currentSceneId + 9) ||
+      (puzzleIds.includes(currentSceneId) && sceneId === previousPuzzlePage(currentSceneId)) ||
+      puzzleIds.includes(sceneId) || sceneId===57 || (currentSceneId === 9 && (sceneId === 8 || sceneId === 58)) ||
+      (sceneId===9 && SCENES[currentSceneId]?.story);
+    if (transition === 'fade' && useLens) {
+      setIsTransitioning(true);
+      setIris(sceneId);
+      return;
+    }
     const durationMs = time <= 20 ? time * 1000 : time;
 
     if (transition === 'fade') {
-      const halfTime = turnPage ? 360 : durationMs / 2;
+      const halfTime = durationMs / 2;
       setIsTransitioning(true);
       setBlackFade({ opacity: 0, duration: halfTime });
 
@@ -824,7 +610,7 @@ function App({ locationProvider = navigator.geolocation }) {
         setTimeout(() => {
           setIsTransitioning(false);
           setBlackFade({ opacity: 1, duration: 0 });
-        }, turnPage ? 440 : halfTime);
+        }, halfTime);
       }, halfTime);
     } else if (transition === 'crossfade') {
       setIsTransitioning(true);
@@ -852,17 +638,9 @@ function App({ locationProvider = navigator.geolocation }) {
   };
 
   const playpiano = (note) => {
-    // 3. Lazy initialize AudioContext on the first user interaction
-    if (!audioCtxRef.current) {
-      audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
-    }
-
-    const audioCtx = audioCtxRef.current;
-
-    // Resume context if browser put it in 'suspended' state
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
+    if (!demo && (document.hidden || entryTarget.current!==8)) return;
+    const audioCtx = prepareAudio();
+    if (!audioCtx) return;
 
     // Parse note pitch and octave (defaults to octave 4 if omitted)
     const match = String(note).trim().match(/^([A-Ga-g][#b]?)([4-5])?$/);
@@ -896,7 +674,8 @@ function App({ locationProvider = navigator.geolocation }) {
 
     // 2. Piano envelope
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.7, now + 0.015);
+    // Leave headroom for simultaneous notes and overlapping decays.
+    gain.gain.exponentialRampToValueAtTime(0.21, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
 
     osc1.connect(gain);
@@ -914,44 +693,104 @@ function App({ locationProvider = navigator.geolocation }) {
       osc2.disconnect();
       gain.disconnect();
     };
+    // A hint can be closed, replayed or interrupted by a lost GPS fix.
+    return () => {
+      const time = audioCtx.currentTime;
+      gain.gain.cancelScheduledValues(time);
+      gain.gain.setTargetAtTime(0, time, 0.008);
+    };
   };
 
   // Game scenes
-  // Task 9 opens the district. Only the eight location tasks have pieces.
-  const collected = Object.entries(completed)
-    .filter(([id, done]) => done && id !== '9')
-    .map(([id]) => id);
+  const collected = collectedPieces(completed,compassEarned);
 
-  const startTask = inside && !completed[9] ? {id:9,label:'大角咀',scene:journey(9).arrival} : activeTask;
-  const destination = startTask && !completed[startTask.id] ? startTask : null;
-  const enter = () => {
-    if (!destination || guide < 3 || isTransitioning) return;
-    setTextboxValue('');
-    setSelectedModes([]);
+  const [entryArt,setEntryArt] = useState();
+  useEffect(()=>{
+    if (currentSceneId%10!==0 || entryArt!==undefined) return;
+    let active=true;
+    arrivalArt(currentSceneId/10).then(art=>{ if (active) setEntryArt(art); });
+    return ()=>{ active=false; };
+  },[currentSceneId,entryArt]);
+  const [loadingEntry,setLoadingEntry] = useState(false);
+  const upcoming = currentSceneId === 5 && guide === 3 && !loadingEntry && entryId;
+  useEffect(()=>{
+    if (!upcoming) return;
+    const timer=setTimeout(()=>arrivalArt(upcoming),180);
+    return ()=>clearTimeout(timer);
+  },[upcoming]);
+  const previewStop = demo && (id => {
+    if (isTransitioning || currentOverlayId || loadingEntry) return;
+    // Choosing the current station again recentres a simulated walk, too.
+    const place = next => next === station ? locationProvider.select(next) : setStation(next);
+    const shortcut = puzzleIds.includes(id) || id===59 || id===69;
+    if (shortcut && id===currentSceneId) return;
+    setDrafts({});
+    if (id === 'home') {
+      goToScene(1, 'fade', 420);
+      return;
+    }
+    if (shortcut) {
+      place(id===91 ? 0 : Math.floor(id/10));
+      setTimeText('12:00');
+      setGuide(3);
+      setCompleted(prev => ({ ...prev, 9: id!==91 }));
+      goToScene(id,'fade');
+      return;
+    }
+    const stop = id >= 1 && id <= 8;
+    place(stop ? id : 0);
+    setGuide(id === 0 ? 0 : 3);
+    setCompleted(prev => ({ ...prev, 9: stop }));
+    if (currentSceneId !== 5) goToScene(5, 'fade', 420);
+  });
+  // Move the simulator only after the shutter covers the map. Dismissing a
+  // preview or cancelling a load must leave the walking position untouched.
+  const pendingDemoStop = useRef(null);
+  useLayoutEffect(()=>{
+    const stop = pendingDemoStop.current;
+    if (!demo || !stop || currentSceneId!==stop.scene) return;
+    pendingDemoStop.current=null;
+    if (station===stop.id) locationProvider.select(stop.id);
+    else setStation(stop.id);
+  },[demo,currentSceneId,station,locationProvider]);
+  const enter = async destination => {
+    if (!destination || guide < 3 || isTransitioning || loadingEntry) return;
+    setLoadingEntry(true);
+    let timer;
+    const art = await Promise.race([arrivalArt(destination.id),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve(null),7000);})]);
+    clearTimeout(timer);
+    setLoadingEntry(false);
+    if (document.hidden || entryTarget.current!==entryId) return;
+    if (destination.id!==entryId) {
+      if (!demo) return;
+      pendingDemoStop.current=destination;
+    }
+    setEntryArt(art);
+    setDrafts({});
     setTimeText('12:00');
-    setTaskId(destination.id);
     goToScene(destination.scene,'fade',700);
   };
   const chapter = id => {
-    const {arrival,story,puzzle} = journey(id);
+    const {arrival,story,puzzle,screening,history} = journey(id);
     return {
       [arrival]: { arrival:id, next:()=>goToScene(story,'fade',800) },
-      [story]: { story:beforediv[id], next:()=>{
-        if (puzzle) goToScene(puzzle,'fade',560);
+      [story]: { story:beforediv[id], resumePuzzle:Boolean(drafts[puzzle]), next:()=>{
+        if (puzzle) goToScene(screening ?? puzzle,'fade',560);
         else {
-          setafterdivid(id);
+          earnPiece(id);
           goToScene(9,'fade',500);
         }
       } },
+      ...(screening && {
+        [screening]: {player:harbourPlayer, onContinue:()=>goToScene(puzzle,'fade')},
+        [history]: {onContinue:()=>goToScene(5,'fade',800)},
+      }),
     };
   };
   const SCENES = {
     ...Object.assign({}, ...[1,2,3,4,5,6,7,8,9].map(chapter)),
     23: { /* first Sycamore answer, key only */ },
-    58: {
-      player:harbourPlayer,
-      onContinue:()=>goToScene(5,'fade',800),
-    },
     1: {
       wallpaper: '/1_1.png',
       divs: {
@@ -983,7 +822,7 @@ function App({ locationProvider = navigator.geolocation }) {
         1: {
           type: 'button',
           x: 213, y: 1374, w: 474, h: 138,
-          func: () => goToScene(7, 'fade', 1000),
+          func: () => goToScene(demo ? 7 : 3, 'fade', 1000),
         },
         2: {
           type: 'button',
@@ -1000,7 +839,7 @@ function App({ locationProvider = navigator.geolocation }) {
             image: '/map_bottom.png',
             label: `繼續…`,
             x: 191, y: 1348, w: 524, h: 170, z: 2,
-            func: () => goToScene(3, 'fade', 1000),
+            func: () => goToScene(demo ? 3 : 5, 'fade', 1000),
           },
         2: {
             type: 'paragraph',
@@ -1043,7 +882,6 @@ function App({ locationProvider = navigator.geolocation }) {
             label: `繼續…`,
             x: 191, y: 1348, w: 524, h: 170, z: 2,
             func: () => {
-              setTextboxValue("");
               goToScene(5, 'fade', 800);
             },
           },
@@ -1063,479 +901,7 @@ function App({ locationProvider = navigator.geolocation }) {
       wallpaper: '/cor.png',
       divs: {},
     },
-    11: {
-      wallpaper: '/10_2.png',
-      divs: {
-        1: {
-          type: 'generators',
-          w: 80, h: 80, z: 3,
-          slots: {
-            1: { x: 65, y: 431 },
-            2: { x: 170, y: 431 },
-            3: { x: 655, y: 431 },
-            4: { x: 760, y: 431 },
-            5: { x: 60, y: 935 },
-            6: { x: 165, y: 935 },
-            7: { x: 650, y: 935 },
-            8: { x: 755, y: 935 },
-            9: { x: 305, y: 658 },
-            10: { x: 410, y: 658 },
-            11: { x: 515, y: 658 },
-          },
-          gen: {
-            1: { image: '/1w1.png', x: 30, y: 1150 },
-            2: { image: '/1w2.png', x: 115, y: 1150 },
-            3: { image: '/1w3.png', x: 200, y: 1150 },
-            4: { image: '/1w4.png', x: 285, y: 1150 },
-            5: { image: '/1w5.png', x: 370, y: 1150 },
-            6: { image: '/1w6.png', x: 455, y: 1150 },
-            7: { image: '/1w7.png', x: 540, y: 1150 },
-            8: { image: '/1w8.png', x: 625, y: 1150 },
-            9: { image: '/1w9.png', x: 710, y: 1150 },
-            10: { image: '/1w10.png', x: 795, y: 1150 },
-            11: { image: '/1w11.png', x: 30, y: 1250 },
-            12: { image: '/1w12.png', x: 115, y: 1250 },
-            13: { image: '/1w13.png', x: 200, y: 1250 },
-            14: { image: '/1w14.png', x: 285, y: 1250 },
-            15: { image: '/1w15.png', x: 370, y: 1250 },
-            16: { image: '/1w16.png', x: 455, y: 1250 },
-            17: { image: '/1w17.png', x: 540, y: 1250 },
-            18: { image: '/1w18.png', x: 625, y: 1250 },
-            19: { image: '/1w19.png', x: 710, y: 1250 },
-            20: { image: '/1w20.png', x: 795, y: 1250 },
-          },
-        },
-        2: { 
-          type: 'button',
-          x: 278, y: 1383, w: 534, h: 160, z: 1,
-          func: () => {
-            const cor = document.querySelector('[data-slot-id="1"]')?.style.backgroundImage.includes('/1w10.png') &&
-              document.querySelector('[data-slot-id="2"]')?.style.backgroundImage.includes('/1w2.png') &&
-              document.querySelector('[data-slot-id="3"]')?.style.backgroundImage.includes('/1w10.png') &&
-              document.querySelector('[data-slot-id="4"]')?.style.backgroundImage.includes('/1w11.png') &&
-              document.querySelector('[data-slot-id="9"]')?.style.backgroundImage.includes('/1w10.png') &&
-              document.querySelector('[data-slot-id="10"]')?.style.backgroundImage.includes('/1w13.png') &&
-              document.querySelector('[data-slot-id="11"]')?.style.backgroundImage.includes('/1w16.png') &&
-              document.querySelector('[data-slot-id="5"]')?.style.backgroundImage.includes('/1w17.png') &&
-              document.querySelector('[data-slot-id="6"]')?.style.backgroundImage.includes('/1w20.png') &&
-              document.querySelector('[data-slot-id="7"]')?.style.backgroundImage.includes('/1w4.png') &&
-              document.querySelector('[data-slot-id="8"]')?.style.backgroundImage.includes('/1w8.png');
-            if (cor) {
-              setafterdivid(1);
-              goToScene(9, 'crossfade', 800);
-            }
-            else {
-              openOverlay(1);
-            }
-          },
-        },
-        3: { 
-          type: 'button',
-          x: 775, y: 61, w: 94, h: 88, z: 1,
-          func: () => {
-            openOverlay(4);
-          },
-        },
-        4: { 
-          type: 'button',
-          x: 77, y: 1389, w: 154, h: 139, z: 1,
-          func: () => {
-            openOverlay(5);
-          },
-        },
-      },
-    },
-    21: {
-      wallpaper: '/20_2.png',
-      divs: {
-        1: {
-          type: 'textbox',
-          x: 65, y: 1220, w: 765, h: 116, z: 3,
-          placeholder: '請在此輸入答案…',
-          value: textboxValue,
-          onChange: (e) => setTextboxValue(e.target.value),
-        },
-        2: { 
-          type: 'button',
-          x: 278, y: 1383, w: 534, h: 160, z: 1,
-          func: () => {
-            if (textboxValue=="76374760") {
-              setTextboxValue("");
-              setTaskId(22);
-
-              goToScene(23, 'crossfade', 800);
-            }
-            else {
-              openOverlay(1);
-            }
-          },
-        },
-        3: { 
-          type: 'button',
-          x: 775, y: 61, w: 94, h: 88, z: 1,
-          func: () => {
-            openOverlay(4);
-          },
-        },
-        4: { 
-          type: 'button',
-          x: 77, y: 1389, w: 154, h: 139, z: 1,
-          func: () => {
-            openOverlay(5);
-          },
-        },
-      },
-    },
-    22: {
-      wallpaper: '/20_3.png',
-      divs: {
-        1: {
-          type: 'textbox',
-          x: 65, y: 1175, w: 765, h: 116, z: 3,
-          placeholder: '請在此輸入答案…',
-          value: textboxValue,
-          onChange: (e) => setTextboxValue(e.target.value),
-        },
-        2: { 
-          type: 'button',
-          x: 278, y: 1383, w: 534, h: 160, z: 1,
-          func: () => {
-            if (textboxValue=="彩虹") {
-              setafterdivid(2);
-              goToScene(9, 'crossfade', 800);
-            }
-            else {
-              openOverlay(1);
-            }
-          },
-        },
-        3: { 
-          type: 'button',
-          x: 775, y: 61, w: 94, h: 88, z: 1,
-          func: () => {
-            openOverlay(4);
-          },
-        },
-        4: { 
-          type: 'button',
-          x: 77, y: 1389, w: 154, h: 139, z: 1,
-          func: () => {
-            openOverlay(5);
-          },
-        },
-      },
-    },
-    31: {
-      wallpaper: '/30_2.png',
-      divs: {
-        1: {
-          type: 'textbox',
-          x: 65, y: 1220, w: 762, h: 116, z: 3,
-          placeholder: '請在此輸入答案…',
-          value: textboxValue,
-          onChange: (e) => setTextboxValue(e.target.value),
-        },
-        2: { 
-          type: 'button',
-          x: 278, y: 1383, w: 534, h: 160, z: 1,
-          func: () => {
-            if (textboxValue=="無間道") {
-              setafterdivid(3);
-              goToScene(9, 'crossfade', 800);
-            }
-            else {
-              openOverlay(1);
-            }
-          },
-        },
-        3: { 
-          type: 'button',
-          x: 775, y: 61, w: 94, h: 88, z: 1,
-          func: () => {
-            openOverlay(4);
-          },
-        },
-        4: { 
-          type: 'button',
-          x: 77, y: 1389, w: 154, h: 139, z: 1,
-          func: () => {
-            openOverlay(5);
-          },
-        },
-      },
-    },
-    41: {
-      wallpaper: '/40_2.png',
-      divs: {
-        1: {
-          type: 'textbox',
-          x: 62, y: 1220, w: 770, h: 116, z: 3,
-          placeholder: '請在此輸入答案…',
-          value: textboxValue,
-          onChange: (e) => setTextboxValue(e.target.value),
-        },
-        2: { 
-          type: 'button',
-          x: 278, y: 1383, w: 534, h: 160, z: 1,
-          func: () => {
-            if (textboxValue=="好世界洋樓") {
-              setafterdivid(4);
-              goToScene(9, 'crossfade', 800);
-            }
-            else {
-              openOverlay(1);
-            }
-          },
-        },
-        3: { 
-          type: 'button',
-          x: 775, y: 61, w: 94, h: 88, z: 1,
-          func: () => {
-            openOverlay(4);
-          },
-        },
-        4: { 
-          type: 'button',
-          x: 77, y: 1389, w: 154, h: 139, z: 1,
-          func: () => {
-            openOverlay(5);
-          },
-        },
-        5: { 
-          type: 'button',
-          x: 112, y: 736, w: 188, h: 308, z: 1,
-          func: () => {
-            openOverlay(6);
-          },
-        },
-        6: { 
-          type: 'button',
-          x: 354, y: 739, w: 188, h: 292, z: 1,
-          func: () => {
-            openOverlay(7);
-          },
-        },
-        7: { 
-          type: 'button',
-          x: 593, y: 736, w: 191, h: 292, z: 1,
-          func: () => {
-            openOverlay(8);
-          },
-        },
-      },
-    },
-    71: {
-      wallpaper: '/70_2.png',
-      divs: {
-        1: {
-          type: 'button',
-          ariaLabel:'設定時間', x: 209, y: 598, w: 478, h: 113, z: 3,
-          func: () => {openOverlay(9);},
-        },
-        2: {
-          type: 'checkboxes',
-          onChange: (keys) => {setSelectedModes(keys);},
-          buttons: {
-            1: { x: 209, y: 755, w: 161, h: 145, z: 2},
-            2: { x: 376, y: 755, w: 161, h: 145, z: 2},
-            3: { x: 545, y: 755, w: 161, h: 145, z: 2},
-            4: { x: 712, y: 755, w: 161, h: 145, z: 2},
-            5: { x: 288, y: 965, w: 138, h: 135, z: 2},
-            6: { x: 436, y: 965, w: 138, h: 135, z: 2},
-            7: { x: 577, y: 965, w: 138, h: 135, z: 2},
-            8: { x: 728, y: 965, w: 138, h: 135, z: 2},
-            9: { x: 288, y: 1170, w: 138, h: 128, z: 2},
-            10: { x: 432, y: 1170, w: 138, h: 128, z: 2},
-            11: { x: 580, y: 1170, w: 138, h: 128, z: 2},
-            12: { x: 722, y: 1170, w: 138, h: 128, z: 2},
-          },
-        },
-        3: {
-          type: "button",
-          x: 278, y: 1383, w: 534, h: 160,
-          func: () => {
-            if (timeText=="02:00" && JSON.stringify([...selectedModes].sort())==JSON.stringify(['1','10','3','5','6'])) {
-              setafterdivid(7);
-              goToScene(9, 'crossfade', 800);
-            }
-            else {
-              openOverlay(1);
-            }
-          },
-        },
-        4: { 
-          type: 'button',
-          x: 775, y: 61, w: 94, h: 88, z: 1,
-          func: () => {
-            openOverlay(4);
-          },
-        },
-        5: { 
-          type: 'button',
-          x: 77, y: 1389, w: 154, h: 139, z: 1,
-          func: () => {
-            openOverlay(5);
-          },
-        },
-        6: { 
-          type: 'text',
-          text: timeText,
-          color: "000000",
-          fontSize: 20,
-          x: 329, y: 607, w: 301, h: 88, z: 1,
-        },
-      },
-    },
-    81: {
-      wallpaper: '/80_2.png',
-      divs: {
-        1: { 
-            type: 'button',
-            x: 118, y: 625, w: 91, h: 282, z: 1,
-            func: () => {playpiano("C");}
-          },
-        2: { 
-            type: 'button',
-            x: 209, y: 625, w: 91, h: 282, z: 1,
-            func: () => {playpiano("D");}
-          },
-        3: { 
-            type: 'button',
-            x: 300, y: 625, w: 91, h: 282, z: 1,
-            func: () => {playpiano("E");}
-          },
-        4: { 
-            type: 'button',
-            x: 394, y: 625, w: 94, h: 282, z: 1,
-            func: () => {playpiano("F");}
-          },
-        5: { 
-            type: 'button',
-            x: 487, y: 625, w: 100, h: 282, z: 1,
-            func: () => {playpiano("G");}
-          },
-        6: { 
-            type: 'button',
-            x: 586, y: 625, w: 94, h: 282, z: 1,
-            func: () => {playpiano("A");}
-          },
-        7: { 
-            type: 'button',
-            x: 684, y: 625, w: 94, h: 282, z: 1,
-            func: () => {playpiano("B");}
-          },
-        8: { 
-            type: 'button',
-            x: 184, y: 625, w: 54, h: 170, z: 2,
-            func: () => {playpiano("C#");}
-          },
-        9: { 
-            type: 'button',
-            x: 278, y: 625, w: 51, h: 170, z: 2,
-            func: () => {playpiano("D#");}
-          },
-        10: { 
-            type: 'button',
-            x: 462, y: 625, w: 50, h: 170, z: 2,
-            func: () => {playpiano("F#");}
-          },
-        11: { 
-            type: 'button',
-            x: 558, y: 625, w: 57, h: 170, z: 2,
-            func: () => {playpiano("G#");}
-          },
-        12: { 
-            type: 'button',
-            x: 655, y: 625, w: 57, h: 170, z: 2,
-            func: () => {playpiano("A#");}
-          },
-        13: { 
-            type: 'button',
-            x: 90, y: 994, w: 113, h: 113, z: 2,
-            func: () => {
-              setTimeout(() => playpiano("A"), 500);
-              setTimeout(() => playpiano("G"), 1000);
-              setTimeout(() => playpiano("E"), 1500);
-            }
-          },
-        14: {
-          type: 'textbox',
-          x: 62, y: 1217, w: 766, h: 119, z: 3,
-          placeholder: '請在此輸入答案…',
-          value: textboxValue,
-          onChange: (e) => setTextboxValue(e.target.value),
-        },
-        15: { 
-          type: 'button',
-          x: 278, y: 1383, w: 534, h: 160, z: 1,
-          func: () => {
-            if (textboxValue.toUpperCase()=="AGE") {
-              setafterdivid(8);
-              goToScene(9, 'crossfade', 800);
-            }
-            else {
-              openOverlay(1);
-            }
-          },
-        },
-        16: { 
-          type: 'button',
-          x: 775, y: 61, w: 94, h: 88, z: 1,
-          func: () => {
-            openOverlay(4);
-          },
-        },
-        17: { 
-          type: 'button',
-          x: 77, y: 1389, w: 154, h: 139, z: 1,
-          func: () => {
-            openOverlay(5);
-          },
-        },
-      },
-    },
-    91: {
-      wallpaper: '/90_2.png',
-      divs: {
-        1: {
-          type: 'checkboxes',
-          onChange: (keys) => {setSelectedModes(keys);},
-          buttons: {
-            1: { ariaLabel: '北', x: 376, y: 585, w: 144, h: 145, z: 2},
-            2: { ariaLabel: '西', x: 74, y: 846, w: 148, h: 148, z: 2},
-            3: { ariaLabel: '東', x: 674, y: 846, w: 148, h: 148, z: 2},
-            4: { ariaLabel: '南', x: 376, y: 1116, w: 147, h: 151, z: 2}
-          },
-        },
-        2: { 
-          type: 'button',
-          x: 278, y: 1383, w: 534, h: 160, z: 1,
-          func: () => {
-            if (JSON.stringify([...selectedModes].sort())==JSON.stringify(['2','3','4'])) {
-              setafterdivid(9);
-              goToScene(9, 'crossfade', 800);
-            }
-            else {
-              openOverlay(1);
-            }
-          },
-        },
-        3: { 
-          type: 'button',
-          x: 775, y: 61, w: 94, h: 88, z: 1,
-          func: () => {
-            openOverlay(4);
-          },
-        },
-        4: { 
-          type: 'button',
-          x: 77, y: 1389, w: 154, h: 139, z: 1,
-          func: () => {
-            openOverlay(5);
-          },
-        },
-      },
-    },
+    ...Object.fromEntries(puzzleIds.map(id=>[id,{}])),
   };
 
   const OVERLAY = {
@@ -1605,80 +971,11 @@ function App({ locationProvider = navigator.geolocation }) {
       },
     },
     5: { wallpaper:null },
-    6: {
-      wallpaper: '/40_mag1.png',
-      divs: {
-        1: {
-          type: 'button',
-          x: 756, y: 146, w: 91, h: 91, z: 2,
-          label: '',
-          func: () => closeOverlay(),
-        },
-        2: {
-          type: 'button',
-          x: 291, y: 1345, w: 110, h: 110, z: 2,
-          label: '',
-          func: () => openOverlay(8),
-        },
-        3: {
-          type: 'button',
-          x: 495, y: 1345, w: 110, h: 110, z: 2,
-          label: '',
-          func: () => openOverlay(7),
-        },
-      },
-    },
-    7: {
-      wallpaper: '/40_mag2.png',
-      divs: {
-        1: {
-          type: 'button',
-          x: 756, y: 146, w: 91, h: 91, z: 2,
-          label: '',
-          func: () => closeOverlay(),
-        },
-        2: {
-          type: 'button',
-          x: 291, y: 1345, w: 110, h: 110, z: 2,
-          label: '',
-          func: () => openOverlay(6),
-        },
-        3: {
-          type: 'button',
-          x: 495, y: 1345, w: 110, h: 110, z: 2,
-          label: '',
-          func: () => openOverlay(8),
-        },
-      },
-    },
-    8: {
-      wallpaper: '/40_mag3.png',
-      divs: {
-        1: {
-          type: 'button',
-          x: 756, y: 146, w: 91, h: 91, z: 2,
-          label: '',
-          func: () => closeOverlay(),
-        },
-        2: {
-          type: 'button',
-          x: 291, y: 1345, w: 110, h: 110, z: 2,
-          label: '',
-          func: () => openOverlay(7),
-        },
-        3: {
-          type: 'button',
-          x: 495, y: 1345, w: 110, h: 110, z: 2,
-          label: '',
-          func: () => openOverlay(6),
-        },
-      },
-    },
     9: {
       divs: {
         1: {
           type: 'button',
-          ariaLabel:'確認時間', x: 0, y: 0, w: 900, h: 1600, z: 1,
+          ariaLabel:'關閉時間選擇', x: 0, y: 0, w: 900, h: 1600, z: 1,
           label: '',
           func: () => closeOverlay(),
         },
@@ -1693,14 +990,13 @@ function App({ locationProvider = navigator.geolocation }) {
   useEffect(() => {
     const preventDefault = (e) => {
       if (
+        e.target.closest('dialog') ||
         e.target.closest('.hkv-film') ||
         e.target.closest('.action-paragraph') ||
         e.target.closest('.wheel') ||
         e.target.closest('.map-frame') ||
         e.target.closest('.action-textbox') ||
-        e.target.closest('.generator-item') ||
-        e.target.closest('.generator-spawner') ||
-        e.target.closest('.draggable-item')
+        e.target.closest('.puzzle')
       ) {
         return;
       }
@@ -1718,31 +1014,13 @@ function App({ locationProvider = navigator.geolocation }) {
     const quiz = puzzleIds.includes(sceneId);
     // Track A：已批准的 UI 加強層（只換畫面，按鈕仍呼叫原有 func）；null＝維持原樣
     const enhancement = getEnhancement(sceneId, scene, {
-      act: handleSceneAction, busy: isTransitioning, beforediv, afterdiv, tasks: INITIAL_TASKS,
+      act: handleSceneAction, busy: isTransitioning, irisOpening: iris===sceneId, beforediv, afterdiv, tasks: INITIAL_TASKS,
+      page:bookmark.scene===sceneId ? bookmark.page : undefined,
+      onPage:page=>setBookmark(prev=>prev.scene!==sceneId || prev.page===page ? prev : {scene:sceneId,page}),
     });
 
     const renderItems = () => (Object.entries(elements).filter(([key]) => !enhancement?.hideKeys?.includes(key)).map(([key, item]) => {
-          // 1. Radio Group
-          if (item.type === 'radio') {
-            return <RadioGroup key={key} config={item} onInteract={() => tactileCue('tap')} />;
-          }
-
-          if (item.type === 'checkboxes') {
-            return <CheckboxesGroup key={key} config={item} onInteract={() => tactileCue('tap')} />;
-          }
-
-          // 2. Generators & Slots
-          if (item.type === 'generators') {
-            return (
-              <GeneratorsGroup
-                key={key}
-                config={item}
-                stageRef={stageRef}
-              />
-            );
-          }
-
-          // 3. Text
+          // Positioned text
           if (item.type === 'text') {
             const hex = item.color ? (item.color.startsWith('#') ? item.color : `#${item.color}`) : '#ffffff';
             return (
@@ -1766,7 +1044,7 @@ function App({ locationProvider = navigator.geolocation }) {
             );
           }
 
-          // Standard items: image, button, div, textbox
+          // Standard artwork and buttons
           const bgImage = item.image
             ? `url(${artwork(item.image.startsWith('/') ? item.image : `/${item.image}`)})`
             : undefined;
@@ -1785,32 +1063,6 @@ function App({ locationProvider = navigator.geolocation }) {
             cursor: item.func ? 'pointer' : 'default',
           };
 
-          if (item.type === 'textbox') {
-            return (
-              <input
-                key={key}
-                type="text"
-                className="action-textbox"
-                style={{...itemStyle,left:'6.22%',width:'87%',top:sceneId===22?'72.94%':'75.62%',height:'8.25%'}}
-                inputMode={sceneId===21?'numeric':'text'}
-                enterKeyHint="done"
-                onKeyDown={event=>{
-                  if(event.key==='Enter' && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    event.currentTarget.blur();
-                    handleSceneAction(elements[sceneId===81?15:2].func);
-                  }
-                }}
-                aria-label={item.ariaLabel || item.placeholder || `謎題答案輸入 ${key}`}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder={item.placeholder || ''}
-                value={item.value !== undefined ? item.value : undefined}
-                onChange={item.onChange}
-              />
-            );
-          }
-
           if (item.type === 'paragraph') {
             return (
               <div
@@ -1825,6 +1077,7 @@ function App({ locationProvider = navigator.geolocation }) {
                   zIndex: item.z || 1,
                   overflowY: 'auto',
                   overflowX: 'hidden',
+                  overscrollBehavior: 'contain',
                   whiteSpace: 'pre-wrap',
                   overflowWrap: 'break-word',
                 }}
@@ -1872,7 +1125,7 @@ function App({ locationProvider = navigator.geolocation }) {
     return (
       <div
         data-scene={sceneId}
-        inert={!!currentOverlayId || isTransitioning}
+        inert={!!currentOverlayId || isTransitioning || loadingEntry}
         key={sceneId}
         className={`scene-layer hkv-scene-art ${[9,23].includes(sceneId) ? 'puzzle-success-layer' : ''}`}
         style={{
@@ -1885,50 +1138,80 @@ function App({ locationProvider = navigator.geolocation }) {
         {enhancement?.node}
         {scene.isMap && (userCoords ? (
           <Suspense fallback={<div role="status" className="web-location">正在打開探索地圖…</div>}>
-            <ExplorationMap coords={userCoords} taskcomplete={completed} onMapTouch={() => tactileCue('tap')} />
+            <ExplorationMap key={demo ? station : 0} teaching={guide<3} coords={userCoords}
+              stationsOpen={stationsOpen} inside={inside} active={activeTask?.id} entryFor={entryFor}
+              updating={!!reason} taskcomplete={completed} onMapTouch={() => tactileCue('tap')}>
+              {(selectedId, previewing) => {
+                const destination = selectedId===9 ? districtIntro : INITIAL_TASKS[selectedId];
+                return <MapGuide step={guide} next={()=>setGuide(1)}
+                  status={!reason && (previewing || entryId) ? null : status} loading={loadingEntry}
+                  destination={destination?.label} open={openOverlay} enter={()=>enter(destination)} />;
+              }}
+            </ExplorationMap>
+            {demo && options.WalkControls && !teachingMap && !currentOverlayId && !isTransitioning && !loadingEntry && !reason &&
+              <options.WalkControls move={locationProvider.move} activeId={activeTask?.id}/>}
           </Suspense>
         ) : (
           <LocationNotice reason={reason} onRetry={request} onBack={() => goToScene(3, 'fade', 800)} />
         ))}
 
-        {scene.arrival && <Arrival task={scene.arrival} title={INITIAL_TASKS[scene.arrival]?.label || '大角咀'}
+        {scene.arrival && entryArt===undefined && <div className="web-location" role="status">正在載入目的地…</div>}
+        {scene.arrival && entryArt!==undefined && <Arrival task={scene.arrival} art={entryArt} title={INITIAL_TASKS[scene.arrival]?.label || '大角咀'}
           next={()=>handleSceneAction(scene.next)}/>}
         {sceneId===23 && <Reward id={null} onFinish={()=>goToScene(22,'fade',460)}/>}
         {sceneId===9 && <Reward id={afterdivid} previous={collected.filter(n=>Number(n)!==afterdivid)} onFinish={()=>{
-          complete(afterdivid);
-          goToScene(afterdivid===5?58:8,'fade',700);
+          goToScene(journey(afterdivid).history ?? 8,'fade',700);
         }}/>}
-        {scene.isMap && userCoords && <MapGuide step={guide} next={()=>setGuide(1)}
-          status={statusText} destination={destination?.label} open={openOverlay} enter={enter} />}
-        {quiz ? <Puzzle id={sceneId} src={artwork(scene.wallpaper)}>{renderItems()}</Puzzle> : renderItems()}
+        {sceneId===81 && pianoLocked ?
+          <LocationNotice piano reason={reason || 'outside'} onRetry={request} onBack={()=>goToScene(5,'fade')}/> :
+          quiz ? <Puzzle id={sceneId} open={openOverlay} time={timeText} play={playpiano}
+          changed={draft=>saveDraft(sceneId,draft)} onCorrect={()=>earnPiece(Math.floor(sceneId/10))}
+          replayFilm={()=>harbourPlayer.current.open({mode:'puzzle'})}
+          cue={tactileCue} draft={drafts[sceneId]} back={draft=>{
+            saveDraft(sceneId,draft);
+            goToScene(previousPuzzlePage(sceneId),'fade');
+          }} solved={draft=>{
+            if (sceneId===21) {
+              saveDraft(21,draft);
+              if (drafts[22]) goToScene(22,'fade');
+              else goToScene(23,'crossfade',800);
+            } else {
+              goToScene(9,'crossfade',800);
+            }
+          }}/> : renderItems()}
       </div>
     );
   };
 
   const renderOverlay = () => {
+    if (currentOverlayId===6) return <PosterViewer origin={activeOverlay.origin} close={closeOverlay} cue={tactileCue}/>;
     if (!currentOverlayId || !OVERLAY[currentOverlayId]) return null;
     const overlay = OVERLAY[currentOverlayId];
+    const panel = currentOverlayId === 2 || currentOverlayId === 4;
 
     return (
       <>
         {/* 1. Semi-transparent black backdrop between the scene and overlay */}
         <div
-          className="overlay-backdrop"
+          className="overlay-backdrop" data-panel={panel}
           onClick={closeOverlay} // Tapping dimmed background closes the overlay
           style={{
             position: 'absolute',
             inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.55)', // Adjust dim darkness here
+            backgroundColor: (panel || currentOverlayId===9) ? 'rgba(12, 7, 3, .72)' : 'rgba(0, 0, 0, .55)',
             zIndex: 999, // Sits above scene, behind overlay content
           }}
         />
 
         {/* 2. The 9:16 Overlay Content */}
         <div
-          className={`scene-layer overlay-layer hkv-overlay-enter ${currentOverlayId === 1 ? 'puzzle-wrong-layer' : ''} ${[6, 7, 8].includes(currentOverlayId) ? 'hkv-clue-overlay' : ''}`}
+          key={currentOverlayId}
+          data-panel={panel}
+          className={`scene-layer overlay-layer ${currentOverlayId === 5 ? '' : 'hkv-overlay-enter'} ${currentOverlayId === 1 ? 'puzzle-wrong-layer' : ''}`}
           role="dialog"
           aria-modal="true"
-          aria-label={({1:'答案未正確，請再試一次',2:'記憶碎片',3:'聯絡我們',4:'協助選單',9:'設定時間'})[currentOverlayId] || '遊戲提示'}
+          aria-label={({1:'答案不正確',2:'記憶碎片',3:'聯絡我們',4:'協助選單',9:'設定時間'})[currentOverlayId] || '遊戲提示'}
+          aria-describedby={currentOverlayId===1 ? 'wrong-advice' : undefined}
           style={{
             zIndex: 1000,
             backgroundImage: overlay.wallpaper ? `url(${artwork(overlay.wallpaper)})` : 'none',
@@ -1936,12 +1219,20 @@ function App({ locationProvider = navigator.geolocation }) {
         >
           {currentOverlayId === 4 && teachingMap && helpTip &&
             <div className="map-help-tip" role="status">{helpTip}</div>}
-          {currentOverlayId === 1 && <span className="wrong-flare" aria-hidden="true"/>}
-          {currentOverlayId === 5 && <Hint task={taskId} pages={hintsdiv[taskId]} close={closeOverlay}/>}
+          {currentOverlayId===4 && !demo && !teachingMap &&
+            <Restart count={collected.length} reset={resetGame}/>}
+          {currentOverlayId === 1 && <>
+            <span className="wrong-flare" aria-hidden="true"/>
+            <div className="wrong-advice" id="wrong-advice">
+              如有需要，可按左下角睇<HintButton cue={tactileCue} open={openOverlay}/>。
+            </div>
+          </>}
+          {currentOverlayId === 9 && <button className="clock-confirm" aria-label="確認時間" onClick={closeOverlay}>確定時間　{timeText}</button>}
+          {currentOverlayId === 5 && <Hint task={taskId} close={closeOverlay} play={playpiano}/>}
           {currentOverlayId === 2 && <Collection ids={collected}/>}
           {currentOverlayId === 2 && collected.includes('5') && (
             <button type="button" className="harbour-replay" aria-label="重溫大同船塢回憶"
-              onClick={e => harbourPlayer.current.open(e.currentTarget)}>
+              onClick={e => harbourPlayer.current.open({mode:'album',origin:e.currentTarget})}>
               <span><FilmIcon name="play" />重溫</span>
             </button>
           )}
@@ -2004,11 +1295,14 @@ function App({ locationProvider = navigator.geolocation }) {
                     y: 380,
                     w: 500,
                     z: 5,
-                    defaultHour: timeText.split(':').map(Number)[0],
-                    defaultMinute: timeText.split(':').map(Number)[1],
+                    hour: timeText.split(':').map(Number)[0],
+                    minute: timeText.split(':').map(Number)[1],
                   }}
                   onChange={({ hour, minute }) => {
-                    setTimeText(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`)
+                    setTimeText(prev => {
+                      const [h,m]=prev.split(':');
+                      return String(hour ?? h).padStart(2,'0')+':'+String(minute ?? m).padStart(2,'0');
+                    });
                   }}
                 />)
               }
@@ -2050,6 +1344,7 @@ function App({ locationProvider = navigator.geolocation }) {
                       zIndex: item.z || 1,
                       overflowY: 'auto',
                       overflowX: 'hidden',
+                      overscrollBehavior: 'contain',
                       whiteSpace: 'pre-wrap',
                       overflowWrap: 'break-word',
                     }}
@@ -2083,11 +1378,20 @@ function App({ locationProvider = navigator.geolocation }) {
 
   return (
     <div className="screen-container">
+      {demo && <options.DemoMenu navigate={previewStop} scene={currentSceneId} stationsOpen={stationsOpen}
+        saveStatus={saveStatus} reset={resetGame}
+        busy={loadingEntry || isTransitioning || !!currentOverlayId || [9,23].includes(currentSceneId) || bookmark.scene===9}
+        completed={completed} collected={collected} />}
       <div
-        ref={stageRef}
-        className={'stage'+(isTransitioning && turning ? ' turn':'')}
+        className="stage"
+        onPointerDownCapture={e=>{
+          if (!audioCtxRef.current && e.button===0 && e.target.closest('button')) prepareAudio();
+        }}
+        onClickCapture={()=>{
+          if (audioCtxRef.current?.state==='suspended') prepareAudio();
+        }}
         style={{
-          pointerEvents: isTransitioning ? 'none' : 'auto',
+          pointerEvents: isTransitioning || loadingEntry ? 'none' : 'auto',
         }}
       >
         {/* 以陣列＋場景 key 渲染：crossfade 結束時目標場景不會被重新掛載（入場動畫不會重播） */}
@@ -2097,6 +1401,8 @@ function App({ locationProvider = navigator.geolocation }) {
             renderSceneLayer(crossfade.toId, crossfade.topOpacity, crossfade.duration, 2),
           ]
           : [renderSceneLayer(currentSceneId, blackFade.opacity, blackFade.duration, 1)]}
+        {iris!==null && <MemoryIris destination={iris} change={setCurrentSceneId}
+          finish={()=>{setIris(null);setIsTransitioning(false);}}/>}
         {renderOverlay()}
       </div>
       <HarbourPlayer ref={harbourPlayer} />

@@ -27,6 +27,13 @@ test('phones, tablets, small windows and mobile data stay at 540p', () => {
   assert.equal(filmHeight({ ...desktop, connection: { downlink: 2 } }), 540);
 });
 
+test('constrained clients fetch one smaller film even on a fast network', () => {
+  assert.equal(filmHeight({ ...desktop, cores:4 }), 540);
+  assert.equal(filmHeight({ ...desktop, cores:2 }), 360);
+  assert.equal(filmHeight({ ...phone, memory:2 }), 360);
+  assert.equal(filmHeight({ ...desktop, cores:8, memory:8 }), 720);
+});
+
 test('desktop playback uses 720p when bandwidth is sufficient or unknown', () => {
   assert.equal(filmHeight(desktop), 720);
   assert.equal(filmHeight({ ...desktop, connection: { downlink: 8 } }), 720);

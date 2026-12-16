@@ -16,9 +16,8 @@ import { useLatest } from './useLatest';
  * InkBleedText — Decoder Ink Bleed v3
  *
  * 原理：真實 DOM 文字負責排版（字型、字距、行距、換行完全沿用原樣式），
- * 動畫期間 DOM 文字透明但保留在無障礙樹中；Canvas 依每個字在 DOM 中的實際位置，
- * 以「不規則墨點遮罩 + 暈染光暈 + 細小墨滴」逐字滲出。全部成形後交回 DOM 文字，
- * 最終畫面是瀏覽器原生渲染的清晰文字。
+ * DOM 保留排版及讀屏文字。墨跡成形後保留同一幅畫布，避免兩套字型渲染互換。
+ * 捲動完全交由讀者控制。完成後釋放暫存遮罩，畫面尺寸改變才重畫。
  *
  * 每一行使用一個小 Canvas（隨內容捲動、避免長篇文字產生超大 Canvas）。
  * 計時不依賴 animationend；complete() 會在 rushDuration 內把餘下文字收墨成形。
@@ -26,6 +25,11 @@ import { useLatest } from './useLatest';
 
 function waitFonts(el, timeoutMs = 1500) {
   if (!document.fonts) return Promise.resolve();
+  // The game embeds a single font. Avoid asking the platform to match every
+  // glyph again while it is already resident from the previous screen.
+  if (document.fonts.size && [...document.fonts].every(face=>face.status==='loaded')) {
+    return Promise.resolve();
+  }
   const cs = getComputedStyle(el);
   const first = el.querySelector('*') || el;
   const fcs = getComputedStyle(first);
@@ -41,29 +45,19 @@ function waitFonts(el, timeoutMs = 1500) {
   ]);
 }
 
-function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
-  const dpr = cappedDpr(3); // 行 Canvas 很小，使用裝置真實 DPR（最高 3）避免重新取樣變糊
+function createInkEngine({ root, text, layer, opts, onDone }) {
+  const dpr = Math.max(2, cappedDpr(3)); // 小字以至少兩倍解析度繪製，避免細筆畫模糊
   let lines = [];
   let raf = 0;
   let t0 = 0;
   let rushAt = -1;
   let destroyed = false;
   let finished = false;
-  let rootTopInScroller = 0;
   let rootW = 1;
   let origin = { x: 0, y: 0, snap: false };
   // 把座標對齊到裝置像素格線：Canvas 若放在小數像素位置會被重新取樣（變糊、偏移）
   const snapX = (v) => (origin.snap ? Math.round((origin.x + v) * dpr) / dpr - origin.x : v);
   const snapY = (v) => (origin.snap ? Math.round((origin.y + v) * dpr) / dpr - origin.y : v);
-  let lastUserScroll = -Infinity;
-  const scroller = getScroller?.();
-  const markUser = () => { lastUserScroll = performance.now(); };
-  if (scroller) {
-    scroller.addEventListener('touchstart', markUser, { passive: true });
-    scroller.addEventListener('wheel', markUser, { passive: true });
-    scroller.addEventListener('pointerdown', markUser, { passive: true });
-  }
-
   const sp = opts.speed > 0 ? opts.speed : 1;
   const lineDur = opts.lineDuration / sp;
   const lineStagger = opts.lineStagger / sp;
@@ -72,7 +66,10 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
 
   function measureChars() {
     const rootRect = root.getBoundingClientRect();
-    const scale = root.offsetWidth ? rootRect.width / root.offsetWidth : 1;
+    // offsetWidth rounds fractional CSS pixels. Treat that rounding as
+    // native size so small phone widths can still snap to the pixel grid.
+    const scale = root.offsetWidth && Math.abs(rootRect.width - root.offsetWidth) > .5
+      ? rootRect.width / root.offsetWidth : 1;
     origin = { x: rootRect.left, y: rootRect.top, snap: Math.abs(scale - 1) < 0.001 };
     rootW = Math.max(1, root.clientWidth);
     const offX = root.scrollLeft - root.clientLeft;
@@ -125,10 +122,6 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
       }
       node = walker.nextNode();
     }
-    if (scroller) {
-      const sr = scroller.getBoundingClientRect();
-      rootTopInScroller = (rootRect.top - sr.top) / scale + scroller.scrollTop;
-    }
     return out;
   }
 
@@ -176,38 +169,24 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
       gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       gctx.textBaseline = 'alphabetic';
       gctx.textAlign = 'left';
+      let previousStyle;
       for (const c of g.chars) {
-        gctx.font = c.st.font;
-        gctx.fillStyle = c.st.color;
-        gctx.fillText(c.ch, c.x - left, c.base - ltop);
-      }
-      // 遮罩與噪聲（CSS 解析度）
-      const mw = Math.max(1, Math.ceil(cssW));
-      const mh = Math.max(1, Math.ceil(cssH));
-      const mask = document.createElement('canvas');
-      mask.width = mw; mask.height = mh;
-      const mctx = mask.getContext('2d', { willReadFrequently: true });
-      const frame = mctx.createImageData(mw, mh);
-      const rng = makeRng((opts.seed + idx * 719 + 827) >>> 0);
-      const cellX = Math.max(2, rootW / 35);           // prototype：670px 寬、19px 一格
-      const cellY = Math.max(2, (bottom - top) * 0.31); // prototype：55px 高、17px 一格
-      const gw = Math.ceil(mw / cellX) + 2;
-      const gh = Math.ceil(mh / cellY) + 2;
-      const grid = new Float32Array(gw * gh);
-      for (let j = 0; j < grid.length; j += 1) grid[j] = rng();
-      const threshold = new Float32Array(mw * mh);
-      for (let y = 0; y < mh; y += 1) {
-        const gy = y / cellY; const iy = Math.floor(gy); const fy = (gy - iy) ** 2 * (3 - 2 * (gy - iy));
-        for (let x = 0; x < mw; x += 1) {
-          const gx = x / cellX; const ix = Math.floor(gx); const fx = (gx - ix) ** 2 * (3 - 2 * (gx - ix));
-          const k = iy * gw + ix;
-          const n = (grid[k] * (1 - fx) + grid[k + 1] * fx) * (1 - fy) + (grid[k + gw] * (1 - fx) + grid[k + gw + 1] * fx) * fy;
-          // x/w 以整個文字欄寬計（同 prototype 整行寬度），短行自然較早完成
-          threshold[y * mw + x] = (left + x) / rootW + (n - 0.5) * opts.edgeNoise;
+        if (previousStyle !== c.st) {
+          gctx.font = c.st.font;
+          gctx.fillStyle = c.st.color;
+          previousStyle = c.st;
+        }
+        if (c.ch==='—') {
+          const thickness=Math.max(1/dpr,c.st.size*.065);
+          gctx.fillRect(c.x-left-.5/dpr,snapY(c.y+c.h/2-thickness/2)-ltop,c.w+1/dpr,thickness);
+        } else {
+          // WebKit may hang opening punctuation outside a wrapped line.
+          const x=/[「『（《]/u.test(c.ch) ? Math.max(0,c.x) : c.x;
+          gctx.fillText(c.ch, x - left, c.base - ltop);
         }
       }
       return {
-        top, bottom, canvas, ctx: canvas.getContext('2d'), glyphs, mask, mctx, frame, threshold,
+        top, bottom, canvas, ctx: canvas.getContext('2d'), glyphs, left, idx, cssW, cssH,
         static: false, start: 0,
       };
     });
@@ -225,6 +204,39 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
     }
   }
 
+  // Lines start several hundred milliseconds apart. Allocate each mask
+  // on its first visible frame instead of blocking the iris with a full page.
+  function prepareMask(line) {
+    const { cssW, cssH, top, bottom, left, idx } = line;
+    // 遮罩與噪聲（CSS 解析度）
+    const mw = Math.max(1, Math.ceil(cssW));
+    const mh = Math.max(1, Math.ceil(cssH));
+    const mask = document.createElement('canvas');
+    mask.width = mw; mask.height = mh;
+    const mctx = mask.getContext('2d', { willReadFrequently: true });
+    const frame = mctx.createImageData(mw, mh);
+    frame.data.fill(255);
+    const rng = makeRng((opts.seed + idx * 719 + 827) >>> 0);
+    const cellX = Math.max(2, rootW / 35);           // prototype：670px 寬、19px 一格
+    const cellY = Math.max(2, (bottom - top) * 0.31); // prototype：55px 高、17px 一格
+    const gw = Math.ceil(mw / cellX) + 2;
+    const gh = Math.ceil(mh / cellY) + 2;
+    const grid = new Float32Array(gw * gh);
+    for (let j = 0; j < grid.length; j += 1) grid[j] = rng();
+    const threshold = new Float32Array(mw * mh);
+    for (let y = 0; y < mh; y += 1) {
+      const gy = y / cellY; const iy = Math.floor(gy); const fy = (gy - iy) ** 2 * (3 - 2 * (gy - iy));
+      for (let x = 0; x < mw; x += 1) {
+        const gx = x / cellX; const ix = Math.floor(gx); const fx = (gx - ix) ** 2 * (3 - 2 * (gx - ix));
+        const k = iy * gw + ix;
+        const n = (grid[k] * (1 - fx) + grid[k + 1] * fx) * (1 - fy) + (grid[k + gw] * (1 - fx) + grid[k + gw + 1] * fx) * fy;
+        // x/w 以整個文字欄寬計（同 prototype 整行寬度），短行自然較早完成
+        threshold[y * mw + x] = (left + x) / rootW + (n - 0.5) * opts.edgeNoise;
+      }
+    }
+    Object.assign(line, { mask, mctx, frame, threshold });
+  }
+
   function renderLine(line, p) {
     const { ctx, canvas, glyphs } = line;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -233,6 +245,7 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
     if (p <= 0) return;
     ctx.drawImage(glyphs, 0, 0);
     if (p >= 1) return;
+    if (!line.frame) prepareMask(line);
     const d = line.frame.data;
     const th = line.threshold;
     const boundary = p * 1.34 - 0.17;
@@ -246,27 +259,6 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(line.mask, 0, 0, canvas.width, canvas.height);
     ctx.globalCompositeOperation = 'source-over';
-  }
-
-  function prepareMasks() {
-    // alpha 以外的通道固定為白色，只需設定一次
-    for (const line of lines) {
-      const d = line.frame.data;
-      for (let j = 0; j < d.length; j += 4) { d[j] = 255; d[j + 1] = 255; d[j + 2] = 255; }
-    }
-  }
-
-  function follow(t, now) {
-    if (!scroller || !opts.followScroll) return;
-    // 玩家點擊「顯示全部」後不再自動捲動：保持在玩家正在閱讀的位置
-    if (rushAt >= 0) return;
-    if (now - lastUserScroll < 1800) return;
-    let frontier = null;
-    for (const l of lines) { if (l.start <= t) frontier = l; else break; }
-    if (!frontier) return;
-    const target = rootTopInScroller + frontier.bottom;
-    const limit = scroller.scrollTop + scroller.clientHeight * 0.82;
-    if (target > limit) scroller.scrollTop += Math.max(1, (target - limit) * 0.12);
   }
 
   function frame(now) {
@@ -283,9 +275,10 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
       if (p >= 1) line.static = true;
       else allDone = false;
     }
-    follow(t, now);
+
     if (allDone) {
       finished = true;
+      lines = []; // The visible canvases remain mounted.
       raf = 0;
       onDone();
       return;
@@ -296,8 +289,7 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
   return {
     start(delayMs) {
       build();
-      prepareMasks();
-      if (!lines.length) { finished = true; onDone(); return; }
+      if (!lines.length) { finished = true; onDone(true); return; }
       t0 = performance.now() + delayMs;
       raf = requestAnimationFrame(frame);
     },
@@ -307,20 +299,21 @@ function createInkEngine({ root, text, layer, opts, getScroller, onDone }) {
       if (performance.now() < t0) t0 = performance.now() - 1;
     },
     relayout() {
-      if (finished || destroyed) return;
+      if (destroyed) return;
       build();
-      prepareMasks();
+      if (finished) {
+        for (const line of lines) renderLine(line, 1);
+        lines = [];
+      } else {
+        cancelAnimationFrame(raf);
+        frame(performance.now());
+      }
     },
     get finished() { return finished; },
     destroy() {
       destroyed = true;
       if (raf) cancelAnimationFrame(raf);
       layer.replaceChildren();
-      if (scroller) {
-        scroller.removeEventListener('touchstart', markUser);
-        scroller.removeEventListener('wheel', markUser);
-        scroller.removeEventListener('pointerdown', markUser);
-      }
     },
   };
 }
@@ -341,10 +334,7 @@ const InkBleedText = forwardRef(function InkBleedText(
     rushDuration = HKV_MOTION.ink.rushDuration,
     edgeNoise = HKV_MOTION.ink.edgeNoise,
     edgeSoftness = HKV_MOTION.ink.edgeSoftness,
-    settleFade = HKV_MOTION.ink.settleFade,
     seed,
-    followScroll = false,
-    scrollRef,
     replayToken = 0,
     onStart,
     onComplete,
@@ -361,7 +351,7 @@ const InkBleedText = forwardRef(function InkBleedText(
   const engineRef = useRef(null);
   const completedRef = useRef(false);
   const wantRushRef = useRef(false);
-  const [phase, setPhase] = useState('pending'); // pending | revealing | settling | done
+  const [phase, setPhase] = useState('pending'); // pending | revealing | done | native
   const [textSig, setTextSig] = useState('');
   const cbRef = useLatest({ onStart, onComplete });
 
@@ -381,7 +371,6 @@ const InkBleedText = forwardRef(function InkBleedText(
     edgeNoise,
     edgeSoftness,
     seed: seed ?? hashString(textSig || 'hkv'),
-    followScroll,
   });
 
   useEffect(() => {
@@ -394,52 +383,45 @@ const InkBleedText = forwardRef(function InkBleedText(
     if (!root || !text || !layer) return undefined;
 
     let cancelled = false;
-    let settleTimer = 0;
-    const finish = (instant = false) => {
-      if (completedRef.current) return;
+    const finish = (native = false) => {
+      if (cancelled || completedRef.current) return;
       completedRef.current = true;
+      setPhase(native ? 'native' : 'done');
       cbRef.current.onComplete?.();
-      if (instant) { setPhase('done'); engineRef.current?.destroy(); engineRef.current = null; return; }
-      setPhase('settling');
-      settleTimer = window.setTimeout(() => {
-        if (cancelled) return;
-        setPhase('done');
-        engineRef.current?.destroy();
-        engineRef.current = null;
-      }, settleFade);
     };
-
     if (reduced) {
-      setPhase('settling');
-      const id = window.setTimeout(() => { cbRef.current.onStart?.(); finish(); }, 0);
-      return () => { cancelled = true; window.clearTimeout(id); window.clearTimeout(settleTimer); };
+      const id = window.setTimeout(() => { cbRef.current.onStart?.(); finish(true); }, 0);
+      return () => { cancelled = true; window.clearTimeout(id); };
     }
 
     setPhase('pending');
     // 安全網：若字型或量度異常，最多 5 秒後一定顯示文字
     const safety = window.setTimeout(() => { if (!completedRef.current) finish(true); }, 5000 + delay);
     waitFonts(text).then(() => {
-      if (cancelled) return;
+      if (cancelled || completedRef.current) return;
       window.clearTimeout(safety);
       const engine = createInkEngine({
         root,
         text,
         layer,
         opts: optsRef.current,
-        getScroller: () => scrollRef?.current || root.closest('[data-hkv-scroll]'),
-        onDone: () => { if (!cancelled) finish(); },
+        onDone: finish,
       });
       engineRef.current = engine;
       setPhase('revealing');
       window.setTimeout(() => { if (!cancelled) cbRef.current.onStart?.(); }, delay);
       engine.start(delay);
       if (wantRushRef.current) engine.rush();
+    }).catch(() => {
+      if (!cancelled) {
+        engineRef.current?.destroy();
+        finish(true);
+      }
     });
 
     return () => {
       cancelled = true;
       window.clearTimeout(safety);
-      window.clearTimeout(settleTimer);
       engineRef.current?.destroy();
       engineRef.current = null;
     };
@@ -450,11 +432,12 @@ const InkBleedText = forwardRef(function InkBleedText(
   useEffect(() => {
     const root = rootRef.current;
     if (!root || typeof ResizeObserver === 'undefined') return undefined;
-    let lastW = root.offsetWidth;
+    let lastW = root.offsetWidth, lastH = root.offsetHeight;
     let tid = 0;
     const ro = new ResizeObserver(() => {
       const w = root.offsetWidth;
-      if (Math.abs(w - lastW) < 1) return;
+      if (w === lastW && root.offsetHeight === lastH) return;
+      lastH = root.offsetHeight;
       lastW = w;
       window.clearTimeout(tid);
       tid = window.setTimeout(() => engineRef.current?.relayout(), 60);
@@ -487,7 +470,7 @@ const InkBleedText = forwardRef(function InkBleedText(
       ref={rootRef}
       className={`hkv-ink ${className}`}
       data-phase={phase}
-      style={{ '--hkv-ink-settle': `${settleFade}ms`, ...style }}
+      style={style}
       {...rest}
     >
       <div className="hkv-ink__text" ref={textRef}>{children}</div>

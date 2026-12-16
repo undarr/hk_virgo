@@ -5,5 +5,6 @@ src/assets/f.ttf
 work/
 ram.txt
 dist/
+dist-demo/
 node_modules/
 .vercel/

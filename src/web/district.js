@@ -197,8 +197,10 @@ export const taskPolygons = Object.fromEntries(Object.entries(INITIAL_TASKS)
   .map(([id,t])=>[id,t.vertices.map(([lon,lat])=>[lat,lon])]));
 
 const metrics = new WeakMap();
-export function withinFence(point, polygon) {
-  if (isPointInPolygon(point,polygon)) return true;
+// The 20% area rule alone gave narrow street-fronts just a few metres.
+const minimums = new Map(Object.entries(taskPolygons).map(([id,poly]) =>
+  [poly, id==='4' || id==='8' ? 32 : 22]));
+export function fenceMetrics(polygon) {
   let fence = metrics.get(polygon);
   if (!fence) {
     const [lat,lon] = polygon[0];
@@ -209,26 +211,66 @@ export function withinFence(point, polygon) {
       const [u,v] = vertices[(i+1)%vertices.length];
       return sum + x*v - y*u;
     },0);
-    fence = { vertices,local,buffer:.2*Math.sqrt(Math.abs(twiceArea)/(2*Math.PI)) };
+    fence = { vertices,local,buffer:Math.max(minimums.get(polygon) ?? 0,.2*Math.sqrt(Math.abs(twiceArea)/(2*Math.PI))) };
     metrics.set(polygon,fence);
   }
-  const [x,y] = fence.local(point);
-  return fence.vertices.some(([ax,ay],i)=>{
-    const [bx,by] = fence.vertices[(i+1)%polygon.length];
-    const dx=bx-ax, dy=by-ay;
-    const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
-    return Math.hypot(x-ax-dx*t,y-ay-dy*t)<=fence.buffer;
-  });
+  return fence;
 }
 
-export function locationStatus(coords, unlocked) {
+function edgeDistance(point, polygon) {
+  if (isPointInPolygon(point,polygon)) return 0;
+  const {vertices,local}=fenceMetrics(polygon);
+  const [x,y] = local(point);
+  let distance=Infinity;
+  vertices.forEach(([ax,ay],i)=>{
+    const [bx,by]=vertices[(i+1)%vertices.length];
+    const dx=bx-ax, dy=by-ay;
+    const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
+    distance=Math.min(distance,Math.hypot(x-ax-dx*t,y-ay-dy*t));
+  });
+  return distance;
+}
+export function withinFence(point, polygon) {
+  return edgeDistance(point,polygon)<=fenceMetrics(polygon).buffer;
+}
+
+export const trialOrder=[5,3,7,8,4,2,6,1];
+
+export function locationStatus(coords, unlocked, completed={}) {
   const pt = coords && [coords.lat,coords.lon];
-  if (!pt || !withinFence(pt,ORANGE_BOUNDARY)) {
+  const matches=pt ? Object.values(INITIAL_TASKS).map(task=>{
+    const polygon=taskPolygons[task.id];
+    return {task,d:edgeDistance(pt,polygon),max:fenceMetrics(polygon).buffer};
+  }).filter(({d,max})=>d<=max).sort((a,b)=>a.d-b.d) : [];
+  // A street across from a boundary station can extend beyond the district.
+  if (!pt || (!matches.length && !withinFence(pt,ORANGE_BOUNDARY))) {
     return {text:'💡前往大角咀',activeTask:null,inside:false};
   }
   if (!unlocked) return {text:'📍已到達大角咀',activeTask:null,inside:true};
-  const tasks = Object.values(INITIAL_TASKS);
-  const activeTask = tasks.find(t=>isPointInPolygon(pt,taskPolygons[t.id]))
-    ?? tasks.find(t=>withinFence(pt,taskPolygons[t.id])) ?? null;
-  return {text:activeTask ? '📍已到達'+activeTask.label : '💡前往謎題區域',activeTask,inside:true};
+  const activeTask=matches.find(({task})=>!completed[task.id])?.task ?? null;
+  const next=trialOrder.find(id=>!completed[id]);
+  const suggestion=next===5 ? '建議首站 · 大同新邨（大同船塢舊址）'
+    : next ? '建議下一站 · '+INITIAL_TASKS[next].label : '九塊記憶碎片已集齊';
+  return {text:activeTask ? '📍已到達'+activeTask.label : suggestion,activeTask,inside:true};
+}
+
+// Only the simulator can visit a station before earning the compass.
+// The map, walk controls and entry button all use this one location fix.
+export function explorationState(coords, options) {
+  const {guide, completed, updating}=options;
+  // Vite drops the preview override from the live GPS build. Node tests cover both modes.
+  const demo = import.meta.env?.MODE !== 'production' && options.demo;
+  const stationsOpen = guide === 3 && (demo || !!completed[9]);
+  const { inside, activeTask, text } = locationStatus(coords, stationsOpen, demo ? {} : completed);
+  const entryId = guide !== 3 || !inside || updating ? null : activeTask?.id ?? (completed[9] ? null : 9);
+  const status = updating ? '正在更新定位 · 暫停入關'
+    : demo && stationsOpen && inside && !activeTask ? '移至金色範圍，探索八個地點' : text;
+  // Browsing a landmark never changes the location fix. Only the demo can
+  // use a preview as the destination instead of the player's current stop.
+  function entryFor(previewId) {
+    if (!previewId || previewId===entryId) return entryId;
+    if (!demo || !stationsOpen || !inside || updating) return null;
+    return INITIAL_TASKS[previewId]?.id ?? null;
+  }
+  return { stationsOpen, inside, activeTask: updating ? null : activeTask, entryId, entryFor, status };
 }

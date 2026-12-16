@@ -60,7 +60,8 @@ export function InkArtwork({ id, src, xywh, delay, duration, crop = false, break
         }
         fullCtx.putImageData(pixels,0,0);
       } else fullCtx.drawImage(image, 0, 0, width, height);
-      const original = fullCtx.getImageData(0, 0, width, height).data;
+      const pixelsFinal = fullCtx.getImageData(0, 0, width, height);
+      const original = pixelsFinal.data;
       if (skipped || reduced) { ctx.drawImage(full, 0, 0); return; }
       const output = ctx.createImageData(width, height);
       // Low-frequency noise yields the soft, non-rectangular bleed edge.
@@ -91,7 +92,7 @@ export function InkArtwork({ id, src, xywh, delay, duration, crop = false, break
         const progress = Math.max(0, Math.min(1, (now - startedAt) / duration));
         if (now >= startedAt && (now - lastFrame >= 30 || progress >= 1)) {
           lastFrame = now;
-          if (progress >= 1) { ctx.drawImage(full, 0, 0); return; }
+          if (progress >= 1) { ctx.putImageData(pixelsFinal, 0, 0); return; }
           const spacing = lines > 1 ? 0.52 / (lines - 1) : 0;
           for (let j = 0; j < width * height; j++) {
             const x = j % width, y = Math.floor(j / width);
@@ -146,7 +147,8 @@ const COVER = [
 const INTRO = [
   ['intro-bg', [0,0,942,1670], 0, 550],
   ['intro-decoration', [207,157,529,29], 250, 600],
-  ['intro-title', [280,200,383,86], 390, 950],
+  ['intro-title', [239,205,383,86], 390, 950],
+  ['intro-decoration', [207,304,529,29], 430, 600],
   ['intro-vline', [243,360,6,333], 650, 700],
   ['intro-p1-title', [280,357,364,59], 760, 780],
   ['intro-map', [79,461,147,131], 925, 880, true],
@@ -182,6 +184,8 @@ export default function HKVAlphaScene({ sceneId, onPrimary, onBack }) {
       <ArtButton id="cover-button" xywh={[160,1289,629,206]} delay={3730} skipped={skipped} reduced={reduced}
         label="進入大角咀" onClick={() => onPrimary?.()} />
     </> : <>
+      <span className={'hkva-art'+(skipped || reduced?' hkva-skip':'')} aria-label="遊戲指南 1/2"
+        style={{...box(644,218,104,69),font:'bold 6.3cqw/1.2 Georgia,serif',color:'#4b2309','--hkv-delay':'390ms','--hkv-duration':'950ms'}}>1/2</span>
       <InkArtwork id="intro-p1-text" xywh={[283,455,555,227]} delay={1110} duration={1850} lines={5} skipped={skipped} reduced={reduced} />
       <InkArtwork id="intro-p2-text" xywh={[283,842,555,227]} delay={2530} duration={1850} lines={5} skipped={skipped} reduced={reduced} />
       <InkArtwork id="intro-p3-text" xywh={[283,1230,555,131]} delay={3900} duration={1450} lines={3} skipped={skipped} reduced={reduced} />

@@ -10,12 +10,15 @@ export function useTapGesture(onTap, {
   moveTolerance = HKV_MOTION.story.tapMoveTolerance,
   maxDuration = HKV_MOTION.story.tapMaxDuration,
   enabled = true,
+  activateOnClick = false,
 } = {}) {
   const startRef = useRef(null);
+  const pendingClick = useRef(false);
   const cbRef = useLatest(onTap);
 
   const onPointerDown = useCallback((e) => {
     if (!enabled || !e.isPrimary) return;
+    pendingClick.current = false;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     startRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
   }, [enabled]);
@@ -31,12 +34,21 @@ export function useTapGesture(onTap, {
     startRef.current = null;
     if (!s || s.id !== e.pointerId || s.moved) return;
     if (performance.now() - s.t > maxDuration) return;
-    cbRef.current?.(e);
-  }, [maxDuration, cbRef]);
+    // An instant scene change on pointerup can send the subsequent click
+    // to a newly mounted puzzle control under the same finger.
+    if (activateOnClick) pendingClick.current = true;
+    else cbRef.current?.(e);
+  }, [activateOnClick, maxDuration, cbRef]);
+
+  const onClick = useCallback((e) => {
+    const accepted = pendingClick.current || e.detail === 0;
+    pendingClick.current = false;
+    if (enabled && accepted) cbRef.current?.(e);
+  }, [enabled, cbRef]);
 
   const onPointerCancel = useCallback(() => { startRef.current = null; }, []);
 
-  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel };
+  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClick: activateOnClick ? onClick : undefined };
 }
 
 /** 單次鎖：鎖定期間的動作一律忽略，用於「繼續」避免連點觸發兩次轉場。 */

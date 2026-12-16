@@ -1,4 +1,4 @@
-// Each watch belongs to one visit to the map. A late response from a cancelled
+// Each watch belongs to one visit to the map or the piano. A late response from a cancelled
 // request must never unlock a location or replace a more recent GPS fix.
 export function watchLocation(provider, onChange, secure = window.isSecureContext) {
   const failure = reason => ({ coords: null, reason });
@@ -28,7 +28,7 @@ export function watchLocation(provider, onChange, secure = window.isSecureContex
         return;
       }
       onChange({ coords: { lat, lon }, reason: null });
-    }, error, { enableHighAccuracy: true, maximumAge: 5000, timeout: 18000 });
+    }, error, { enableHighAccuracy: true, maximumAge: 0, timeout: 18000 });
     if (stopped && watchId != null) provider.clearWatch(watchId);
   } catch (e) {
     error({ code: e.name === 'SecurityError' ? 1 : 2 });

@@ -20,7 +20,9 @@ function webArtwork() {
         const fileName = webImage(name)
         const source = name === fileName
           ? await readFile(path)
-          : await sharp(path).webp({ quality: 91, alphaQuality: 100, smartSubsample: true }).toBuffer()
+          : name === 'journey/cinema-study.png'
+            ? await sharp(path).resize({width:1080,withoutEnlargement:true}).webp({quality:84}).toBuffer()
+            : await sharp(path).webp({ quality: 91, alphaQuality: 100, smartSubsample: true }).toBuffer()
         this.emitFile({ type: 'asset', fileName, source })
       }
     },

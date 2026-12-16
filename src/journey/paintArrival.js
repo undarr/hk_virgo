@@ -1,3 +1,5 @@
+import { shapeMask } from './softMask.js';
+
 // Six original layers. Keep the composited canvas mounted on the last frame.
 const journeys={
   9:{contours:[[[10,101],[26,88],[79,81],[164,73],[259,67],[322,78],[349,106],[360,305],[343,330],[305,339],[74,346],[29,336],[16,324]],[[20,355],[27,343],[75,343],[169,344],[238,344],[327,342],[341,351],[350,389],[349,552],[343,573],[328,583],[41,585],[25,570],[17,534]]],
@@ -27,39 +29,63 @@ export const nextBox = id => journeys[id].pieces[5];
 export function paintArrival(canvas,task,source,paper,signal,finished,onReady){
   const item = journeys[task] || journeys[3];
   const width=source.naturalWidth,height=source.naturalHeight;
+  canvas.width=width;canvas.height=height;canvas.className='arrival-base';
+  const ctx=canvas.getContext('2d');
 
   const sx=width/366,sy=height/650;
   const pixelBox=([x,y,w,h])=>[Math.round(x*sx),Math.round(y*sy),Math.round(w*sx),Math.round(h*sy)];
   const artBoxes=item.pieces.map(pixelBox);
-
-  canvas.width=width;canvas.height=height;canvas.className='arrival-base';
-  const ctx=canvas.getContext('2d');
-  function surface(w,h){
-    const c=document.createElement('canvas');c.width=w;c.height=h;return c;
+  // Leave room for the live button even when restoring the last postcard frame.
+  const [ctaX,ctaY,ctaW,ctaH]=artBoxes[5];
+  function restoreCard(){
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,0,width,height);
+    // Leave the torn paper visible through the transparent corners.
+    ctx.roundRect(ctaX+.027*ctaW,ctaY+.065*ctaH,.946*ctaW,.809*ctaH,.14*ctaH);
+    ctx.clip('evenodd');
+    ctx.drawImage(source,0,0);
+    ctx.restore();
   }
-  function artwork(box){
+  if (finished.current) {
+    ctx.drawImage(paper,paper.naturalWidth*.33,paper.naturalHeight*.62,
+      paper.naturalWidth*.34,paper.naturalHeight*.09,ctaX,ctaY,ctaW,ctaH);
+    restoreCard();
+    onReady();
+    return;
+  }
+
+  // Free the offscreen bitmaps immediately on iOS, including interrupted visits.
+  const surfaces=[];
+  function dispose(){
+    signal.removeEventListener('abort',dispose);
+    for (const c of surfaces) c.width=0;
+    surfaces.length=0;
+  }
+  signal.addEventListener('abort',dispose,{once:true});
+  function surface(w,h){
+    const c=document.createElement('canvas');c.width=w;c.height=h;surfaces.push(c);return c;
+  }
+  function artwork(box,readback=false){
     const [x,y,w,h]=box,c=surface(w,h);
-    c.getContext('2d').drawImage(source,x,y,w,h,0,0,w,h);
+    c.getContext('2d',{willReadFrequently:readback}).drawImage(source,x,y,w,h,0,0,w,h);
     return c;
   }
-  function applyShape(c,shape,remove=false){
+  function applyShape(c,shape,radius=1.5) {
     const g=c.getContext('2d');
-    g.save();g.globalCompositeOperation=remove?'destination-out':'destination-in';
-    g.filter='blur('+Math.max(1,1.45*sx)+'px)';
-    g.fillStyle='#fff';g.beginPath();shape(g);g.fill();g.restore();
+    const mask=shapeMask(c.width,c.height,sx,radius,shape);
+    g.save();
+    g.globalCompositeOperation='destination-in';
+    g.drawImage(mask,0,0,c.width,c.height);
+    g.restore();
+    mask.width=0;
   }
-  function cardEdge(card,index){
+  function cardEdge(card,index) {
     const [x,y]=artBoxes[index];
-    const g=card.getContext('2d'),mask=surface(card.width,card.height);
-    const m=mask.getContext('2d');
-    m.filter='blur('+Math.max(1,1.6*sx)+'px)';m.fillStyle='#fff';
-    m.beginPath();
-    item.contours[index].forEach(([px,py],i)=>{
-      const cx=px*sx-x,cy=py*sy-y;
-      if(i===0)m.moveTo(cx,cy);else m.lineTo(cx,cy);
+    applyShape(card,m=>{
+      item.contours[index].forEach(([px,py])=>m.lineTo(px*sx-x,py*sy-y));
+      m.closePath();
     });
-    m.closePath();m.fill();
-    g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);g.globalCompositeOperation='source-over';
   }
   const [badgeX,badgeY,badgeW,badgeH]=artBoxes[2];
   const badge=(g,x,y)=>g.ellipse(badgeX+badgeW/2-x,badgeY+badgeH/2-y,badgeW*.46,badgeH*.46,0,0,Math.PI*2);
@@ -73,37 +99,30 @@ export function paintArrival(canvas,task,source,paper,signal,finished,onReady){
   const note=artwork(artBoxes[1]);
   const [nx,ny]=artBoxes[1];
   const noteContext=note.getContext('2d');
-  const patch=[36,303,292,266];
+  const patch=[24,294,318,294];
   const [px,py,pw,ph]=pixelBox(patch);
   const blank=surface(pw,ph);
   const blankContext=blank.getContext('2d');
   blankContext.drawImage(paper,paper.naturalWidth*.21,paper.naturalHeight*.34,
     paper.naturalWidth*.58,paper.naturalHeight*.40,0,0,pw,ph);
   blankContext.fillStyle='#a65e2240';blankContext.fillRect(0,0,pw,ph);
-  const [ctaX,ctaY,ctaW,ctaH]=artBoxes[5];
-  const [statusX,statusY,statusW,statusH]=artBoxes[3];
-  const [titleX,titleY,titleW,titleH]=artBoxes[4];
-  const mask=surface(pw,ph);
-  const maskContext=mask.getContext('2d');
-  maskContext.fillStyle='#fff';
-  maskContext.filter='blur('+Math.max(2,9*sx)+'px)';
-  maskContext.beginPath();
-  maskContext.roundRect(statusX-px-3*sx,statusY-py-2*sy,statusW+6*sx,statusH+4*sy,8*sx);
-  maskContext.roundRect(titleX-px-3*sx,titleY-py-2*sy,titleW+6*sx,titleH+4*sy,8*sx);
-  maskContext.roundRect(ctaX-px-8*sx,ctaY-py-6*sy,ctaW+16*sx,ctaH+12*sy,16*sx);
-  maskContext.fill();
-  // Erase the whole baked-in seal from the card before animating the isolated seal.
-  // Its mask starts above the card edge, so a half-seal cannot peek out underneath.
-  maskContext.beginPath();
-  maskContext.ellipse(badgeX+badgeW/2-px,badgeY+badgeH/2-py,badgeW*.61,badgeH*.61,0,0,Math.PI*2);
-  maskContext.fill();
-  blankContext.globalCompositeOperation='destination-in';blankContext.drawImage(mask,0,0);
+  const [statusX,statusY,statusW]=artBoxes[3];
+  const [titleX,,titleW]=artBoxes[4];
+  // Use one continuous vellum wash until the ink and button appear.
+  // Separate label-shaped patches leave seams where the masks meet.
+  applyShape(blank,m=>{
+    m.roundRect(Math.min(statusX,titleX,ctaX)-px-12*sx,statusY-py-19*sy,
+      Math.max(statusX+statusW,titleX+titleW,ctaX+ctaW)-Math.min(statusX,titleX,ctaX)+24*sx,
+      ctaY+ctaH-statusY+31*sy,24*sx);
+    m.moveTo(badgeX+badgeW*1.18-px,badgeY+badgeH/2-py);
+    m.ellipse(badgeX+badgeW/2-px,badgeY+badgeH/2-py,badgeW*.68,badgeH*.68,0,0,Math.PI*2);
+  },6);
   noteContext.drawImage(blank,px-nx,py-ny);
   cardEdge(note,1);
   const seal=artwork(artBoxes[2]);
   applyShape(seal,g=>badge(g,badgeX,badgeY));
   function extractInk(box){
-    const c=artwork(box),g=c.getContext('2d',{willReadFrequently:true});
+    const c=artwork(box,true),g=c.getContext('2d');
     const ink=g.getImageData(0,0,c.width,c.height);
     for(let p=0;p<ink.data.length;p+=4){
       const v=.67*ink.data[p]+.33*ink.data[p+1];
@@ -114,8 +133,6 @@ export function paintArrival(canvas,task,source,paper,signal,finished,onReady){
     return c;
   }
   const status=extractInk(artBoxes[3]),title=extractInk(artBoxes[4]);
-  const brass=artwork(artBoxes[5]);
-  applyShape(brass,g=>g.roundRect(brass.width*.045,brass.height*.11,brass.width*.91,brass.height*.77,brass.height*.15));
   const wood=artwork(pixelBox([98,27,154,38]));
   const mirror=surface(2*wood.width,2*wood.height);
   const mirrorContext=mirror.getContext('2d');
@@ -139,9 +156,8 @@ export function paintArrival(canvas,task,source,paper,signal,finished,onReady){
     [seal,755,510,17,.79],
     [status,945,670,0,1],
     [title,1170,760,0,1],
-    [brass,1580,590,10,.95]
   ];
-  const duration=Math.max(...layers.map(([,delay,length])=>delay+length));
+  const duration=2170; // Keep the final paper reveal in sync with the button.
   const start=performance.now();
   const ease=t=>1-(1-t)**3;
   const clamp=t=>Math.max(0,Math.min(1,t));
@@ -183,6 +199,7 @@ export function paintArrival(canvas,task,source,paper,signal,finished,onReady){
     const elapsed=done?duration:now-start;
     ctx.drawImage(backdrop,0,0);
     layers.forEach(([piece,delay,length,offset,initial],i)=>{
+      if (!piece) return;
       const progress=clamp((elapsed-delay)/length);
       if(progress===0)return;
       const t=ease(progress);
@@ -198,7 +215,15 @@ export function paintArrival(canvas,task,source,paper,signal,finished,onReady){
       ctx.drawImage(piece,x+w*(1-scale)/2,y+h*(1-scale)/2+slide,w*scale,h*scale);
       ctx.globalAlpha=1;
     });
-    if(done){onReady();return;}
+    // The last part of the brass glint also restores the original grain.
+    // Both layers are registered at 1:1 here, including the torn edges.
+    const settle=clamp((elapsed-1780)/(duration-1780));
+    if(settle>0){
+      ctx.globalAlpha=settle*settle*(3-2*settle);
+      restoreCard();
+      ctx.globalAlpha=1;
+    }
+    if(done){dispose();onReady();return;}
     requestAnimationFrame(frame);
   }
   frame(start);

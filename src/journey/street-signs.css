@@ -1,0 +1,284 @@
+/*! Phosphor Icons · MIT License
+
+Copyright (c) 2023 Phosphor Icons
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE. */
+
+/* The game owns the hit boxes, focus, narration and reveal timing. */
+.screen-container {
+  --street-plaque: url('./signs/plaque.webp');
+  --street-cap: url('./signs/cap.webp');
+  --street-ink: #1a110c;
+  --street-cream: #ffe3aa;
+  --receiver-key: url('./signs/receiver-key.webp');
+  --street-shadow: drop-shadow(0 .36cqw .1cqw #2e110b90) drop-shadow(0 .94cqw .85cqw #16070085);
+  --street-left: url('./signs/arrow-left-bold.svg');
+  --street-right: url('./signs/arrow-right-bold.svg');
+  --street-piece: url('./signs/puzzle-piece-fill.svg');
+  --street-cross: url('./signs/x-bold.svg');
+}
+
+/* Enamel belongs to stationary headings. Leave the screws and lower tab clear. */
+.stage :is(.atlas-destination, .hkv-story__title, .decoder-name h1, .arrival-fallback h2) {
+  box-sizing:border-box; display:flex; align-items:center; justify-content:center;
+  width:max-content; min-width:46cqw; height:15cqw; margin:0 auto;
+  padding:0 8.5cqw 1.7cqw;
+  background:var(--street-plaque) center/100% 100% no-repeat;
+  font:800 6cqw/1.1 MyCustomFont,serif; letter-spacing:.045em; white-space:nowrap;
+  color:var(--street-ink); text-shadow:0 .18cqw .08cqw #fff4cb;
+  filter:drop-shadow(0 .3cqw .12cqw #32130780) drop-shadow(0 .6cqw .6cqw #35160246);
+  pointer-events:none;
+}
+/* The zoomed title is separate from the map camera and its GPS coordinates. */
+.stage h2.atlas-destination {
+  position:absolute; top:26.5%; left:50%; transform:translate(-50%,-50%);
+  font-size:9.35cqw; height:22cqw; min-width:57cqw; padding:0 11.5cqw 2.5cqw;
+}
+.stage .district-atlas[data-detail=true] .atlas-type {visibility:hidden}
+.stage .district-atlas .atlas-portrait {top:37%; height:34%}
+/* The park postcard has a wider paper margin than the other engravings. */
+.stage .district-atlas .atlas-portrait[data-art="1"] {
+  top:34%; left:-7%; width:114%; height:36%; object-position:50% 23%;
+}
+/* The narration positions headings inline. Keep images and scrolling unchanged. */
+.stage .hkv-story__title {
+  inset-inline:0 !important; top:23cqw !important;
+  width:max-content !important; height:15cqw !important;
+}
+.stage .hkv-story__ornament {display:none}
+.stage .decoder-name {min-width:0}
+.stage .decoder-name span {font-size:2.9cqw;line-height:1.15}
+.stage .decoder-name h1 {
+  min-width:43cqw; height:13.6cqw; padding:0 8cqw 1.5cqw; margin-top:.5cqw;
+}
+.stage .puzzle[data-puzzle="51"] .decoder-name h1 {
+  min-width:0; width:42cqw; padding-inline:6cqw; font-size:5.35cqw;
+}
+
+/* Receiver keys. The light sits to the left without moving the centred label.
+   Keep the clickable area unchanged as the face and light respond to a press. */
+.stage :is(.hkva-btn-enter,button.guide-layer):not([aria-label="返回上一頁"]),
+.stage :is(.map-guide .map-enter, .puzzle-footer .submit-key, .clock-confirm,
+  .spoiler button, .arrival button, .puzzle-wrong-layer .action-button) {
+  box-sizing:border-box; display:flex; align-items:center; justify-content:center;
+  padding:0 0 .4cqw; gap:0; border:0; box-shadow:none;
+  background:var(--receiver-key) center/100% 100% no-repeat;
+  border-radius:0; font:700 6.1cqw/1.05 MyCustomFont,serif;
+  color:var(--street-cream); letter-spacing:.04em; white-space:nowrap;
+  text-shadow:0 .18cqw .2cqw #0e0501;
+  filter:var(--street-shadow);
+  &::after {
+    content:""; position:static; order:-1; flex:none; pointer-events:none;
+    width:.29em; height:.29em; margin:0 .5em 0 -.79em;
+    background:#ffb342; border-radius:50%; box-shadow:0 0 .46em .08em #ff9516ad;
+    opacity:.9; animation:none;
+  }
+  &:disabled::after {visibility:hidden}
+  &:enabled:active::after {
+    animation:none; opacity:1; background:#fff4ad;
+    box-shadow:0 0 .48em .16em #ffac24;
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    &:enabled:not(:active)::after {animation:receiver-lamp 3.4s ease-in-out infinite}
+    &:enabled:active {padding-bottom:0; padding-top:.4cqw}
+  }
+}
+@keyframes receiver-lamp {0%,100% {opacity:.78} 50% {opacity:1}}
+.stage [inert] button:enabled:not(:active)::after {animation-play-state:paused}
+.stage .hkva-btn-enter .hkv-vbtn__face,
+.stage .map-banner button img,
+.stage .puzzle-footer .submit-key svg,.stage .request-hint svg,
+.stage .atlas-tools ~ .map-guide .map-enter::before {display:none}
+.stage .hkva-btn-enter:not([aria-label="返回上一頁"])::before,
+.stage .puzzle-wrong-layer .action-button::before {content:attr(aria-label)}
+.stage button.guide-layer:not([aria-label="返回上一頁"]) {
+  background-image:var(--receiver-key) !important;
+  background-position:center !important; background-size:100% 100% !important;
+  font-size:4.95cqw;
+}
+.stage button.guide-layer[aria-label="繼續遊戲"]::before {content:"我準備好啦！"}
+.stage .hkva-root .hkva-btn-enter[aria-label="進入大角咀"] {font-size:7.55cqw;letter-spacing:.045em}
+.stage .hkva-root .hkva-btn-enter[aria-label="繼續"] {font-size:6.7cqw}
+.stage .arrival:not(.arrival-fallback) button::before {content:"下一步"}
+.stage .arrival:not(.arrival-fallback) button:disabled {visibility:hidden}
+.stage .arrival-fallback button {width:58%;aspect-ratio:3.6}
+.stage .puzzle-wrong-layer .action-button {
+  font-size:5.6cqw !important; color:var(--street-cream) !important;
+  width:59% !important; height:10% !important; left:20.5% !important; top:58.6% !important;
+}
+.stage .map-guide .map-enter {font-size:5.3cqw;letter-spacing:.01em;background-size:96% 86%}
+.stage .map-guide .map-enter:disabled {font-size:5cqw}
+/* Only the detail page already names the destination. Retain it for readers. */
+.stage .district-atlas[data-detail=true] ~ .map-guide .map-enter:enabled {
+  font-size:8.3cqw; letter-spacing:.09em; background-size:85.5% 77%;
+}
+.stage .district-atlas[data-detail=true] ~ .map-guide .entry-place {display:none}
+.stage .puzzle-footer .submit-key {font-size:6.35cqw;background-size:98% 88%}
+.stage .puzzle[data-puzzle="51"] .submit-key:disabled {filter:grayscale(.68) brightness(.74)}
+.stage .overlay-layer .clock-confirm {font-size:4.8cqw}
+.stage .hints .spoiler button {font-size:4.7cqw;flex-shrink:0}
+
+/* Icon keys. Retain the original map and reticle glyphs so map mode is
+   always obvious. Transparent pixels at the corners keep the patina visible. */
+.stage :is(.map-banner button,.atlas-tools button,.decoder-head .decoder-control,
+  .letter-tray .tile-undo,.puzzle-footer .request-hint,
+  .hkva-btn-enter[aria-label="返回上一頁"],button.guide-layer[aria-label="返回上一頁"]) {
+  border:0; box-shadow:none; border-radius:0; background:var(--street-cap) center/100% 100% no-repeat;
+  color:var(--street-cream); filter:var(--street-shadow);
+}
+.stage .map-banner button {
+  aspect-ratio:1; width:13.55%; left:63.2%; border-radius:19%;
+}
+.stage .map-banner button:last-child {width:13.55%;left:79.45%}
+.stage .map-banner button[data-lit=true] {border-radius:19%;box-shadow:0 0 0 2px #fff2be,0 0 12px 5px #ffc956}
+.stage .map-banner button:first-of-type {--glyph:var(--street-piece)}
+.stage .map-banner button:last-child {--glyph:url('./signs/chat-circle-dots-fill.svg')}
+.stage .map-banner button::before,
+.stage .hkva-btn-enter[aria-label="返回上一頁"]::before,
+.stage button.guide-layer[aria-label="返回上一頁"]::before {
+  content:""; position:absolute; inset:17% 17% 20%; background:currentColor;
+  mask:var(--glyph,var(--street-left)) center/contain no-repeat;
+}
+.stage .hkva-btn-enter[aria-label="返回上一頁"],
+.stage button.guide-layer[aria-label="返回上一頁"] {
+  left:4.6% !important; top:1.5% !important; width:13.8% !important; height:auto !important;
+  aspect-ratio:1; background:var(--street-cap) center/100% 100% no-repeat !important;
+}
+.stage .atlas-tools svg {width:64%; height:64%; margin-bottom:3%}
+.stage .decoder-control svg {width:7.5cqw;height:7.5cqw;stroke-width:2.55;filter:none}
+.stage .decoder-head .reel-replay {font-size:3.55cqw;gap:.35cqw}
+.stage .reel-replay svg {width:5.35cqw;height:5.35cqw;stroke-width:2}
+.stage .puzzle-footer .request-hint {font-size:4.7cqw;gap:.8cqw;height:15.3cqw;padding-bottom:.4cqw}
+.stage :is(.puzzle-footer,.wrong-advice) .request-hint::before {
+  content:"";mask:url('./signs/lightbulb-fill.svg') center/contain no-repeat;background:currentColor;width:1.27em;height:1.27em;
+}
+
+/* Stretch only the flat centre of dark keys on labelled and wide controls. */
+.stage :is(.decoder-head .reel-replay, .puzzle-footer .request-hint, .wrong-advice .request-hint),
+.screen-container :is(.zoom-tools button,.sketch-desk header button,.tracing-modes button,
+  .reel-desk button, .clear-marks button,.restart-actions button,.hkv-film .film-leave,.atlas-overview) {
+  background:none; border:0; border-radius:0; color:var(--street-cream); box-shadow:none;
+  border-image:var(--street-cap) 64 fill / .78em stretch;
+  filter:var(--street-shadow);
+}
+.stage .puzzle-footer .request-hint {border-image-width:.88em}
+.stage .zoom-tools button {min-height:44px;min-width:74px}
+.stage .reel-desk header button:last-child {font-size:15px}
+.stage .reel-desk footer button {min-width:46px}
+.stage .reel-desk footer button svg {stroke-width:2.6}
+.screen-container .restart-actions button:last-child {color:#ffa992}
+
+/* These controls are printed on the original panel artwork. Anchor the new
+   face exactly over the print, with the existing, larger touch targets. */
+.stage :is(.hints>button, .poster-viewer>button, .album-finish,
+  .overlay-layer>.action-button[aria-label^="關閉"]:not([aria-label="關閉時間選擇"])) {
+  background:none; border:none; border-radius:18%; padding:0; scale:1;
+  color:transparent; box-shadow:none;overflow:visible;
+}
+.stage .hints .hint-close {--key-size:9.85cqw}
+.stage .hints :is(.prev,.next) {--shift-y:1.15cqw}
+.stage :is(.hints .prev, .poster-viewer .poster-prev) {--glyph:var(--street-left)}
+.stage :is(.hints .next, .poster-viewer .poster-next) {--glyph:var(--street-right)}
+.stage .poster-viewer :is(.poster-prev,.poster-next) {--key-size:13cqw}
+.stage .overlay-layer>.action-button[aria-label="關閉協助選單"] {--key-size:13.8cqw}
+.stage .overlay-layer>.action-button[aria-label="關閉記憶碎片"],.stage .album-finish {--key-size:10.8cqw;--shift-y:.5cqw}
+.stage .overlay-layer>.action-button[aria-label="關閉聯絡我們"] {--key-size:11cqw}
+.stage :is(.hints>button, .poster-viewer>button, .album-finish,
+  .overlay-layer>.action-button[aria-label^="關閉"]:not([aria-label="關閉時間選擇"]))::before,
+.stage :is(.hints>button, .poster-viewer>button, .album-finish,
+  .overlay-layer>.action-button[aria-label^="關閉"]:not([aria-label="關閉時間選擇"]))::after {
+  content:""; position:absolute; top:calc(50% + var(--shift-y,0px));left:50%;inset-inline-end:auto;bottom:auto;
+  translate:-50% -50%;width:var(--key-size,11.9cqw);height:var(--key-size,11.9cqw);pointer-events:none;
+  animation:none;opacity:1;background:var(--street-cap) center/100% 100% no-repeat;filter:var(--face-depth,var(--street-shadow));
+}
+.stage :is(.hints>button, .poster-viewer>button, .album-finish,
+  .overlay-layer>.action-button[aria-label^="關閉"]:not([aria-label="關閉時間選擇"]))::after {
+  opacity:var(--symbol-opacity,1);background:var(--street-cream);mask:var(--glyph,var(--street-cross)) center 48% / 60% no-repeat;filter:none;
+}
+.stage .hints>button:disabled {--symbol-opacity:.34;--face-depth:brightness(.75)}
+
+/* The help menu is one flattened image on the GPS site. Keep its three
+   existing targets and actions, with the same labels in the tutorial. */
+.stage .overlay-layer[aria-label="協助選單"] {background-image:none !important}
+.stage .overlay-layer[aria-label="協助選單"] .action-button[aria-label="打開拼圖"] {top:45.66% !important}
+.stage .overlay-layer[aria-label="協助選單"] .action-button[aria-label^="返回"] {top:56.92% !important}
+.stage .overlay-layer[aria-label="協助選單"] .action-button:not([aria-label^="關閉"]) {
+  padding:0;display:flex;align-items:center;justify-content:center;gap:3.4cqw;
+  color:var(--street-cream) !important; font:700 6.6cqw/1 MyCustomFont,serif !important;
+  letter-spacing:.07em; background:none;
+  border-image:var(--street-cap) 64 fill / 4.6cqw;
+  height:9.8% !important; filter:var(--street-shadow);
+}
+.stage .overlay-layer[aria-label="協助選單"] .action-button[aria-label="聯絡我們"] {
+  --menu-icon:url('./signs/question-fill.svg');top:34.4% !important;
+}
+.stage .overlay-layer[aria-label="協助選單"] .action-button[aria-label="打開拼圖"] {--menu-icon:var(--street-piece)}
+.stage .overlay-layer[aria-label="協助選單"] .action-button[aria-label="返回主頁"] {--menu-icon:url('./signs/house-fill.svg')}
+.stage .overlay-layer[aria-label="協助選單"] .action-button[aria-label="返回探索地圖"] {--menu-icon:url('./signs/compass-fill.svg')}
+.stage .overlay-layer[aria-label="協助選單"] .action-button:not([aria-label^="關閉"])::before {
+  content:"";width:1.2em;height:1.2em;mask:var(--menu-icon) center/contain no-repeat;background:currentColor;
+}
+.stage .overlay-layer[aria-label="協助選單"] .action-button:not([aria-label^="關閉"])::after {
+  content:attr(aria-label);position:static;opacity:1;background:none;min-width:6.42em;text-align:left;border-radius:0;
+}
+.stage .overlay-layer .action-button[aria-label="再試一次"] {animation:none}
+.stage .overlay-layer .action-button:active {scale:1}
+.stage .hkva-btn-enter.hkva-skip {filter:var(--street-shadow)}
+.stage .case-file .set-time {
+  background:none;box-shadow:none;border-image:var(--street-cap) 64 fill / 3.8cqw;
+  color:var(--street-cream);padding:0 4cqw;
+}
+.stage .case-file .set-time time {box-shadow:none;border:0;background:none}
+.screen-container .film-buttons button {background:var(--street-cap) center/88% 88% no-repeat;color:var(--street-cream)}
+.screen-container .hkv-film .film-leave {padding-inline:1em}
+.stage .overlay-layer .action-button[aria-label="再試一次"]:active {background:var(--receiver-key) center/100% 100% no-repeat}
+.stage .overlay-layer .action-button[data-guide-close=true] {box-shadow:0 0 3cqw #ffc963}
+.stage .map-banner button[data-lit=true]:disabled,
+.stage .scene-layer[inert] .map-banner button[data-lit=true] {box-shadow:none}
+.stage .puzzle .tracing-modes button[aria-pressed=true] {
+  color:#fff4d5;box-shadow:inset 0 0 0 1px #f8ae32; border-radius:.65em;filter:drop-shadow(0 0 3px #ffb23f);
+}
+.stage .puzzle .tracing-modes button[aria-pressed=true] svg {color:#ffbd59}
+.stage .puzzle .ink-tools button:not([aria-pressed]) {background:var(--street-cap) center/92% 92% no-repeat}
+.stage .puzzle .reel-desk button:active {transform:none}
+
+/* Avoid transform changes to centred controls. The box always stays put. */
+.stage :is(.map-guide button,.atlas-tools button,.puzzle-footer button,.decoder-control,.hints>button,
+  .arrival button,.clock-confirm,.spoiler button,.hkva-btn-enter,button.guide-layer,.poster-viewer button,
+  .overlay-layer>.action-button,.album-finish,.zoom-tools button) {
+  -webkit-tap-highlight-color:transparent;
+  transition:filter .17s ease;
+}
+.stage :is(.map-guide button,.atlas-tools button,.puzzle-footer button,.decoder-control,.hints>button,
+  .arrival button,.clock-confirm,.spoiler button,.hkva-btn-enter,button.guide-layer,.poster-viewer button,
+  .overlay-layer>.action-button,.album-finish,.zoom-tools button):enabled:active {
+  filter:brightness(.87) drop-shadow(0 .2cqw .2cqw #1505008c);
+  transition-duration:.06s;
+}
+.stage :is(.puzzle-footer button,.decoder-head .decoder-control,.clock-confirm,.poster-viewer button):active {transform:none}
+.stage .map-guide .map-enter:active {transform:translate(-50%,-50%)}
+.stage :is(.map-guide button,.arrival button,.hkva-btn-enter,button.guide-layer,.poster-viewer button):focus-visible {
+  outline:2px solid #ffcd68;outline-offset:2px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .stage .atlas-destination {animation:sign-in .28s .2s ease-out both}
+  .stage :is(.atlas-tools button,.map-banner button,.decoder-control):enabled:active {background-size:97% 97%}
+  .stage .arrival:not(.arrival-fallback) button:enabled {animation:sign-in .24s ease-out both}
+}
+@keyframes sign-in {from{opacity:0;translate:0 .75cqw}to{opacity:1;translate:0 0}}

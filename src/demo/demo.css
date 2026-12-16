@@ -1,0 +1,96 @@
+/* Keep the Vercel feedback bubble clear of the touch controls on the demo.
+   Desktop feedback and project access settings are unchanged. */
+@media (pointer:coarse), (max-width:600px) {
+  body > vercel-live-feedback { display:none !important }
+}
+.screen-container {
+  --bar:calc(48px + env(safe-area-inset-top,0px));
+  flex-direction:column; box-sizing:border-box; padding-top:var(--bar);
+  background-color:#201309;
+}
+.screen-container .stage {
+  width:min(100vw, calc((100dvh - var(--bar)) * 9 / 16)); height:auto; aspect-ratio:9/16;
+}
+/* The four hit areas meet at the hub. The corners remain part of the map. */
+.demo-walk {
+  position:absolute; z-index:2; left:2.2%; bottom:16.4%; width:min(29.5%,120px); aspect-ratio:1;
+  border-radius:50%; overflow:hidden; isolation:isolate; box-sizing:border-box;
+  background:rgb(47 25 9 / .54); border:1px solid #ffe7a995; box-shadow:0 1px 4px #37180045;
+  touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+.demo-walk::after {
+  content:''; position:absolute; pointer-events:none; inset:47%; border-radius:50%; background:#ffe4ad9c;
+}
+.demo-walk button {
+  position:absolute; top:0; left:0; width:100%; height:50%; transform-origin:50% 100%;
+  clip-path:polygon(0 0,100% 0,50% 100%); appearance:none; border:none; padding:0;
+  background:transparent; color:#fff1c9; cursor:pointer; touch-action:none; -webkit-tap-highlight-color:transparent;
+}
+.demo-walk button[data-key=ArrowRight] {transform:rotate(90deg)}
+.demo-walk button[data-key=ArrowDown] {transform:rotate(180deg)}
+.demo-walk button[data-key=ArrowLeft] {transform:rotate(270deg)}
+.demo-walk svg {
+  pointer-events:none; position:absolute; width:21%; top:15%; left:39.5%; fill:none; stroke:currentColor;
+  stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; filter:drop-shadow(0 1px 1px #381b00);
+}
+.demo-walk button:focus-visible,.demo-walk button[data-held] {background:#ffc96c73;color:white;filter:none}
+.district-atlas[data-detail=true] ~ .demo-walk {display:none}
+.demo-strip {
+  box-sizing:border-box; position:absolute; top:0; left:50%; transform:translateX(-50%);
+  height:var(--bar); padding:env(safe-area-inset-top,0px) 14px 0; z-index:4;
+  display:flex; align-items:center; justify-content:space-between;
+  width:min(100%,520px); font-size:14px; color:#f1d098; letter-spacing:.05em;
+}
+.demo-strip i { display:inline-block; width:6px; height:6px; border-radius:50%; background:#f4be67;
+  box-shadow:0 0 8px #f7b25a; vertical-align:middle; margin-right:9px }
+.demo-strip small { color:#dfc293; font-size:12px }
+.demo-strip button,.demo-sheet button { color:#ffdda1; padding:0 14px; cursor:pointer;
+  border-radius:5px; background:linear-gradient(#583416,#37200d); border:1px solid #aa7539;
+  min-height:36px; font-size:14px; font-family:inherit; touch-action:manipulation }
+.demo-strip button b { padding-left:3px; font:17px system-ui }
+.demo-strip button:disabled {opacity:.6}
+.demo-sheet { color:#f3d3a0; padding:0; box-sizing:border-box; width:min(92vw,400px); max-height:90dvh;
+  overflow:auto; overscroll-behavior:contain; touch-action:pan-y; background:#29180b; border:1px solid #ca954e; border-radius:13px;
+  box-shadow:0 15px 65px #080300cc,0 0 0 4px #3a210f }
+.demo-sheet::backdrop { background:#0c0603bf }
+.demo-sheet section {padding:24px 6% 12px; background:linear-gradient(#4e2d14aa,transparent 36%)}
+.demo-sheet .demo-close {position:absolute;right:9px;top:8px;font-size:25px;border:0;background:none}
+.demo-sheet h2 {margin:8px 0 10px; font-size:24px; letter-spacing:.06em}
+.demo-sheet small,.demo-sheet footer { font-size:12px;color:#c9a471;line-height:1.6 }
+.demo-sheet p {font-size:14px;line-height:1.6;margin:0 0 16px}
+.demo-actions,.demo-stops {display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.demo-sheet .demo-actions button {background:#261608; font-size:14px;padding:0 2px;min-height:42px}
+.demo-divider {display:flex;justify-content:space-between;align-items:center;border-top:1px solid #92643066;padding:18px 0 12px;margin-top:18px;font-size:14px}
+.demo-divider span {color:#dbad6d;font-size:12px}
+.demo-stops button { padding:0 4px 0 7%;min-height:48px;display:flex;align-items:center;text-align:left;
+  font-size:clamp(13px,3.8vw,16px);color:#3c210c;background:linear-gradient(#ffdf9f,#d7a861);border-color:#e2b471;white-space:nowrap }
+.demo-stops span {font:600 12px Georgia,serif;margin-right:7%;color:#875020}
+.demo-stops button small { display:inline; color:#70401a; margin-left:.5em; font-size:.72em; border:1px solid #9c5f30; padding:0 .2em; border-radius:3px }
+.demo-sheet footer {margin-top:14px}
+.demo-options {display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 4px}
+.demo-options > button {background:transparent;border-color:#98643580;min-height:42px;padding:0 4px}
+.demo-options > .restart-open {color:#f4b486}
+.demo-sheet .restart-actions button {min-height:46px;font-size:15px;padding:0 4px}
+.demo-sheet button:focus-visible {outline:2px solid #ffe09e;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference) { .demo-sheet[open] { animation:demo-show .26s ease-out both } }
+@keyframes demo-show {from {opacity:0;transform:translateY(12px)} to {opacity:1;transform:none}}
+@media(max-height:680px) {
+  .demo-sheet section {padding:14px 5% 6px}
+  .demo-sheet h2 {margin:4px 0 5px}
+  .demo-sheet p {font-size:13px;margin-bottom:10px}
+  .demo-sheet .demo-actions button {min-height:37px}
+  .demo-divider {margin-top:10px;padding:10px 0 7px}
+  .demo-stops button {min-height:41px}
+  .demo-sheet footer {margin-top:6px}
+}
+.demo-mode {display:grid;grid-template-columns:1fr 1fr;margin:0 0 12px;padding:3px;background:#170d06;border-radius:7px}
+.demo-mode button {background:transparent;border-color:transparent;padding:0;font-size:14px}
+.demo-mode button[aria-pressed=true] {background:#704627;border-color:#ab7d46;color:#ffe3aa}
+@media(max-height:680px){
+  .demo-mode {margin-bottom:6px}
+  .demo-sheet small {display:none}
+  .demo-sheet h2 {font-size:20px;margin-top:0}
+  .demo-sheet .demo-home {margin-top:0}
+  .demo-sheet footer {font-size:11px}
+}
+.district-atlas .atlas-boat {display:none}

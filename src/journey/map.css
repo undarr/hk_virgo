@@ -1,3 +1,4 @@
+.scene-layer { --map-controls-y:90% }
 .map-guide { position:absolute; inset:0; z-index:3; pointer-events:none; color:#47280e }
 .map-guide button { pointer-events:auto; border:0; cursor:pointer; padding:0; background:transparent; color:inherit }
 .map-guide[data-teaching=true] { pointer-events:auto; background:#22160860 }
@@ -14,17 +15,24 @@
 .map-label { position:absolute; top:14%; left:50%; transform:translateX(-50%); white-space:nowrap;
   font-size:3.65cqw; background:#f8dfacfa; border:1px solid #9c6325; padding:.4em 1em;
   border-radius:1.5em; box-shadow:0 2px 6px #301b0e66 }
-.map-guide .map-enter { position:absolute; width:64%; left:18%; bottom:7%; aspect-ratio:539/160;
-  background:url('/journey/brass.webp') center/contain no-repeat; font-weight:bold; font-size:5.25cqw;
-  filter:drop-shadow(0 5px 6px #2a140b88); animation:brass-enter .5s both }
-.map-enter:active { filter:brightness(1.2); scale:.97 }
-.guide-paper { position:absolute; top:calc(50% + 6.5cqw); left:0; width:100%; aspect-ratio:2/3; transform:translateY(-50%);
-  filter:drop-shadow(0 4px 8px #24120588) }
-.guide-paper>canvas { position:absolute; width:100%; height:100%; inset:0; pointer-events:none }
-.guide-copy { position:absolute; left:27.8%; width:62%; top:34%; font-size:3.6cqw; line-height:1.65 }
-.guide-copy h2 { font-size:5.15cqw; margin:0 0 3.8cqw -10cqw; text-align:center; letter-spacing:.06em }
-.guide-foot { display:flex; justify-content:center; gap:2cqw; align-items:center; position:absolute; top:35cqw;
-  font-size:3cqw; width:100%; opacity:0; transition:opacity .3s }
+.map-guide .map-enter { position:absolute; width:min(60.8%,calc(92% - 88px)); left:50%; top:var(--map-controls-y);
+  transform:translate(-50%,-50%); aspect-ratio:539/160; overflow:hidden; white-space:nowrap;
+  background:url('/journey/brass.webp') center/contain no-repeat; font-weight:bold; font-size:5.5cqw;
+  filter:drop-shadow(0 5px 6px #2a140b88); animation:map-enter-fade .25s both }
+.map-guide .map-enter:active { filter:brightness(1.2) drop-shadow(0 5px 6px #2a140b88) }
+@keyframes map-enter-fade { from{opacity:0} to{opacity:1} }
+.guide-paper { position:absolute; top:calc(50% - 68.5cqw); left:0; width:100%; aspect-ratio:2/3 }
+.guide-paper>canvas { position:absolute; width:100%; height:100%; inset:0; pointer-events:none; filter:drop-shadow(0 4px 8px #24120588) }
+/* Only the location card reserves space for a marker next to the copy. */
+.guide-copy { position:absolute; inset:0; z-index:1; font-size:3.6cqw; line-height:1.65 }
+.guide-copy h2,.guide-foot,.guide-copy .hkv-ink { position:absolute; transform:translateY(-50%) }
+.guide-copy h2 { top:35%; width:100%; font-size:5.15cqw; margin:0; text-align:center; letter-spacing:.06em }
+.guide-copy .hkv-ink { top:48.7%; left:28%; width:62%; text-align:left; text-wrap:balance }
+.guide-paper:not([data-step="0"]) .guide-copy .hkv-ink {
+  left:13%; width:74%; top:47%; text-align:center; font-size:3.85cqw;
+}
+.guide-foot { display:flex; justify-content:center; gap:2cqw; align-items:center; top:58.5%;
+  font-size:3.25cqw; width:100%; opacity:0; transition:opacity .3s }
 .guide-foot[data-ready=true] { opacity:.87 }
 .guide-foot::before,.guide-foot::after { content:''; width:5cqw; height:1px; background:#65411988 }
 .guide-next { position:absolute; inset:0; width:100%; height:100%; z-index:1 }
@@ -44,3 +52,43 @@
 @media(prefers-reduced-motion:no-preference){
   .overlay-layer button[data-guide-close=true]{animation:brass-glow 1.25s ease-in-out infinite alternate}
 }
+
+/* The map and the banner share one dimmer. The real button rises above it. */
+.map-guide[data-spotlight=true] {background:transparent}
+.map-guide[data-spotlight=true]::after {
+  content:""; position:absolute; inset:0; background:rgb(0 0 0 / .74); z-index:1;
+  pointer-events:none;
+}
+.map-guide[data-spotlight=true] .guide-paper {z-index:2;pointer-events:none}
+.map-guide[data-spotlight=true] .map-banner button[data-lit=true] {z-index:3}
+.map-guide[data-spotlight=true] .map-banner button[data-lit=true] img {filter:brightness(1.13)}
+.guide-foot[data-continue=true] {
+  color:#825b34; font-size:3.45cqw; letter-spacing:.08em;
+}
+.guide-foot[data-continue=true][data-ready=true] {opacity:.75}
+.guide-foot[data-continue=true]::before,.guide-foot[data-continue=true]::after {background:currentColor;opacity:.65}
+@media(prefers-reduced-motion:no-preference) {
+  .guide-foot[data-continue=true][data-ready=true] {animation:hkv-prompt-breathe 2.7s ease-in-out infinite}
+  .map-guide[data-spotlight=true]::after {animation:map-shade-in .35s ease-out both}
+  .overlay-backdrop[data-panel=true] {animation:map-shade-in .28s ease both}
+  .overlay-layer.hkv-overlay-enter[data-panel=true] {
+    transform-origin:50% 52%; animation:map-panel-open .54s cubic-bezier(.19,.76,.26,1) both
+  }
+  .overlay-layer[data-panel=true] button[data-guide-close=true] { animation-delay:.36s }
+  .overlay-layer[data-panel=true] .piece-grid .album-piece {animation:map-piece-in .5s .28s ease-out both}
+  .overlay-layer[data-panel=true] button[data-guide-close=true]::before {
+    content:''; position:absolute; inset:-18%; pointer-events:none;
+    background:radial-gradient(ellipse,#ffd67698,transparent 72%); animation:map-flash .82s .36s both
+  }
+}
+@keyframes map-shade-in {from{opacity:0}to{opacity:1}}
+@keyframes map-panel-open {
+  0% {opacity:0;transform:translateY(24px) scale(.91)}
+  66% {opacity:1;transform:translateY(-2px) scale(1.008)}
+  100% {opacity:1;transform:none}
+}
+@keyframes map-piece-in {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes map-flash {0%,100%{opacity:0}40%{opacity:.95}}
+
+.scene-layer[inert] .map-guide[data-spotlight=true] .guide-paper { visibility:hidden }
+.scene-layer[inert] .map-guide .map-banner button[data-lit=true] { animation:none; box-shadow:none; z-index:auto }

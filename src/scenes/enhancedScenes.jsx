@@ -54,10 +54,11 @@ export function getEnhancement(sceneId, scene, ctx) {
     return { hideWallpaper:true, hideKeys:['1','2'], node:<GuideTwo
       back={()=>ctx.act(scene.divs[2].func)} next={()=>ctx.act(scene.divs[1].func)}/> };
   }
-  if (sceneId === 58) {
+  if (sceneId === 57 || sceneId === 58) {
     return {
       hideWallpaper: true,
       node: <HarbourChapter player={scene.player} busy={ctx.busy} story={ctx.afterdiv[5]}
+        page={ctx.page} onPage={ctx.onPage}
         onContinue={() => ctx.act(scene.onContinue)} />,
     };
   }

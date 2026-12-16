@@ -47,5 +47,10 @@
 .map-frame .leaflet-control-attribution { font: 11px/1.6 system-ui, sans-serif; }
 .map-frame .leaflet-control-attribution a { font: inherit; }
 .map-frame .leaflet-marker-icon { position: absolute; }
+.map-frame .station-tooltip {
+  background:#ffe5ad; border:1px solid #8e562a; color:#49240b;
+  padding:.3em .72em; border-radius:1em; font: bold 12px/1.4 MyCustomFont,serif;
+}
+.map-frame .station-tooltip::before { border-top-color:#8e562a }
 .map-frame .live-gps-marker { box-sizing: border-box; }
 .map-frame .live-gps-marker::after { inset: -8px; }

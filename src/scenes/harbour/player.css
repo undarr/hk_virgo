@@ -95,7 +95,11 @@
 .film-buttons span { text-align: center; color: #bea882; font-size: 13px; flex: 1; white-space: nowrap; }
 .hkv-film .film-leave {
   position: absolute;
-  bottom: calc(10% + env(safe-area-inset-bottom));
+  bottom: max(5dvh, env(safe-area-inset-bottom));
+  background:#211308df;
+  border:1px solid #ae7f43;
+  border-radius:6px;
+  color:#ffe1a8;
   gap: 7px;
   letter-spacing: .13em;
   font-size: 17px;
@@ -143,8 +147,10 @@
   .film-buttons span { display: none; }
   .film-surface :is(header, .film-transport, .film-leave), .film-surface::after { transition: opacity .32s; }
   .film-surface[data-controls=false] { cursor: none; }
-  .film-surface[data-controls=false] :is(header, .film-transport, .film-leave),
+  .film-surface[data-controls=false] :is(header, .film-transport),
   .film-surface[data-controls=false]::after { opacity: 0; pointer-events: none; }
+  .film-surface .film-leave { cursor:pointer }
+  .film-surface[data-mode=first] header span::after { content:'　·　1.5×' }
 }
 @media (max-width: 620px) and (min-aspect-ratio: 3/4) {
   .hkv-film header small { display: none; }

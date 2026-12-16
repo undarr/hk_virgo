@@ -1,0 +1,34 @@
+/* Only the key face moves. The finger target and neighbouring accidentals
+   stay put. Use the original faces so the illustrated clue moves with F. */
+/* Show the figure row in its own window, without the original playback control. */
+.clue-area .piano-order {width:70%;margin-top:.6cqw}
+.keyboard .piano-key {
+  position:absolute;touch-action:none;background:#41250f;filter:none;transition:none;
+  border-radius:.9cqw;isolation:isolate;
+}
+.keyboard .sharp {z-index:1;background:#180f08;border-radius:.58cqw}
+.piano-key span {
+  position:absolute;inset:0;pointer-events:none;transform-origin:50% 0;
+  border-radius:inherit;background-repeat:no-repeat;
+}
+.piano-key span::after {
+  content:'';position:absolute;inset:0;border-radius:inherit;opacity:0;
+  background:linear-gradient(#43220e61,#7b451c22 75%,#feba3470);
+  box-shadow:inset 0 1.3cqw 1.2cqw -.3cqw #492612a6,inset 0 -.65cqw .3cqw #874705;
+}
+.piano-key.sharp span::after {
+  background:linear-gradient(#05030185,#e9a54135 69%,#fdb34899);
+  box-shadow:inset 0 .95cqw .8cqw #030100,inset 0 -.48cqw .27cqw #8c4a13;
+}
+.keyboard .piano-key[data-sound=true] span::after {opacity:1}
+.keyboard .piano-key:focus-visible {outline-offset:-.75cqw}
+@media(prefers-reduced-motion:no-preference){
+  .piano-key span {transition:transform .205s cubic-bezier(.17,1.8,.32,1)}
+  .piano-key span::after {transition:opacity .18s ease-out}
+  .piano-key[data-sound=true] span {
+    transform:perspective(125cqw) translateY(.78cqw) rotateX(10deg);
+    transition:transform .062s ease-out;
+  }
+  .piano-key.sharp[data-sound=true] span {transform:perspective(85cqw) translateY(.87cqw) rotateX(13deg)}
+  .piano-key[data-sound=true] span::after {transition:opacity .05s}
+}

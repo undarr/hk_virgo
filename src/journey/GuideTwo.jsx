@@ -1,11 +1,17 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { InkArtwork } from '../alpha/HKVAlphaScene';
-import { useReducedMotion } from '../components/hkv';
+import { InkBleedText, useReducedMotion } from '../components/hkv';
 import { artwork } from '../web/art';
 
 const rows = [
-  [166,120,750,1090,[32,64,89]], [309,118,1990,2450,[40,67,90]],
-  [447,94,3380,3830,[36,66]], [556,96,4660,5050,[40,65]],
+  { y:166, h:120, delay:750, ink:1090, bodyY:206, title:'只可用眼觀察',
+    text:'觀察是解謎的關鍵，但請只用眼、\n不動手。嚴禁破壞現場設施或擷取\n物品，以免影響後續玩家的體驗。' },
+  { y:309, h:118, delay:1990, ink:2450, bodyY:352, title:'衣著與天氣',
+    text:'實際部分需要戶外步行，\n建議穿著舒適的鞋子，\n並隨身攜帶雨具或防曬用品。' },
+  { y:447, h:94, delay:3380, ink:3830, bodyY:488, title:'安全提示',
+    text:'尋找線索時請留意路況與周遭車輛，\n安全永遠是遊戲的首要原則。' },
+  { y:556, h:96, delay:4660, ink:5050, bodyY:599, title:'遊戲時限',
+    text:'遊戲開始後，玩家有 14 天時間\n完成，逾期將無法再次進入。' },
 ];
 const src = artwork('/1_5.png');
 
@@ -14,6 +20,7 @@ const src = artwork('/1_5.png');
 export default function GuideTwo({ next, back }) {
   const [skip, setSkip] = useState(false);
   const reduced = useReducedMotion();
+  const paragraphs = useRef([]);
   const settled = skip || reduced;
   function layer([x,y,w,h], delay, label, action) {
     const style = {
@@ -27,12 +34,15 @@ export default function GuideTwo({ next, back }) {
       onClick={event => { event.stopPropagation(); action(); }} />;
   }
   return <section className="hkva-root guide-two" aria-label="遊戲指南 2/2" data-skip={settled}
-    onClick={()=>setSkip(true)} style={{backgroundImage:'url('+artwork('/alpha-v4-1/intro-bg.png')+')'}}>
+    onClick={()=>{paragraphs.current.forEach(p=>p?.complete());setSkip(true);}} style={{backgroundImage:'url('+artwork('/alpha-v4-1/intro-bg.png')+')'}}>
     {layer([100,71,245,84],250)}
-    {rows.map(([y,h,delay,ink,breaks],i)=><Fragment key={y}>
+    {rows.map(({y,h,delay,ink,bodyY,title,text},i)=><Fragment key={y}>
       {layer([36,y,84,h],delay)}
-      <InkArtwork src={src} xywh={[125,y,286,h]} crop breaks={breaks} delay={ink} duration={1850}
-        lines={breaks.length+1} skipped={settled}/>
+      <InkArtwork src={src} xywh={[125,y,286,36]} crop delay={ink} duration={890} skipped={settled}/>
+      <InkBleedText ref={el=>{paragraphs.current[i]=el;}} className="guide-body" role="group"
+        aria-label={title} style={{top:bodyY/780*100+'%'}} delay={ink+480} lineDuration={880} lineStagger={480}>
+        {text}
+      </InkBleedText>
       {i<3 && layer([22,y+h+4,395,16],delay+1110)}
     </Fragment>)}
     {layer([22,9,60,55],150,'返回上一頁',back)}

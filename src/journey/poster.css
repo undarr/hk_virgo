@@ -1,0 +1,45 @@
+.poster-prints {position:absolute;pointer-events:none}
+.poster-viewer {
+  position:absolute;inset:0;z-index:1000;overflow:hidden;
+  background:#0b0502b0;color:#ffe1a9;
+}
+.poster-case,.poster-case img {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.poster-case img {object-fit:contain}
+.poster-viewer button {
+  position:absolute;cursor:pointer;touch-action:manipulation;border:0;padding:0;
+  background:transparent;color:inherit;font-size:8cqw;line-height:1;
+}
+.poster-viewer button:focus-visible {outline:2px solid #ffdf84}
+.poster-viewer button:active {
+  background:radial-gradient(closest-side,#ffcf6bad,transparent);transform:scale(.94);
+}
+.poster-close {left:83.5%;top:8.6%;width:11.5%;height:6.5%;border-radius:20%}
+.poster-prev,.poster-next {top:83.6%;width:13.2%;height:7.5%;border-radius:50%}
+.poster-prev {left:31.75%}
+.poster-next {left:54.4%}
+.poster-status {
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;
+  background:#281406f2;border:1px solid #b28046;padding:2cqw 4cqw;border-radius:1.4cqw;font-size:4.2cqw;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .poster-status {animation:poster-wait .14s .26s both}
+  .poster-case[data-opening=true] {animation:poster-lift .46s cubic-bezier(.2,.75,.22,1) both}
+  .poster-case[data-opening=false] {animation:poster-slide .24s ease-out both}
+  .poster-case::after {
+    content:'';position:absolute;inset:21.5% 18.5% 21%;pointer-events:none;
+    background:linear-gradient(112deg,transparent 37%,#ffda8324 46%,#fff5c962 50%,transparent 59%);
+    background-size:300% 100%;animation:poster-glint .6s .1s both;
+  }
+}
+@keyframes poster-lift {
+  from {opacity:.38;transform:translate(var(--from-x),var(--from-y)) scale(var(--from-scale))}
+  42% {opacity:1}
+  to {opacity:1;transform:none}
+}
+@keyframes poster-glint {
+  from {background-position:100% 0;opacity:0}
+  35% {opacity:.92}
+  to {background-position:0 0;opacity:0}
+}
+@keyframes poster-slide {from{opacity:.65;transform:translateX(var(--slide))}to{opacity:1;transform:none}}
+@keyframes poster-wait {from{opacity:0}to{opacity:1}}

@@ -1,75 +1,160 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { ORANGE_BOUNDARY, INITIAL_TASKS, withinFence, taskPolygons, locationStatus, getCentroid } from './district.js';
+import DistrictAtlas from './DistrictAtlas';
+import { StreetArrival } from './Landmarks';
+import engravings from './atlas/engravings.webp';
+import { atlasFrame, overviewCentre, overviewZoom, width, height } from './atlas';
+import { streetLayer, streetBounds } from './streetLayer';
+import './atlas.css';
+import { ORANGE_BOUNDARY, INITIAL_TASKS, trialOrder, fenceMetrics, taskPolygons, getCentroid } from './district.js';
 
-/**
- * OpenStreetMap Component with Tasks and Dynamic Shading
- */
-export default function ExplorationMap({ coords, taskcomplete, onMapTouch }) {
+// This renderer only receives location fixes. No location provider, task
+// completion or entry callbacks are exposed to any of the atlas controls.
+export default function ExplorationMap(props) {
+  if (!props.inside) {
+    return <><StreetMap {...props}/>{props.children()}</>;
+  }
+  // A change of gate must also clear any old street view / preview selection.
+  return <Explorer key={String(props.stationsOpen)} {...props}/>;
+}
+
+function Explorer(props) {
+  const {coords,taskcomplete,updating,active,onMapTouch,teaching} = props;
+  const [showStreets,setShowStreets] = useState(false);
+  const street = showStreets && !teaching;
+  const [focus,setFocus] = useState(null);
+  const mapRef = useRef(null);
+  const [frame,setFrame] = useState(null);
+  // On a cold connection the GPS and controls can be ready well before the
+  // sprite. Never spend the one-shot arrival effect on an empty cut-out.
+  const [printed,setPrinted]=useState(false);
+  useEffect(()=>{
+    let current=true;
+    const image=new Image();
+    const ready=()=>{if (current) setPrinted(true);};
+    image.src=engravings;
+    if (image.decode) image.decode().then(ready,ready);
+    else if (image.complete) ready();
+    else image.onload=image.onerror=ready;
+    return ()=>{current=false;};
+  },[]);
+  const dot = frame?.place([coords.lat,coords.lon]);
+  const unlocked=props.stationsOpen;
+  const detail=!street && !!focus;
+  const selectedEntry = props.entryFor(focus?.id);
+  // Swapping renderers while standing still is not a new arrival.
+  const [carried,setCarried] = useState(null);
+  if (carried && active!==carried) setCarried(null);
+  // A preview must not hide the entry button after walking to a different stop.
+  if (focus && active && active!==carried) setFocus(null);
+  const arriving = !!active && active!==carried;
+  const streetStop=street && active && frame?.landmarks.find(s=>s.id===active);
+
+  function select(station) {
+    onMapTouch?.();
+    setCarried(active);
+    setFocus(station);
+  }
+  function locate() {
+    select(null);
+    setShowStreets(true);
+    mapRef.current?.setView([coords.lat,coords.lon],17,{animate:false}).fire('followuser');
+  }
+  function toggleMap() {
+    if (street) {
+      setFocus(null);
+    } else setCarried(active);
+    setShowStreets(!street);
+    onMapTouch?.();
+  }
+  return <>
+    <StreetMap {...props} inside target={street ? focus : null} mapRef={mapRef} arriving={arriving}
+      atlas={!street} covered={detail || (!street && !unlocked)} onFrame={setFrame}/>
+    {!street && frame && <DistrictAtlas dot={dot} stations={frame.landmarks}
+      completed={taskcomplete} unlocked={unlocked} entryId={selectedEntry} active={active} arriving={arriving && printed}
+      focus={focus} select={select} teaching={teaching}/>}
+    {streetStop && <StreetArrival key={active} station={streetStop} dot={dot} arriving={arriving && printed} onPress={onMapTouch}/>}
+    {dot && !detail && <span aria-label={updating?'上次定位':'目前位置'} role="img"
+      className="atlas-dot live-gps-marker" data-stale={!!updating}
+      style={{left:100*dot[0]/width+'%',top:100*dot[1]/height+'%'}}/>}
+    {!teaching && !detail && frame?.adjusted &&
+      <button className="atlas-overview" onClick={()=>{select(null);mapRef.current?.fire('overview');}}>全區</button>}
+    {!teaching && <div className="atlas-tools">
+      <button type="button" aria-label={street?'探索圖':'街道圖'} onClick={toggleMap}>
+        <svg viewBox="0 0 32 32" aria-hidden="true" strokeWidth="2.1">
+          {street ? <>
+            <circle cx="16" cy="16" r="13"/>
+            <path d="M23 8L19 19 8 24 13 13Z"/>
+            <path d="M23 8L19 19 13 13Z" fill="currentColor"/>
+          </> : <>
+            <path d="M14 5H5Q2.5 5 2.5 7.5V26Q2.5 28.5 5 28.5H26Q28.5 28.5 28.5 26V17"/>
+            <path d="M3 23L14 13M8 5L18 28M15 22L28 19M21 21L24 28" strokeWidth="1.7"/>
+            <path fill="currentColor" stroke="none" fillRule="evenodd"
+              d="M22.5 1a7.5 7.5 0 0 0-7.5 7.5c0 3.7 4.6 8.3 7.5 11.3C25.4 16.8 30 12.2 30 8.5A7.5 7.5 0 0 0 22.5 1Zm0 4.5a3 3 0 1 1 0 6 3 3 0 1 1 0-6Z"/>
+          </>}
+        </svg>
+      </button>
+      <button type="button" aria-label="我的位置" disabled={updating} onClick={locate}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" strokeWidth="1.7">
+          <circle cx="12" cy="12" r="7.8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>
+          <path d="M12 1V5M12 19V23M1 12H5M19 12H23"/>
+        </svg>
+      </button>
+    </div>}
+    {props.children(selectedEntry, !!focus)}
+  </>;
+}
+
+const demo = import.meta.env.MODE === 'demo';
+function StreetMap({ coords, taskcomplete, stationsOpen, inside, active, updating, onMapTouch, target, mapRef, atlas, covered, onFrame, arriving }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markerRef = useRef(null);
   const orangePolyRef = useRef(null);
   const taskGroupRef = useRef(null); // Dedicated Leaflet LayerGroup for tasks
 
-  const syncMapState = useEffectEvent((map, currentCoords) => {
-    if (!map || !currentCoords || !taskGroupRef.current) return;
-    const userPt = [currentCoords.lat, currentCoords.lon];
-
-    // 1. Move User GPS Dot
-    if (markerRef.current) {
-      markerRef.current.setLatLng(userPt);
-    }
-
-    // 2. Check if user is inside orange boundary
-    const {inside:isInsideOrange,activeTask} = locationStatus(currentCoords,taskcomplete[9]);
+  const syncMapState = useEffectEvent((map) => {
+    if (!map || !taskGroupRef.current) return;
     if (orangePolyRef.current) {
       orangePolyRef.current.setStyle({
-        fillColor: (isInsideOrange && !taskcomplete[9]) ? '#ffeb3b' : '#c2185b',
-        fillOpacity: (isInsideOrange && taskcomplete[9]) ? 0 : 0.35,
+        fillColor: (inside && !stationsOpen) ? '#ffbf32' : '#b94116',
+        fillOpacity: (inside && stationsOpen) ? 0 : 0.16,
       });
     }
 
-    // 3. Clear existing task layers before re-drawing
     taskGroupRef.current.clearLayers();
 
     // If outside orange area, do not draw tasks
-    if (!isInsideOrange) {
+    if (!inside) {
       return;
     }
 
-    // 4. Render all 8 tasks inside taskGroup
-    if (taskcomplete[9]) {
+    if (stationsOpen) {
+      const suggested = !demo && trialOrder.find(id=>!taskcomplete[id]);
       Object.entries(INITIAL_TASKS).forEach(([taskId, task]) => {
         const taskCoords = taskPolygons[taskId];
-        const userInTask = activeTask?.id === task.id;
+        const userInTask = active === task.id;
         const isComplete = taskcomplete[taskId];
 
-        let strokeColor, fillColor, badgeClass, dotClass;
+        const [strokeColor,fillColor] = userInTask ? ['#bd5704','#ffe743']
+          : isComplete ? ['#2e7d32','#81c784'] : ['#ff6600','#ffa500'];
 
-        if (isComplete) {
-          strokeColor = '#2e7d32';
-          fillColor = '#81c784';
-          badgeClass = 'green-badge-inner';
-          dotClass = 'green-badge-dot';
-        } else if (userInTask) {
-          strokeColor = '#f57f17';
-          fillColor = '#ffeb3b';
-          badgeClass = 'yellow-badge-inner';
-          dotClass = 'yellow-badge-dot';
-        } else {
-          strokeColor = '#ff6600';
-          fillColor = '#ffa500';
-          badgeClass = null;
-        }
-
+        // A round stroke around the original footprint shows the extra reach.
+        const scale=156543.034*Math.cos(taskCoords[0][0]*Math.PI/180)/(2**map.getZoom());
+        L.polygon(taskCoords,{
+          className: 'station-reach reach-'+taskId+(userInTask?' in-range':''),
+          color:strokeColor, opacity:.18, fill:false, interactive:false,
+          lineJoin:'round', smoothFactor:0, weight:2*fenceMetrics(taskCoords).buffer/scale,
+        }).addTo(taskGroupRef.current);
         // Draw task polygon
         const poly = L.polygon(taskCoords, {
+          className: 'station-zone zone-'+taskId+(userInTask?' street-arrival':''),
+          smoothFactor: 0,
           color: strokeColor,
           weight: 3,
           fillColor: fillColor,
-          fillOpacity: 0.6,
+          fillOpacity: 0.32,
         });
 
         poly.on('click', () => {
@@ -78,69 +163,79 @@ export default function ExplorationMap({ coords, taskcomplete, onMapTouch }) {
           poly.setStyle({ weight: 5 });
           setTimeout(() => { if (mapInstanceRef.current) poly.setStyle({ weight: originalWeight }); }, 420);
         });
+        if (!userInTask) {
+          const next = task.id===(target?.id ?? suggested) && !updating;
+          poly.bindTooltip((next?(target?'查看 · ':'下一站 · '):'')+task.label,{
+            permanent: next, direction:'top', className:'station-tooltip', opacity:1,
+          });
+        }
         taskGroupRef.current.addLayer(poly);
         poly.bringToFront(); // Ensure it renders above the orange boundary
-
-        // Centroid badge if user is inside this specific task
-        if (userInTask) {
-          const centroid = getCentroid(taskCoords);
-          const badgeHtml = `
-            <div class="task-badge-wrapper">
-              <div class="${badgeClass}">
-                <span class="${dotClass}"></span>
-                <span>${task.label}</span>
-              </div>
-            </div>
-          `;
-          const badgeIcon = L.divIcon({
-            className: 'task-yellow-badge',
-            html: badgeHtml,
-            iconSize: [0, 0],
-          });
-
-          const badgeMarker = L.marker(centroid, { icon: badgeIcon, keyboard: true });
-          badgeMarker.on('click', () => {
-            onMapTouch?.();
-            const badgeEl = badgeMarker.getElement()?.querySelector('.task-badge-wrapper');
-            if (!badgeEl) return;
-            badgeEl.classList.remove('hkv-marker-touched');
-            void badgeEl.offsetWidth;
-            badgeEl.classList.add('hkv-marker-touched');
-          });
-          taskGroupRef.current.addLayer(badgeMarker);
-        }
       });
     }
   });
 
-  const initial = useRef(coords);
+  const initial = useRef({coords,inside});
+  const manual = useRef(false);
 
-  // Map Initialization
-  useEffect(() => {
-    if (!mapContainerRef.current) return;
+  const align = useEffectEvent(map => {
+    if (!inside || !coords) return;
+    const point = [coords.lat,coords.lon];
+    const {x,y}=map.latLngToContainerPoint(point);
+    const size=map.getSize();
+    const offscreen=x<size.x*.055 || x>size.x*.945 || y<size.y*.19 || y>size.y*.81;
+    if (manual.current) {
+      // A simulated walk can resume after inspecting a distant street.
+      // Only a step outside the visible map resumes follow, never a toggle.
+      if (!demo || !offscreen) return;
+      manual.current=false;
+    }
+    // Limit the offset near the edge, then naturally recover the district
+    // frame on the way back. Explicit pans and zooms remain untouched.
+    if (map.getZoom()===map.getMinZoom()) {
+      const delta=map.project(point).subtract(map.project(overviewCentre));
+      const beyond=(d,span)=>Math.sign(d)*Math.max(0,Math.abs(d)-span);
+      const pan=L.point(beyond(delta.x,size.x*.43),beyond(delta.y,size.y*.30));
+      const centre=map.unproject(map.project(overviewCentre).add(pan));
+      if (map.latLngToContainerPoint(centre).distanceTo(size.divideBy(2))>1)
+        map.panTo(centre,{animate:false});
+    } else if (offscreen) {
+      map.panTo(point,{animate:false});
+    }
+  });
 
-    const userPt = [initial.current.lat, initial.current.lon];
-    const isInsideOrange = withinFence(userPt, ORANGE_BOUNDARY);
-
-    // Zoom level 15 ensures the ~1km orange zone fits on mobile screen
-    const map = L.map(mapContainerRef.current, {
-      zoomControl: false,
-      attributionControl: true,
-    }).setView(isInsideOrange ? userPt : getCentroid(ORANGE_BOUNDARY), 15);
+  useLayoutEffect(() => {
+    const el=mapContainerRef.current;
+    if (!el) return;
+    const {coords:first,inside:district}=initial.current;
+    const map = L.map(el, {
+      zoomControl:false, attributionControl:true, fadeAnimation:false,
+      zoomAnimation:false, inertia:false, zoomSnap:district?0:1, minZoom:15, maxZoom:19,
+      maxBounds:streetBounds, maxBoundsViscosity:1,
+    });
+    const overview=()=>{
+      const zoom=overviewZoom(map.getSize().x);
+      map.setMinZoom(zoom);
+      map.setView(overviewCentre,zoom,{animate:false});
+      manual.current=false;
+    };
+    if (district) overview();
+    else map.setView(getCentroid(ORANGE_BOUNDARY),15);
+    if (mapRef) {
+      mapRef.current = map;
+      map.on('dragstart zoomstart',()=>{manual.current=true;});
+      map.on('followuser',()=>{manual.current=false;});
+      map.on('overview',overview);
+    }
     map.attributionControl.setPrefix(false);
-
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-      minZoom: 15,
-      maxZoom: 19,
-    }).addTo(map);
+    streetLayer(map);
 
     // 1. Base Orange Boundary
     const orangePoly = L.polygon(ORANGE_BOUNDARY, {
-      color: '#800020',
-      weight: 3,
-      fillColor: '#ffeb3b', //'#c2185b', //#ffa500
-      fillOpacity: isInsideOrange ? 0 : 0.35,
+      className:'district-border', color: '#8f340c',
+      weight: 2.5,
+      fillColor: '#ffbf32',
+      fillOpacity: 0,
     }).addTo(map);
     orangePolyRef.current = orangePoly;
 
@@ -148,38 +243,73 @@ export default function ExplorationMap({ coords, taskcomplete, onMapTouch }) {
     const taskGroup = L.layerGroup().addTo(map);
     taskGroupRef.current = taskGroup;
 
-    // 3. User GPS Marker
-    const gpsIcon = L.divIcon({
-      className: 'live-gps-marker',
-      iconSize: [22, 22],
-      iconAnchor: [11, 11],
-    });
-    const marker = L.marker(userPt, { icon: gpsIcon }).addTo(map);
-    markerRef.current = marker;
+    // Outside the district only the street renderer is present.
+    if (!district) {
+      const icon=L.divIcon({className:'live-gps-marker',iconSize:null});
+      markerRef.current=L.marker([first.lat,first.lon],{icon,interactive:false,keyboard:false,zIndexOffset:1000}).addTo(map);
+    }
     mapInstanceRef.current = map;
-
-    // Force Leaflet to recalculate container bounds after flex layout stabilizes
-    const resize = new ResizeObserver(() => map.invalidateSize());
-    resize.observe(mapContainerRef.current);
+    const refresh=()=>{
+      if (!onFrame) return;
+      const frame=atlasFrame(map);
+      if (!frame) return;
+      const offset=map.latLngToContainerPoint(overviewCentre).distanceTo(map.getSize().divideBy(2));
+      onFrame({...frame,adjusted:offset>2 || Math.abs(map.getZoom()-map.getMinZoom())>.001});
+    };
+    map.on('move resize',refresh);
+    refresh();
+    const resize = new ResizeObserver(() => {
+      const oldSize=map.getSize();
+      const atOverview=district && map.getZoom()===map.getMinZoom() && !manual.current;
+      map.invalidateSize({animate:false});
+      if (!oldSize.equals(map.getSize()) && district) {
+        if (atOverview) overview();
+        else map.setMinZoom(overviewZoom(map.getSize().x));
+        align(map);
+        refresh();
+      }
+    });
+    resize.observe(el);
 
     return () => {
       resize.disconnect();
+      if (mapRef) mapRef.current=null;
+      map.off('move resize',refresh);
       map.remove();
       taskGroupRef.current = null;
       mapInstanceRef.current = null;
+      markerRef.current = null;
     };
-  }, []);
+  }, [mapRef,onFrame]);
 
-  // Update on GPS movement
+  // Only an explicit postcard selection fits a route. The ordinary switch
+  // above never recreates the map or changes its centre or zoom.
+  const showTarget=useEffectEvent((map,station)=>{
+    const size=map.getSize();
+    map.fitBounds([[coords.lat,coords.lon],station.centre],{maxZoom:17,animate:false,
+      paddingTopLeft:[size.x*.15,size.y*.25],paddingBottomRight:[size.x*.15,size.y*.23]});
+    manual.current=true;
+  });
+  useLayoutEffect(()=>{
+    if (target && mapInstanceRef.current) showTarget(mapInstanceRef.current,target);
+  },[target]);
+
+  useLayoutEffect(() => {
+    const map=mapInstanceRef.current;
+    if (!map || !coords) return;
+    markerRef.current?.setLatLng([coords.lat, coords.lon]);
+    align(map);
+  }, [coords,inside]);
+
   useEffect(() => {
-    if (!mapInstanceRef.current || !coords) return;
-    const point = [coords.lat, coords.lon];
     const map = mapInstanceRef.current;
-    if (withinFence(point, ORANGE_BOUNDARY) && !map.getBounds().pad(-0.15).contains(point)) {
-      map.panTo(point, { animate: false });
-    }
-    syncMapState(mapInstanceRef.current, coords);
-  }, [coords]);
+    if (!map) return;
+    const redraw = () => syncMapState(map);
+    redraw();
+    map.on('zoomend',redraw);
+    return () => { map.off('zoomend',redraw); };
+  }, [inside,active,taskcomplete,stationsOpen,updating,target]);
 
-  return <div ref={mapContainerRef} className="map-frame" style={{ zIndex: 0 }} />;
+  return <div ref={mapContainerRef} className="map-frame" data-arriving={arriving}
+    data-atlas={!!atlas} inert={!!covered} data-stale={!!updating} style={{ zIndex: 0 }} />;
 }

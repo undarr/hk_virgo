@@ -1,0 +1,71 @@
+.case-file {
+  width:100%;position:relative;padding:.69cqw;border-radius:2.1cqw;
+  background:var(--metal);box-shadow:0 1.2cqw 2.4cqw #070200c4,0 0 0 .32cqw #200f07;
+}
+.case-file .set-time {
+  position:relative;width:100%;height:16.2cqw;gap:2.6cqw;
+  padding:0 3cqw;color:#ffe1a9;text-shadow:0 .35cqw .42cqw #1b0d03;
+  background:var(--grain),linear-gradient(120deg,#833f26,#492317 60%,#281408);
+  background-blend-mode:soft-light;border-radius:1.6cqw 1.6cqw 0 0;
+  box-shadow:inset 0 0 0 .45cqw #1a0d05,inset 0 0 0 .7cqw #f6c57b77,inset 0 0 4cqw #1e0a01;
+  font-size:4.2cqw;letter-spacing:.08em;
+}
+.set-time .pocket-dial {width:11.6cqw;height:11.6cqw;filter:drop-shadow(0 .5cqw .6cqw #110602)}
+.set-time time {
+  position:relative;display:grid;place-items:center;width:33cqw;height:10.4cqw;margin-left:auto;
+  font:bold 7.25cqw/1 ui-monospace,Menlo,monospace;letter-spacing:.09em;text-indent:.09em;font-variant-numeric:tabular-nums;
+  color:#ffe0a2;text-shadow:0 0 1.7cqw #f6922766;
+  background:linear-gradient(#160e09,#412714 49%,#180e08 51%,#28160c);
+  box-shadow:0 .25cqw .3cqw #ffd38080,inset 0 0 1.8cqw #050200;
+  border:.35cqw solid #270f05;border-radius:1.2cqw;
+}
+.set-time:active time {color:#fff6c8;transform:translateY(.3cqw)}
+.set-time>svg:last-child {width:5cqw;height:5cqw;stroke-width:2.6;color:#ffd283}
+.case-paper {
+  color:#42200e;padding:1.4cqw 3.4cqw 3cqw;border-radius:0 0 1.6cqw 1.6cqw;
+  background:var(--grain),radial-gradient(ellipse at 25% 35%,#ffe6ae,#edc68d 61%,#c38a46);
+  background-blend-mode:soft-light;
+  box-shadow:inset 0 0 0 .35cqw #6e3c1d,inset 0 1.1cqw 1.8cqw #75401261,inset 0 0 4cqw .7cqw #71360977;
+}
+.evidence h2 {
+  margin:0;height:7.85cqw;display:flex;justify-content:center;align-items:center;gap:2.4cqw;
+  font-size:4cqw;line-height:1.1;letter-spacing:.13em;color:#592a12;text-shadow:0 .25cqw #fff4d384;
+}
+.evidence h2::before,.evidence h2::after {
+  content:'';flex:1;height:1.8cqw;
+  background:linear-gradient(90deg,#72371340,#703113) left center/94% 1px no-repeat,
+    linear-gradient(45deg,transparent 29%,#7e4119 30% 69%,transparent 70%) right center/1.75cqw 1.75cqw no-repeat;
+  clip-path:polygon(0 0,calc(100% - .9cqw) 0,100% 50%,calc(100% - .9cqw) 100%,0 100%);
+}
+.evidence h2::after {transform:scaleX(-1)}
+.evidence-row {display:grid;grid-template-columns:repeat(4,1fr);gap:1.45cqw}
+.evidence .exhibit {
+  position:relative;flex-direction:column;gap:.58cqw;height:17cqw;
+  border-radius:1.36cqw;color:#42220f;
+  border:.32cqw solid #8f5c34;
+  background:var(--grain),linear-gradient(150deg,#fff6d6,#f7dfad 66%,#e9c188);
+  background-blend-mode:soft-light;box-shadow:inset 0 0 0 .36cqw #ffefc2,inset 0 0 1.4cqw #b0702b69,0 .42cqw .56cqw #4b250851;
+  font-size:3.05cqw;font-weight:bold;transition:transform .13s;
+}
+.evidence:nth-child(2) .exhibit {height:14.9cqw}
+.exhibit svg.witness {width:12.8cqw;height:10.4cqw}
+.case-motif,.case-flag {display:block;mix-blend-mode:multiply;background-repeat:no-repeat}
+.case-motif {width:11.9cqw;aspect-ratio:1;clip-path:polygon(42% 0,58% 0,100% 42%,100% 58%,58% 100%,42% 100%,0 58%,0 42%)}
+.exhibit:nth-child(n+3) .case-motif {clip-path:none;mask-image:radial-gradient(ellipse,#000 51%,transparent 76%)}
+.exhibit:nth-child(2) .case-motif {clip-path:inset(11%)}
+.case-flag {width:11.6cqw;aspect-ratio:83/63;border-radius:1cqw;mix-blend-mode:normal;box-shadow:0 .24cqw .55cqw #62371777}
+.evidence .exhibit:active {transform:scale(.955)}
+.evidence .exhibit[aria-checked=true] {
+  border-color:#96311a;background-color:#ffd982;
+  box-shadow:inset 0 0 0 .48cqw #993115,inset 0 0 2.3cqw #e87a18,0 .32cqw .32cqw #fff1a3;
+}
+.exhibit i {
+  display:grid;place-items:center;position:absolute;top:-1.4cqw;right:-.95cqw;width:5.6cqw;
+  aspect-ratio:1;z-index:2;transform:rotate(-9deg);border-radius:50%;color:#fff2bd;
+  border:.35cqw solid #ffdc95;background:radial-gradient(circle at 34% 20%,#c4522d,#822010 61%);
+  box-shadow:0 .42cqw .6cqw #451505a3;
+}
+.exhibit i svg {width:3.8cqw;height:3.8cqw;stroke-width:3.4}
+@media(prefers-reduced-motion:no-preference){.exhibit i {animation:seal .17s ease-out}}
+@keyframes seal {from{transform:scale(1.4) rotate(-18deg);opacity:.65}}
+@media(prefers-reduced-motion:reduce){.evidence .exhibit {transition:none}}

@@ -1,4 +1,5 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import StoryArchive from './StoryArchive';
+import { forwardRef, useCallback, useEffect, useLayoutEffect, useImperativeHandle, useRef, useState } from 'react';
 import InkBleedText from './InkBleedText';
 import OrganicInkImageReveal from './OrganicInkImageReveal';
 import { HKV_MOTION, stageBox } from './motionConfig';
@@ -26,6 +27,8 @@ const ORIGINAL_TEXT_STYLE = {
 const StoryNarration = forwardRef(function StoryNarration(
   {
     segments,
+    initialIndex = 0,
+    deferText = false,
     children,
     play = true,
     activateOnClick = false, // Delay opening the player until the browser has dispatched the tap’s click.
@@ -52,7 +55,8 @@ const StoryNarration = forwardRef(function StoryNarration(
   ref,
 ) {
   const list = segments && segments.length ? segments : [{ text: children }];
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(Math.min(initialIndex,list.length-1));
+  const [enteredThroughIris] = useState(deferText);
   const [textDone, setTextDone] = useState(false);
   const [imageDone, setImageDone] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -68,25 +72,30 @@ const StoryNarration = forwardRef(function StoryNarration(
   const seg = list[Math.min(index, list.length - 1)];
   const sharedImage = !!illustration?.src;
   const segImage = !sharedImage && !!seg.illustration?.src;
-  const hasImage = sharedImage || segImage;
+  const hasImage = sharedImage || segImage || !!seg.archive;
   const segDone = textDone && (!hasImage || imageDone);
 
   const updateScrollPrompt = useCallback(() => {
     const el = scrollRef.current;
-    if (!el || !segDone) {
-      setNeedsScroll(false);
-      return;
-    }
-    const remaining = el.scrollHeight - el.clientHeight - el.scrollTop;
-    setNeedsScroll(el.scrollHeight > el.clientHeight + 6 && remaining > 8);
-  }, [segDone]);
+    if (el) setNeedsScroll(el.scrollHeight - el.clientHeight - Math.max(0,el.scrollTop) > 1);
+  }, []);
 
-  useEffect(() => {
+  // Resolve overflow before the first paint. Ink completion must never
+  // change text width, scroll position or the bottom mask.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    updateScrollPrompt();
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(updateScrollPrompt);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => observer.disconnect();
+  }, [index, deferText, updateScrollPrompt]);
+
+  useLayoutEffect(() => {
     setTextDone(false);
-    setNeedsScroll(false);
     if (!sharedImage) setImageDone(false);
     readyAtRef.current = Infinity;
-    if (scrollRef.current) scrollRef.current.scrollTop = 0;
     onSegmentChange?.(index);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index]);
@@ -95,12 +104,9 @@ const StoryNarration = forwardRef(function StoryNarration(
     if (segDone) {
       readyAtRef.current = performance.now();
       log('segment-ready');
-      requestAnimationFrame(updateScrollPrompt);
-    } else {
-      setNeedsScroll(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [segDone, updateScrollPrompt]);
+  }, [segDone]);
 
   const handleTap = useCallback(() => {
     if (!play || leavingRef.current) { log('tap-ignored-locked'); return; }
@@ -115,16 +121,8 @@ const StoryNarration = forwardRef(function StoryNarration(
       log('tap-ignored-guard');
       return;
     }
-    if (needsScroll && scrollRef.current) {
-      const el = scrollRef.current;
-      const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      el.scrollBy({
-        top: Math.max(88, el.clientHeight * 0.72),
-        behavior: reduced ? 'auto' : 'smooth',
-      });
-      log('scroll-advance');
-      return;
-    }
+    const reader = scrollRef.current;
+    if (needsScroll || (reader && reader.scrollHeight - reader.clientHeight - reader.scrollTop > 1)) return;
     if (index < list.length - 1) {
       readyAtRef.current = Infinity;
       setTextDone(false);
@@ -140,7 +138,7 @@ const StoryNarration = forwardRef(function StoryNarration(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [play, busy, segDone, needsScroll, index, list.length, readyGuard, onContinue, sharedImage]);
 
-  const tap = useTapGesture(handleTap, { enabled: play });
+  const tap = useTapGesture(handleTap, { enabled: play, activateOnClick });
 
   const onKeyDown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -152,17 +150,20 @@ const StoryNarration = forwardRef(function StoryNarration(
   useImperativeHandle(ref, () => ({ tap: handleTap, get ready() { return segDone; }, get index() { return index; } }));
 
   // 插圖揭示中才需要讓文字稍後開始；共用插圖翻頁後已在畫面上，文字立即開始
-  const imageRevealing = segImage || (sharedImage && index === 0);
-  const textDelay = startDelay + (imageRevealing ? HKV_MOTION.story.imageToTextDelay : 0);
+  const imageRevealing = seg.archive || segImage || (sharedImage && index === 0);
+  // The opening iris already covers the image lead-in. Defer glyph layout
+  // until the blades stop, without adding another pause to the first page.
+  const leadInElapsed = enteredThroughIris && index===initialIndex;
+  const textDelay = startDelay + (imageRevealing && !leadInElapsed ? HKV_MOTION.story.imageToTextDelay : 0);
   const showPrompt = play && segDone && !leaving;
-  const promptText = needsScroll ? '向下滑動 ▾' : (lastPrompt && index === list.length - 1 ? lastPrompt : prompt);
+  const promptText = needsScroll ? '向下捲動閱讀 ▾' : (lastPrompt && index === list.length - 1 ? lastPrompt : prompt);
 
   return (
     <div
       className={`hkv-story ${className}`}
       data-state={leaving ? 'leaving' : segDone ? 'ready' : 'revealing'}
       style={style}
-      {...(activateOnClick ? { onClick: handleTap } : tap)}
+      {...tap}
     >
       <div
         className="hkv-story__tap"
@@ -173,7 +174,7 @@ const StoryNarration = forwardRef(function StoryNarration(
       />
       {title?.text && (
         <>
-          <h1 className="hkv-story__title" style={stageBox(title.box)}>{title.text}</h1>
+          <h1 className="hkv-story__title" style={stageBox(title.box)}>{seg.heading ?? title.text}</h1>
           <div className="hkv-story__ornament" aria-hidden="true" style={stageBox(title.ornamentBox)} />
         </>
       )}
@@ -192,22 +193,30 @@ const StoryNarration = forwardRef(function StoryNarration(
         />
       )}
       {segImage && (
-        <OrganicInkImageReveal
-          key={`img-${index}`}
-          ref={imgRef}
-          className="hkv-story__illustration"
-          src={seg.illustration.src}
-          alt={seg.illustration.alt || ''}
-          fit={seg.illustration.fit || 'contain'}
-          style={stageBox(seg.illustration.box || illustrationBox)}
-          play={play}
-          delay={startDelay}
-          onComplete={() => { setImageDone(true); log('image-complete'); }}
-        />
+        <figure className="story-figure" key={`figure-${index}`}>
+          <OrganicInkImageReveal
+            key={`img-${index}`}
+            ref={imgRef}
+            className="hkv-story__illustration"
+            src={seg.illustration.src}
+            alt={seg.illustration.alt || ''}
+            fit={seg.illustration.fit || 'contain'}
+            style={stageBox(seg.illustration.box || illustrationBox)}
+            play={play}
+            delay={startDelay}
+            onComplete={() => { setImageDone(true); log('image-complete'); }}
+          />
+        </figure>
       )}
-      {seg.caption && <div className="archive-caption">{seg.caption}</div>}
-      <div
+      {seg.archive && <StoryArchive key={`archive-${index}`} photos={seg.archive} imageRef={imgRef}
+        play={play} delay={startDelay} ready={imageDone && !deferText}
+        onComplete={()=>{setImageDone(true);log('image-complete');}}/>}
+      {!deferText && <div
+        key={index}
         ref={scrollRef}
+        tabIndex={needsScroll ? 0 : undefined}
+        role={needsScroll ? 'region' : undefined}
+        aria-label={needsScroll ? '故事下方還有內容，請捲動閱讀' : undefined}
         className={`hkv-story__scroll action-paragraph${needsScroll ? ' is-scrollable' : ''}`}
         data-hkv-scroll=""
         onScroll={updateScrollPrompt}
@@ -220,14 +229,14 @@ const StoryNarration = forwardRef(function StoryNarration(
           style={{ ...ORIGINAL_TEXT_STYLE, ...textStyle }}
           play={play}
           delay={textDelay}
-          followScroll
-          scrollRef={scrollRef}
           {...ink}
           onComplete={() => { setTextDone(true); log('text-complete'); }}
         >
-          {seg.text}
+          {Array.isArray(seg.text) ? seg.text.map((part,i)=>typeof part==='string' && part.includes('——')
+            ? part.split(/(——)/).map((run,j)=>run==='——' ? <span className="hkv-dash" key={i+'-'+j}>{run}</span> : run)
+            : part) : seg.text}
         </InkBleedText>
-      </div>
+      </div>}
       {prompt && (
         <div
           className="hkv-story__prompt"

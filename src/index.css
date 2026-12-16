@@ -13,11 +13,48 @@
   background-color: #000;
 }
 
+/* A separate fallback keeps the story's explicit fonts.load() from
+   downloading all five Big5 ranges when it measures the game text. */
 @font-face {
-  font-family: 'MyCustomFont'; /* Give it any name you want */
+  font-family: 'HKVIRGO Big5';
+  src: url('./assets/hkvirgo-ming-3000.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+  unicode-range: U+3000-5FFF;
+}
+@font-face {
+  font-family: 'HKVIRGO Big5';
+  src: url('./assets/hkvirgo-ming-6000.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+  unicode-range: U+6000-6FFF;
+}
+@font-face {
+  font-family: 'HKVIRGO Big5';
+  src: url('./assets/hkvirgo-ming-7000.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+  unicode-range: U+7000-7FFF;
+}
+@font-face {
+  font-family: 'HKVIRGO Big5';
+  src: url('./assets/hkvirgo-ming-8000.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+  unicode-range: U+8000-8FFF;
+}
+@font-face {
+  font-family: 'HKVIRGO Big5';
+  src: url('./assets/hkvirgo-ming-9000.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 100 900;
+  unicode-range: U+9000-9FFF;
+}
+@font-face {
+  font-family: 'MyCustomFont';
   src: url('./assets/hkvirgo-ming.woff2') format('woff2');
   font-display: swap;
-  font-weight: bold;
+  font-weight: 100 900;
   font-style: normal;
 }
 
@@ -166,41 +203,6 @@ button:active {
   background: #ffffff;
 }
 
-/* --- Draggable & Slot Styles --- */
-.draggables-container {
-  position: absolute;
-  inset: 0;
-  pointer-events: none; /* Let clicks pass through empty spaces */
-}
-
-/* Faint dashed outline showing where slots are */
-.slot-target {
-  position: absolute;
-  box-sizing: border-box;
-  border: 2px dashed rgba(255, 255, 255, 0.35);
-  border-radius: 16px;
-  pointer-events: none;
-}
-
-.draggable-item {
-  position: absolute;
-  box-sizing: border-box;
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-  cursor: grab;
-  touch-action: none; /* Prevents scroll when dragging on mobile */
-  pointer-events: auto;
-  user-select: none;
-  border-radius: 16px;
-}
-
-.draggable-item.is-dragging {
-  cursor: grabbing;
-  transform: scale(1.06);
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
-}
-
 /* --- Text Element --- */
 .action-text {
   display: flex;
@@ -208,75 +210,6 @@ button:active {
   user-select: none;
   pointer-events: none;
   box-sizing: border-box;
-}
-
-/* --- Radio Buttons --- */
-.radio-group {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* Radio buttons reuse the standard action-button style */
-.radio-button {
-  pointer-events: auto;
-  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-/* Selected Radio / Compass Button: Vintage brass instrument lock */
-.radio-button.is-selected {
-  background: radial-gradient(ellipse at 50% 48%, rgba(255, 212, 120, 0.26) 0%, rgba(208, 144, 50, 0.12) 64%, transparent 100%) !important;
-  border-color: rgba(246, 204, 122, 0.72) !important;
-  box-shadow: inset 0 0 0 1px rgba(246, 204, 122, 0.72), 0 0 12px rgba(232, 170, 68, 0.26);
-  border-radius: 10%;
-}
-
-/* --- Generators & Slots --- */
-.generators-container {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.slot-target {
-  position: absolute;
-  box-sizing: border-box;
-  border: 2px dashed rgba(255, 255, 255, 0.3);
-  border-radius: 16px;
-  pointer-events: none;
-}
-
-/* Clean spawner without badge */
-.generator-spawner {
-  position: absolute;
-  box-sizing: border-box;
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-  cursor: grab;
-  touch-action: none;
-  pointer-events: auto;
-  border-radius: 16px;
-}
-
-.generator-item {
-  position: absolute;
-  box-sizing: border-box;
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
-  cursor: grab;
-  touch-action: none;
-  pointer-events: auto;
-  border-radius: 16px;
-  user-select: none;
-}
-
-.generator-item.is-dragging {
-  cursor: grabbing;
-  z-index: 999;
-  transform: scale(1.08);
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5));
 }
 
 /* --- Task Badges in Polygon Centroids --- */
@@ -375,8 +308,7 @@ button:active {
 
 /* HKVIRGO UI/UX polish (non-invasive): artwork, coordinates and scenes unchanged. */
 .action-button,
-.action-interactive,
-.radio-button {
+.action-interactive {
   -webkit-tap-highlight-color: rgba(241, 204, 134, 0.22);
   touch-action: manipulation;
 }
@@ -408,6 +340,7 @@ button:active {
 }
 
 .action-textbox {
+  font-family: 'MyCustomFont', 'HKVIRGO Big5', serif;
   caret-color: #603b18;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
@@ -416,64 +349,12 @@ button:active {
   box-shadow: 0 0 0 3px rgba(247, 199, 104, 0.35), 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-/* Vintage-tech corner brackets + amber lock indicator for selected options. */
-.radio-button {
-  /* Use the artwork coordinates from .action-button, without sibling offsets. */
-  border-radius: 10%;
-  transition: transform 140ms cubic-bezier(.2, 0, 0, 1), box-shadow 220ms ease, background 220ms ease;
-}
-.radio-button:active {
-  transform: scale(0.96);
-}
-.radio-button::before {
-  content: '';
-  position: absolute;
-  inset: -5%;
-  border-radius: 8%;
-  pointer-events: none;
-  opacity: 0;
-  transform: scale(1.1);
-  background:
-    linear-gradient(#f7cf82, #f7cf82) 0 0 / 24% 2px no-repeat,
-    linear-gradient(#f7cf82, #f7cf82) 0 0 / 2px 24% no-repeat,
-    linear-gradient(#f7cf82, #f7cf82) 100% 0 / 24% 2px no-repeat,
-    linear-gradient(#f7cf82, #f7cf82) 100% 0 / 2px 24% no-repeat,
-    linear-gradient(#f7cf82, #f7cf82) 0 100% / 24% 2px no-repeat,
-    linear-gradient(#f7cf82, #f7cf82) 0 100% / 2px 24% no-repeat,
-    linear-gradient(#f7cf82, #f7cf82) 100% 100% / 24% 2px no-repeat,
-    linear-gradient(#f7cf82, #f7cf82) 100% 100% / 2px 24% no-repeat;
-  transition: opacity 200ms ease, transform 240ms cubic-bezier(.2, 0, 0, 1);
-}
-.radio-button.is-selected::before {
-  opacity: 1;
-  transform: scale(1);
-}
-.radio-button.is-selected::after {
-  content: '';
-  position: absolute;
-  top: 9%;
-  right: 9%;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #ffe29b;
-  pointer-events: none;
-  box-shadow: 0 0 6px rgba(246, 198, 104, 0.9);
-  animation: hkv-compass-lock-pulse 480ms ease-out both;
-}
-@keyframes hkv-compass-lock-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(255, 216, 128, 0.75); transform: scale(0.6); opacity: 0.4; }
-  65% { transform: scale(1.15); opacity: 1; }
-  100% { box-shadow: 0 0 0 9px rgba(255, 216, 128, 0); transform: scale(1); opacity: 1; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .live-gps-marker::after,
   .yellow-badge-inner,
   .green-badge-inner { animation: none !important; }
   .action-button,
   .action-interactive,
-  .radio-button,
   .action-textbox { transition: none !important; }
 }
 
@@ -620,8 +501,7 @@ button:active {
 
 @media (prefers-reduced-motion: reduce) {
   .puzzle-wrong-layer,
-  .puzzle-success-layer::after,
-  .radio-button.is-selected::after {
+  .puzzle-success-layer::after {
     animation: none !important;
   }
   .puzzle-success-layer::after { opacity: 0; }
@@ -643,8 +523,6 @@ button:active {
   from { opacity: .72; transform: scale(.975); filter: brightness(.92); }
   to   { opacity: 1; transform: scale(1); filter: brightness(1); }
 }
-/* The original 40_mag1/2/3 magnifier artwork subtly settles in. */
-.hkv-clue-overlay { transform-origin: 50% 44%; }
 /* Only existing, genuinely unlocked /puzN.png overlays animate.
    No rectangle or new asset appears over unfinished puzzle slots. */
 .hkv-collected-piece { animation: hkv-piece-land 510ms cubic-bezier(.2,.72,.25,1) both; }
@@ -660,6 +538,6 @@ button:active {
   35% { transform: scale(1.075); filter: brightness(1.16); }
 }
 @media (prefers-reduced-motion: reduce) {
- .hkv-scene-art,.hkv-overlay-enter,.hkv-clue-overlay,
+ .hkv-scene-art,.hkv-overlay-enter,
  .hkv-collected-piece,.hkv-marker-touched { animation: none !important; }
 }

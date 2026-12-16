@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { locationStatus } from '../src/web/district.js';
+import { explorationState, locationStatus } from '../src/web/district.js';
 import { webImage } from '../src/web/art.js';
 import { watchLocation } from '../src/web/location.js';
 
@@ -68,4 +68,69 @@ test('production art keeps the exact park puzzle tile identifiers', () => {
   }
   assert.equal(webImage('/10_2.png'), '/10_2.webp');
   assert.equal(webImage('/harbour/dock-540.mp4'), '/harbour/dock-540.mp4');
+});
+
+test('Live GPS offers only the compulsory compass after all three map lessons, even at a station',()=>{
+  for (const [id,lat,lon] of stops) {
+    const at=(guide,completed={},updating=false)=>explorationState({lat,lon},{guide,completed,updating,demo:false});
+    for (const step of [0,1,2]) {
+      assert.equal(at(step).entryFor(),null);
+      assert.equal(at(step,{9:true}).entryFor(id),null);
+    }
+    assert.equal(at(3).entryFor(),9);
+    assert.equal(at(3).entryFor(id),null);
+    assert.equal(at(3,{},true).entryFor(),null);
+    assert.equal(at(3,{9:true}).entryFor(),id);
+  }
+});
+
+test('A fresh demo can walk into all eight stops after the tutorial without earning the compass', () => {
+  const completed = Object.freeze({});
+  for (const [id,lat,lon] of stops) {
+    const at = options => explorationState({lat,lon}, { completed, demo:true, guide:3, ...options });
+    assert.equal(at().entryId,id);
+    assert.equal(at().activeTask.id,id);
+    assert.equal(at({guide:2}).stationsOpen,false);
+    assert.equal(at({guide:2}).activeTask,null);
+    assert.equal(at({updating:true}).entryId,null);
+    assert.equal(at({updating:true}).activeTask,null);
+    assert.equal(at({demo:false}).entryId,9);
+    assert.equal(at({demo:false}).activeTask,null);
+    assert.equal(at({demo:false,completed:{9:true}}).entryId,id);
+  }
+  assert.equal(explorationState({lat:22.322,lon:114.162},{completed,demo:true,guide:3}).entryId,9);
+  assert.equal(explorationState(null,{completed,demo:true,guide:3}).entryId,null);
+  assert.equal(explorationState({lat:22.29,lon:114.19},{completed,demo:true,guide:3}).entryId,null);
+});
+
+test('demo detail opens the previewed stop without moving the walking fix or rewarding the player', () => {
+  const completed=Object.freeze({9:true});
+  for (const [start,lat,lon] of [[null,22.322,114.162],...stops]) {
+    const map=explorationState({lat,lon},{completed,demo:true,guide:3});
+    for (const [preview] of stops) {
+      assert.equal(map.entryFor(preview),preview);
+      assert.equal(map.entryFor(),start);
+      assert.equal(map.entryId,start);
+    }
+    assert.equal(map.entryFor(99),null);
+  }
+  const fresh=explorationState({lat:22.322,lon:114.162},{completed:{},demo:true,guide:3});
+  assert.equal(fresh.entryFor(5),5);
+  assert.equal(fresh.entryFor(),9);
+});
+
+test('preview cannot override GPS, completed stops, the tutorial or a lost location', () => {
+  for (const [start,lat,lon] of stops) {
+    const state=opts=>explorationState({lat,lon},{completed:{9:true},demo:false,guide:3,...opts});
+    for (const [preview] of stops) {
+      assert.equal(state().entryFor(preview),preview===start ? start : null);
+      assert.equal(state({completed:{}}).entryFor(preview),null);
+      assert.equal(state({demo:true,guide:2}).entryFor(preview),null);
+      assert.equal(state({demo:true,updating:true}).entryFor(preview),null);
+    }
+    assert.equal(state({completed:{9:true,[start]:true}}).entryFor(start),null);
+  }
+  for (const coords of [null,{lat:22.29,lon:114.19}]) {
+    assert.equal(explorationState(coords,{completed:{},demo:true,guide:3}).entryFor(5),null);
+  }
 });

@@ -27,7 +27,6 @@ export const HKV_MOTION = {
     rushDuration: 180,    // 點擊「顯示全部」時，餘下文字收墨成形的時間
     edgeNoise: 0.24,      // 墨跡邊緣不規則程度
     edgeSoftness: 0.15,   // 墨跡邊緣柔和寬度
-    settleFade: 140,      // Canvas → 真實 DOM 文字的交接時間
   },
   /** Organic Ink Image Reveal B（數值沿用已批准 prototype） */
   image: {
