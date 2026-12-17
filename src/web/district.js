@@ -238,16 +238,13 @@ export const trialOrder=[5,3,7,8,4,2,6,1];
 
 export function locationStatus(coords, unlocked, completed={}) {
   const pt = coords && [coords.lat,coords.lon];
-  const matches=pt ? Object.values(INITIAL_TASKS).map(task=>{
-    const polygon=taskPolygons[task.id];
-    return {task,d:edgeDistance(pt,polygon),max:fenceMetrics(polygon).buffer};
-  }).filter(({d,max})=>d<=max).sort((a,b)=>a.d-b.d) : [];
-  // A street across from a boundary station can extend beyond the district.
-  if (!pt || (!matches.length && !withinFence(pt,ORANGE_BOUNDARY))) {
+  // The translucent margin can keep the district map visible, never open a station.
+  const tasks=Object.values(INITIAL_TASKS);
+  if (!pt || (!withinFence(pt,ORANGE_BOUNDARY) && !tasks.some(t=>withinFence(pt,taskPolygons[t.id])))) {
     return {text:'💡前往大角咀',activeTask:null,inside:false};
   }
   if (!unlocked) return {text:'📍已到達大角咀',activeTask:null,inside:true};
-  const activeTask=matches.find(({task})=>!completed[task.id])?.task ?? null;
+  const activeTask=tasks.find(task=>!completed[task.id] && isPointInPolygon(pt,taskPolygons[task.id])) ?? null;
   const allDone=trialOrder.every(id=>completed[id]);
   return {text:activeTask ? '📍已到達'+activeTask.label : allDone ? '九塊記憶碎片已集齊' : '',activeTask,inside:true};
 }
@@ -262,12 +259,9 @@ export function explorationState(coords, options) {
   const { inside, activeTask, text } = locationStatus(coords, stationsOpen, demo ? {} : completed);
   const entryId = guide !== 3 || !inside || updating ? null : activeTask?.id ?? (completed[9] ? null : 9);
   const status = updating ? '正在更新定位 · 暫停入關' : text;
-  // Browsing a landmark never changes the location fix. Only the demo can
-  // use a preview as the destination instead of the player's current stop.
+  // Selecting a postcard or route can only narrow eligibility, never grant it.
   function entryFor(previewId) {
-    if (!previewId || previewId===entryId) return entryId;
-    if (!demo || !stationsOpen || !inside || updating) return null;
-    return INITIAL_TASKS[previewId]?.id ?? null;
+    return previewId && previewId!==entryId ? null : entryId;
   }
   return { stationsOpen, inside, activeTask: updating ? null : activeTask, entryId, entryFor, status };
 }

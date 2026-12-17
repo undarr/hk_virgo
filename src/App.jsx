@@ -7,7 +7,7 @@ import { artwork } from './web/art.js';
 import engravings from './web/atlas/engravings.webp';
 import './index.css';
 import HarbourPlayer from './scenes/harbour/HarbourPlayer.jsx';
-import FilmIcon from './scenes/harbour/FilmIcon.jsx';
+import MemoryReader from './journey/MemoryReader';
 import MapGuide from './journey/MapGuide';
 import Arrival from './journey/Arrival';
 import { arrivalArt } from './journey/arrivalArt';
@@ -460,10 +460,12 @@ function Game({ fresh, restart, ...options }) {
     const direct=puzzleIds.includes(demoPuzzle);
     if (!direct && !INITIAL_TASKS[demoStation]) return saved;
     const stop=direct ? Math.floor(demoPuzzle/10) : demoStation;
-    return {...saved,scene:direct ? demoPuzzle : 5,station:stop===9 ? 0 : stop,
+    return {...saved,scene:5,station:stop===9 ? 0 : stop,shortcut:direct ? demoPuzzle : null,
       completed:{...saved.completed,9:stop!==9},page:0,guide:3};
   });
   const [station,setStation]=useState(initial.station);
+  const [shortcutScene,setShortcutScene]=useState(initial.shortcut);
+  const [initialRoute,setInitialRoute]=useState(demo && !fresh ? options.route : null);
   useLayoutEffect(()=>{
     if (demo) locationProvider.select(station);
   },[demo,station,locationProvider]);
@@ -537,7 +539,12 @@ function Game({ fresh, restart, ...options }) {
     setHelpTip('');
     setActiveOverlay({id,origin});
   };
+  const reading=activeOverlay?.piece;
   const closeOverlay = useCallback(() => {
+    if (reading) {
+      setActiveOverlay({id:2});
+      return;
+    }
     if (currentSceneId === 5 && ((guide === 1 && currentOverlayId === 2) || (guide === 2 && currentOverlayId === 4))) {
       setGuide(guide + 1);
       // Finish GPS guidance and bookmark the prologue together. Its final
@@ -549,7 +556,7 @@ function Game({ fresh, restart, ...options }) {
     }
     playUiCue('close');
     setActiveOverlay(null);
-  }, [currentSceneId, guide, currentOverlayId, demo, compassEarned]);
+  }, [currentSceneId, guide, currentOverlayId, demo, compassEarned, reading]);
 
   // Let keyboard / assistive-technology users dismiss the existing overlay.
   useEffect(() => {
@@ -582,6 +589,7 @@ function Game({ fresh, restart, ...options }) {
   const goToScene = (sceneId, transition = 'default', time = 600) => {
     if (reduced) transition = 'default';
     if (isTransitioning) return;
+    if (demo && initialRoute && sceneId!==5) setInitialRoute(null);
     if (sceneId===5 && currentSceneId===91) setAutoEnter(false);
     setBookmark({scene:sceneId});
     // Request the four stills under the shutter after the movie, so they
@@ -727,6 +735,8 @@ function Game({ fresh, restart, ...options }) {
     const place = next => next === station ? locationProvider.select(next) : setStation(next);
     const shortcut = puzzleIds.includes(id) || id===59 || id===69;
     if (shortcut && id===currentSceneId) return;
+    setShortcutScene(shortcut ? id : null);
+    setInitialRoute(null);
     setDrafts({});
     if (id === 'home') {
       goToScene(1, 'fade', 420);
@@ -736,8 +746,9 @@ function Game({ fresh, restart, ...options }) {
       place(id===91 ? 0 : Math.floor(id/10));
       setTimeText('12:00');
       setGuide(3);
+      setAutoEnter(false);
       setCompleted(prev => ({ ...prev, 9: id!==91 }));
-      goToScene(id,'fade');
+      if (currentSceneId!==5) goToScene(5,'fade');
       return;
     }
     const stop = id >= 1 && id <= 8;
@@ -747,36 +758,34 @@ function Game({ fresh, restart, ...options }) {
     setCompleted(prev => ({ ...prev, 9: stop }));
     if (currentSceneId !== 5) goToScene(5, 'fade', 420);
   });
-  // Move the simulator only after the shutter covers the map. Dismissing a
-  // preview or cancelling a load must leave the walking position untouched.
-  const pendingDemoStop = useRef(null);
-  useLayoutEffect(()=>{
-    const stop = pendingDemoStop.current;
-    if (!demo || !stop || currentSceneId!==stop.scene) return;
-    pendingDemoStop.current=null;
-    if (station===stop.id) locationProvider.select(stop.id);
-    else setStation(stop.id);
-  },[demo,currentSceneId,station,locationProvider]);
+  // Even an explicit simulator shortcut must first receive its in-zone fix.
+  const launchShortcut = useEffectEvent(()=>{
+    if (entryTarget.current!==Math.floor(shortcutScene/10)) return;
+    setShortcutScene(null);
+    goToScene(shortcutScene,'fade');
+  });
+  useEffect(()=>{
+    if (!demo || !shortcutScene || currentSceneId!==5 || isTransitioning ||
+        currentOverlayId || loadingEntry || entryId!==Math.floor(shortcutScene/10)) return;
+    const frame=requestAnimationFrame(()=>launchShortcut());
+    return ()=>cancelAnimationFrame(frame);
+  },[demo,shortcutScene,currentSceneId,isTransitioning,currentOverlayId,loadingEntry,entryId]);
   const enter = async destination => {
-    if (!destination || guide < 3 || isTransitioning || loadingEntry) return;
+    if (!destination || destination.id!==entryId || guide < 3 || isTransitioning || loadingEntry) return;
     setLoadingEntry(true);
     let timer;
     const art = await Promise.race([arrivalArt(destination.id),
       new Promise(resolve=>{timer=setTimeout(()=>resolve(null),7000);})]);
     clearTimeout(timer);
     setLoadingEntry(false);
-    if (document.hidden || entryTarget.current!==entryId) return;
-    if (destination.id!==entryId) {
-      if (!demo) return;
-      pendingDemoStop.current=destination;
-    }
+    if (document.hidden || entryTarget.current!==destination.id) return;
     setEntryArt(art);
     setDrafts({});
     setTimeText('12:00');
     goToScene(destination.scene,'fade',700);
   };
   // The normal entry path rechecks the current fix after loading the art.
-  const openingDistrict = autoEnter && currentSceneId===5 && guide===3 &&
+  const openingDistrict = autoEnter && !shortcutScene && currentSceneId===5 && guide===3 &&
     entryId===9 && !currentOverlayId && !completed[9];
   const enterDistrict = useEffectEvent(()=>enter(districtIntro));
   useEffect(()=>{
@@ -1005,7 +1014,7 @@ function Game({ fresh, restart, ...options }) {
       if (
         e.target.closest('dialog') ||
         e.target.closest('.hkv-film') ||
-        e.target.closest('.action-paragraph') ||
+        e.target.closest('.action-paragraph,.hkv-story__scroll,.map-menu') ||
         e.target.closest('.wheel') ||
         e.target.closest('.map-frame') ||
         e.target.closest('.action-textbox') ||
@@ -1152,13 +1161,14 @@ function Game({ fresh, restart, ...options }) {
         {scene.isMap && openingDistrict && <div role="status" className="web-location">正在進入大角咀…</div>}
         {scene.isMap && !openingDistrict && (userCoords ? (
           <Suspense fallback={<div role="status" className="web-location">正在打開探索地圖…</div>}>
-            <ExplorationMap key={demo ? station : 0} teaching={guide<3} coords={userCoords}
+            <ExplorationMap key={demo ? station : 0} teaching={guide<3} coords={userCoords} initialRoute={initialRoute}
               stationsOpen={stationsOpen} inside={inside} active={activeTask?.id} entryFor={entryFor}
               updating={!!reason} taskcomplete={completed} onMapTouch={() => tactileCue('tap')}>
               {(selectedId, previewing, controls) => {
                 const destination = selectedId===9 ? districtIntro : INITIAL_TASKS[selectedId];
                 return <MapGuide step={guide} next={()=>setGuide(1)} controls={controls}
-                  records={afterdiv} completed={{...completed,9:compassEarned}}
+                  simulate={demo && controls.goal && controls.route?.points.length>0 && !currentOverlayId && !loadingEntry &&
+                    <options.RoutePreview key={controls.goal.id} route={controls.route} provider={locationProvider}/>}
                   status={!reason && (previewing || entryId) ? null : status} loading={loadingEntry}
                   destination={destination?.label} open={openOverlay} enter={()=>enter(destination)} />;
               }}
@@ -1199,6 +1209,8 @@ function Game({ fresh, restart, ...options }) {
   };
 
   const renderOverlay = () => {
+    if (reading) return <MemoryReader id={reading} before={beforediv[reading]} after={afterdiv[reading]}
+      back={closeOverlay} player={harbourPlayer}/>;
     if (currentOverlayId===6) return <PosterViewer origin={activeOverlay.origin} close={closeOverlay} cue={tactileCue}/>;
     if (!currentOverlayId || !OVERLAY[currentOverlayId]) return null;
     const overlay = OVERLAY[currentOverlayId];
@@ -1225,7 +1237,7 @@ function Game({ fresh, restart, ...options }) {
           className={`scene-layer overlay-layer ${currentOverlayId === 5 ? '' : 'hkv-overlay-enter'} ${currentOverlayId === 1 ? 'puzzle-wrong-layer' : ''}`}
           role="dialog"
           aria-modal="true"
-          aria-label={({1:'答案不正確',2:'記憶碎片',3:'聯絡我們',4:'協助選單',9:'設定時間'})[currentOverlayId] || '遊戲提示'}
+          aria-label={({1:'答案不正確',2:'回憶集',3:'聯絡我們',4:'協助選單',9:'設定時間'})[currentOverlayId] || '遊戲提示'}
           aria-describedby={currentOverlayId===1 ? 'wrong-advice' : undefined}
           style={{
             zIndex: 1000,
@@ -1244,13 +1256,8 @@ function Game({ fresh, restart, ...options }) {
           </>}
           {currentOverlayId === 9 && <button className="clock-confirm" aria-label="確認時間" onClick={closeOverlay}>確定時間　{timeText}</button>}
           {currentOverlayId === 5 && <Hint task={taskId} close={closeOverlay} play={playpiano}/>}
-          {currentOverlayId === 2 && <Collection ids={collected}/>}
-          {currentOverlayId === 2 && collected.includes('5') && (
-            <button type="button" className="harbour-replay" aria-label="重溫大同船塢回憶"
-              onClick={e => harbourPlayer.current.open({mode:'album',origin:e.currentTarget})}>
-              <span><FilmIcon name="play" />重溫</span>
-            </button>
-          )}
+          {currentOverlayId === 2 && <Collection ids={collected}
+            read={piece=>setActiveOverlay({id:2,piece})}/>}
           {overlay.divs &&
             Object.entries(overlay.divs).map(([key, item]) => {
               const bgImage = item.image

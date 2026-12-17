@@ -6,9 +6,9 @@ import './map.css';
 
 const notes = [
   ['你喺地圖上嘅位置','藍點代表你嘅位置。探索時，輕按左上角指南針，開啟方向感應。藍點旁嘅箭嘴會顯示你面向邊一方。','輕按畫面繼續'],
-  ['回憶碎片',<>打開右上角選單，按「謎題進度」<br/>就可以睇到已收集嘅記憶碎片。</>,'請按亮起嘅「謎題進度」'],
+  ['回憶碎片',<>打開右上角選單，按「回憶集」<br/>輕按已解鎖嘅碎片，就可以重溫故事。</>,'請按亮起嘅「回憶集」'],
   ['遇到困難點算？',<>喺右上角選單按「遊戲協助」，<br/>了解點樣使用提示。</>,'請按亮起嘅「遊戲協助」'],
-  ['行到邊度先算到？',<>請行入粗線框內，再開始搵線索。<br/>外圍半透明區只用嚟輔助定位，<br/>如果提早收到到達提示，請繼續行入框內。</>,'輕按畫面繼續'],
+  ['行到邊度先算到？',<>請行入粗線框內，再開始搵線索。<br/>半透明區只用嚟輔助定位。<br/>藍點入到粗線框內，先可以進入關卡。</>,'輕按畫面繼續'],
 ];
 
 function GuidePaper({ step, next }) {
@@ -43,9 +43,8 @@ function GuidePaper({ step, next }) {
 
 const stops=Object.values(INITIAL_TASKS);
 
-function MapMenu({step,teaching,open,controls,records,completed}) {
+function MapMenu({step,teaching,open,controls}) {
   const [panel,show]=useState(null);
-  const unlocked=[{id:9,label:'大角咀'},...stops].filter(({id})=>completed[id]);
   const toggle=useRef(null);
   const spotlight=step===1 || step===2;
   const expanded=spotlight || !!panel;
@@ -77,14 +76,8 @@ function MapMenu({step,teaching,open,controls,records,completed}) {
         </div>
         <p>路線只供參考，請依照現場路牌及過路設施行走。</p>
         <a href={controls.walkwaySource} download="walkways.json">© OpenStreetMap contributors · ODbL</a>
-      </> : panel==='records' ? <>
-        <h3>對話紀錄</h3>
-        {!unlocked.length && <p>完成關卡後，可以喺呢度重溫故事。</p>}
-        {unlocked.map(({id,label})=>
-          <details key={id}><summary>{label}</summary><p>{records[id]}</p></details>)}
       </> : <>
-        <button aria-label="查看記憶碎片" data-lit={step===1} className="map-pieces" disabled={teaching && step!==1} onClick={()=>launch(2)}>謎題進度</button>
-        {!teaching && <button className="map-records" onClick={()=>show('records')}>對話紀錄</button>}
+        <button aria-label="回憶集" data-lit={step===1} className="map-pieces" disabled={teaching && step!==1} onClick={()=>launch(2)}>回憶集</button>
         {!teaching && controls.walk && <button onClick={()=>show('walk')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1L23 12 12 23 1 12Z"/><path fill="#ffe5b8" d="M7 16V10H13V7L18 11 13 15V12H9V16Z"/></svg>
           步行路線</button>}
@@ -94,27 +87,31 @@ function MapMenu({step,teaching,open,controls,records,completed}) {
   </>;
 }
 
-function WalkSummary({controls,status}) {
+function WalkSummary({controls,status,simulate}) {
   const {route,goal,cancel}=controls;
   const info=!route ? status || '未搵到附近步道' : route.arrived ? '已進入粗線框' :
-    '約 '+Math.max(5,Math.round(route.metres/5)*5)+' 米 · '+Math.max(1,Math.ceil(route.metres/70))+' 分鐘'+(route.stairs?' · 有樓梯':'');
+    '約 '+Math.max(5,Math.round(route.metres/5)*5)+' 米 · 預計約 '+Math.max(1,Math.ceil(route.metres/70))+' 分鐘'+(route.stairs?' · 有樓梯':'');
   return <div className="walk-summary">
     <div><b>{goal.label}</b><span>{info}</span>
       {route?.gap>18 && <small>請先前往附近步道</small>}</div>
-    <button aria-label="結束步行路線" onClick={cancel}>×</button>
+    {simulate}
+    <button className="walk-cancel" aria-label="結束步行路線" onClick={cancel}>×</button>
   </div>;
 }
 
-export default function MapGuide({ status, destination, enter, step, next, open, loading, controls, records, completed }) {
+export default function MapGuide({ status, destination, enter, step, next, open, loading, controls, simulate }) {
   const [range,showRange]=useState(false);
   const teaching=step<3;
   const page=step===0 && range ? 3 : step;
+  const preview = !destination && controls.walk && controls.preview;
   const entryLabel = loading ? '正在開啟回憶…' : '進入'+destination;
   return <div className="map-guide" data-teaching={teaching} data-spotlight={step===1 || step===2}>
     {teaching && <GuidePaper key={page} step={page} next={page===0 ? ()=>showRange(true) : next} />}
-    <MapMenu step={step} teaching={teaching} open={open} controls={controls} completed={completed} records={records}/>
+    <MapMenu step={step} teaching={teaching} open={open} controls={controls}/>
     {!teaching && <>
-      {controls.goal ? <WalkSummary controls={controls} status={status}/> : status && <div role="status" className="map-label" data-wide={status.length>14}>{status.replace(/^(📍|💡)/u,'')}</div>}
+      {controls.goal ? <WalkSummary controls={controls} status={status} simulate={simulate}/> : status && <div role="status" className="map-label" data-wide={status.length>14}>{status.replace(/^(📍|💡)/u,'')}</div>}
+      {preview && !loading && <button className="map-enter" aria-label={'步行前往'+preview.label}
+        onClick={()=>controls.walk(preview)}>步行導航</button>}
       {(destination || loading) && <button className="map-enter" disabled={loading} onClick={enter} aria-label={entryLabel}>
         {!loading
           ? <span>進入<span className="entry-place">{destination}</span></span>

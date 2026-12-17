@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { headingFrom } from '../src/web/heading.js';
 import { walkingRoute } from '../src/web/walking.js';
-import { samples } from '../src/demo/position.js';
-import { taskPolygons, isPointInPolygon } from '../src/web/district.js';
+import { samples, stepsAlong, demoPosition } from '../src/demo/position.js';
+import { taskPolygons, isPointInPolygon, explorationState } from '../src/web/district.js';
 import graph from '../src/web/atlas/walkways.json' with {type:'json'};
 
 test('heading is north-referenced, never arbitrary device yaw',()=>{
@@ -38,4 +38,30 @@ test('walks from district start and every stop use connected paths into each sol
   }
   assert.equal(walkingRoute({lat:22.4,lon:114.1},5),null);
   assert.equal(walkingRoute(null,4),null);
+});
+
+test('simulated walks only enable the target within its solid outline, just like GPS',()=>{
+  const provider=demoPosition();
+  let coords;
+  const watch=provider.watchPosition(({coords:{latitude:lat,longitude:lon}})=>{coords={lat,lon};});
+  for (const from of Object.keys(samples)) {
+    for (const [id,polygon] of Object.entries(taskPolygons)) {
+      if (id===from) continue;
+      provider.select(from);
+      const route=walkingRoute(coords,id);
+      const target=Number(id);
+      let entered=false;
+      for (const point of stepsAlong(route.points)) {
+        provider.follow(point);
+        entered=isPointInPolygon(point,polygon);
+        for (const demo of [true,false]) {
+          const state=explorationState(coords,{guide:3,completed:{9:true},demo});
+          assert.ok(state.inside,from+' to '+id);
+          assert.equal(state.entryFor(target),entered ? target : null,from+' to '+id);
+        }
+      }
+      assert.ok(entered,from+' to '+id);
+    }
+  }
+  provider.clearWatch(watch);
 });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import App from '../App.jsx';
 import { INITIAL_TASKS } from '../web/district.js';
 import { demoPosition } from './position.js';
+import RoutePreview from './RoutePreview';
 import WalkControls from './WalkControls';
 import { albumOrder, puzzleIds } from '../journey/flow';
 import Restart from '../journey/Restart';
@@ -44,7 +45,7 @@ function StationMenu({ navigate, busy, completed, collected, scene, stationsOpen
             <button onClick={()=>choose(69)}>港灣豪庭 · 故事</button>
           </div>
         </> : <>
-        <p>揀好地點，撳地圖左下角箭嘴模擬移動。輕按行約 10 米，長按連續行，亦可以用鍵盤方向鍵。</p>
+        <p>揀一個起點，輕按另一個地標，再按「步行導航」同「模擬步行」。亦可用左下角箭嘴自行移動。</p>
         <div className="demo-actions">
           <button onClick={()=>choose(0)}>GPS 教學</button>
           <button onClick={()=>choose(9)}>大角咀 · 羅盤</button>
@@ -76,14 +77,16 @@ export default function Demo() {
   const params = new URLSearchParams(window.location.search);
   const id = Number(params.get('puzzle'));
   const station = puzzleIds.includes(id) ? 0 : Number(params.get('station'));
+  const route=INITIAL_TASKS[station] && INITIAL_TASKS[Number(params.get('route'))];
   const [provider] = useState(demoPosition);
   useEffect(()=>{
     // A testing shortcut is a one-time destination. Refresh resumes play.
     if (!puzzleIds.includes(id) && !INITIAL_TASKS[station]) return;
     const url=new URL(window.location.href);
     url.searchParams.delete('station');
+    url.searchParams.delete('route');
     url.searchParams.delete('puzzle');
     window.history.replaceState(window.history.state,'',url);
   },[id,station]);
-  return <App demoPuzzle={id} demoStation={station} locationProvider={provider} DemoMenu={StationMenu} WalkControls={WalkControls}/>;
+  return <App route={route} demoPuzzle={id} demoStation={station} locationProvider={provider} DemoMenu={StationMenu} WalkControls={WalkControls} RoutePreview={RoutePreview}/>;
 }

@@ -31,6 +31,10 @@ export function demoPosition() {
       [latitude,longitude] = samples[id] ?? samples[0];
       listeners.forEach(notify);
     },
+    follow(point) {
+      [latitude,longitude]=point;
+      listeners.forEach(notify);
+    },
     move(key) {
       if (!Object.hasOwn(steps,key)) return false;
       const [dy,dx] = steps[key];
@@ -43,4 +47,15 @@ export function demoPosition() {
       return true;
     },
   };
+}
+
+// Interpolate the plotted segments at an accelerated pace. End on the
+// original coordinate so a narrow target never loses its last sample.
+export function* stepsAlong(points) {
+  for (let i=1;i<points.length;i++) {
+    const [y,x]=points[i-1], [a,b]=points[i];
+    const n=Math.ceil(Math.hypot((a-y)*north,(b-x)*east)/8);
+    for (let j=1;j<n;j++) yield [y+(a-y)*j/n,x+(b-x)*j/n];
+    yield points[i];
+  }
 }

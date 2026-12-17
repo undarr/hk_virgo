@@ -65,7 +65,7 @@ test('A buffered park position never bypasses Task 9', () => {
   const coords = {lat:22.32370,lon:114.15992};
   assert.equal(isPointInPolygon([coords.lat,coords.lon],taskPolygons[1]),false);
   assert.equal(locationStatus(coords,false).activeTask,null);
-  assert.equal(locationStatus(coords,true).activeTask?.id,1);
+  assert.equal(locationStatus(coords,true).activeTask,null);
 });
 
 test('All eight opening illustrations and the historical archive photo ship with the web app', () => {

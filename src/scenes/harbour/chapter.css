@@ -4,39 +4,6 @@
   container-type: inline-size;
   background: #28170e url('/harbour/paper.webp') center/cover no-repeat;
 }
-.harbour-replay {
-  position: absolute;
-  z-index: 4;
-  left: 11.7%;
-  top: 30.2%;
-  width: 24.5%;
-  height: 15.3%;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  display: flex;
-  align-items: end;
-  justify-content: end;
-  cursor: pointer;
-  touch-action: manipulation;
-  container-type: inline-size;
-}
-.harbour-replay span {
-  display: inline-flex;
-  gap: .3em;
-  align-items: center;
-  margin: 0 4% 5% 0;
-  padding: .3em .55em;
-  color: #ffe5b6;
-  font-size: 13.5cqw;
-  background: #251303e8;
-  border: 1px solid #e6b567bc;
-  border-radius: 3px;
-}
-/* Let the collected piece land before showing its replay control. */
-@media (prefers-reduced-motion: no-preference) {
-  .harbour-replay span { animation: harbour-in .28s .8s both; }
-}
 .harbour-page .hkv-story__title { font-size: 5.7cqw; }
 .harbour-page .hkv-story__prompt { color: #683d18 !important; font-size: 4cqw; }
 .harbour-page .hkv-story__illustration {

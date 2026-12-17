@@ -103,19 +103,19 @@ test('A fresh demo can walk into all eight stops after the tutorial without earn
   assert.equal(explorationState({lat:22.29,lon:114.19},{completed,demo:true,guide:3}).entryId,null);
 });
 
-test('demo detail opens the previewed stop without moving the walking fix or rewarding the player', () => {
+test('demo previews cannot override the simulated GPS fix or unlock a remote stop', () => {
   const completed=Object.freeze({9:true});
   for (const [start,lat,lon] of [[null,22.322,114.162],...stops]) {
     const map=explorationState({lat,lon},{completed,demo:true,guide:3});
     for (const [preview] of stops) {
-      assert.equal(map.entryFor(preview),preview);
+      assert.equal(map.entryFor(preview),preview===start?start:null);
       assert.equal(map.entryFor(),start);
       assert.equal(map.entryId,start);
     }
     assert.equal(map.entryFor(99),null);
   }
   const fresh=explorationState({lat:22.322,lon:114.162},{completed:{},demo:true,guide:3});
-  assert.equal(fresh.entryFor(5),5);
+  assert.equal(fresh.entryFor(5),null);
   assert.equal(fresh.entryFor(),9);
 });
 

@@ -36,7 +36,7 @@ function OutsideMap(props) {
 
 function Explorer(props) {
   const {coords,taskcomplete,updating,active,onMapTouch,teaching} = props;
-  const [showStreets,setShowStreets] = useState(false);
+  const [showStreets,setShowStreets] = useState(!!props.initialRoute);
   const street = showStreets && !teaching;
   const [focus,setFocus] = useState(null);
   const mapRef = useRef(null);
@@ -56,7 +56,7 @@ function Explorer(props) {
   },[]);
   const dot = frame?.place([coords.lat,coords.lon]);
   const unlocked=props.stationsOpen;
-  const [goal,setGoal]=useState(null);
+  const [goal,setGoal]=useState(props.initialRoute ?? null);
   const route=useMemo(()=>goal && !updating ? walkingRoute(coords,goal.id) : null,[coords,goal,updating]);
   const controls={
     walk:unlocked && !teaching ? station=>{
@@ -64,11 +64,11 @@ function Explorer(props) {
       setGoal({...station});
       setShowStreets(true);
     } : null,
-    goal, route, walkwaySource,
+    goal, route, walkwaySource, preview:focus,
     cancel(){ setGoal(null); },
   };
   const detail=!street && !!focus;
-  const selectedEntry = props.entryFor(focus?.id);
+  const selectedEntry = props.entryFor(focus?.id ?? goal?.id);
   // Swapping renderers while standing still is not a new arrival.
   const [carried,setCarried] = useState(null);
   if (carried && active!==carried) setCarried(null);

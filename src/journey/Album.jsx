@@ -93,11 +93,33 @@ function Board({ids}) {
   </svg>;
 }
 
-export function Collection({ids,count=ids.length}) {
+// The clickable outline follows each jigsaw tab instead of the full-page SVG.
+function MemoryButton({id,read}) {
+  const clip=useId();
+  const [x,y,w,h]=slots[id];
+  const label=id===9?'大角咀':INITIAL_TASKS[id].label;
+  const left=x-42,top=y-42,width=w+84,height=h+84;
+  return <>
+    <svg width="0" height="0" aria-hidden="true" style={{position:'absolute'}}>
+      <clipPath clipPathUnits="objectBoundingBox" id={clip}>
+        <path transform={'scale('+1/width+' '+1/height+') translate('+(-left)+' '+(-top)+')'} d={shapes[id]}/>
+      </clipPath>
+    </svg>
+    <button className="album-read" aria-label={'重溫'+label+'故事'} type="button"
+      style={{left:left/942*100+'%',top:top/1669*100+'%',width:width/942*100+'%',height:height/1669*100+'%',
+        clipPath:'url(#'+clip+')'}} onClick={()=>read(id)}>
+      <span>{label}</span>
+    </button>
+  </>;
+}
+
+export function Collection({ids,count=ids.length,read}) {
   return <div className="piece-grid">
     <Board ids={ids}/>
-    <div className="album-caption">從大角咀出發，走訪八個地點，<br/>集齊九塊記憶碎片。</div>
+    <div className="album-caption">{read ? <>回憶集 · 輕按已解鎖嘅碎片，<br/>重溫每個地點嘅故事。</> :
+      <>從大角咀出發，走訪八個地點，<br/>集齊九塊記憶碎片。</>}</div>
     {ids.map(id=><Piece key={id} id={id}/>)}
+    {read && ids.map(id=><MemoryButton key={'read-'+id} id={Number(id)} read={read}/>)}
     <div className="album-progress" role="status">已解鎖 <span className="piece-count">{count}</span> / {albumOrder.length}</div>
   </div>;
 }

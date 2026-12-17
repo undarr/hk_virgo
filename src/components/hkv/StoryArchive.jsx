@@ -95,7 +95,7 @@ export default function StoryArchive({photos, imageRef, play, delay, ready, onCo
     onPointerDown={stop} onPointerUp={stop} onClick={stop} onKeyDown={onKey}>
     <div className="archive-row" data-annotated={image.annotated}>
       {image.coast ? <HeadlandMap key={plate} image={image} ready={ready}>{preview}</HeadlandMap> : preview}
-      {ready && <button type="button" id={zoomId} className="archive-zoom" aria-label="放大故事圖片"
+      {ready && <button type="button" id={zoomId} className="archive-zoom" aria-label="輕按查看真實歷史圖片"
         aria-haspopup="dialog" onClick={openOriginal}
         onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={()=>{swipe.current=null;}}/>}
     </div>
@@ -109,7 +109,7 @@ export default function StoryArchive({photos, imageRef, play, delay, ready, onCo
         {many && <span className="archive-dots" aria-hidden="true">
           {photos.map((photo,i)=><span key={photo.src} data-active={i===index}/>)}
         </span>}
-        {image.coast?'輕按地圖查看原圖':'輕按圖片查看原圖'}
+        輕按查看真實歷史圖片
       </label>
     </figcaption>
     <dialog className="enlarged archive-detail" aria-label={image.alt} ref={dialog}

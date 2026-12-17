@@ -33,3 +33,34 @@
   .piece-sequence:not([data-landed=true]) .piece-flight { transform:translate(var(--dx),var(--dy)) scale(var(--size)) }
   .piece-sequence:not([data-landed=true]) .piece-grid,.piece-sequence[data-landed=true] .piece-award {display:none}
 }
+
+.album-read {
+  position:absolute;pointer-events:auto;cursor:pointer;touch-action:manipulation;
+  padding:0;border:0;background:none;display:grid;place-items:center;
+}
+.album-read span {
+  position:absolute;bottom:18%;font-size:3.12cqw;font-weight:bold;letter-spacing:.04em;
+  color:#fff1c9;background:#301505e8;border:1px solid #f6c77d;border-radius:.3em;
+  padding:.24em .5em;line-height:1.18;box-shadow:0 .35cqw .8cqw #30170066;
+}
+.album-read:focus-visible,.album-read:active {background:#ffd06b55}
+.album-read:focus-visible span {outline:2px solid #fff}
+.memory-reader {z-index:1001; background-color:#2f180c}
+.memory-reader nav {
+  position:absolute;z-index:5;top:3%;left:5%;right:5%;display:flex;justify-content:space-between;
+}
+.memory-reader nav button {
+  min-height:44px;padding:0 3.4cqw;cursor:pointer;display:flex;align-items:center;gap:1cqw;
+  border:0;background:none;border-image:var(--street-cap) 64 fill / .78em stretch;filter:var(--street-shadow);
+  color:var(--street-cream);font-weight:700;font-size:3.9cqw;white-space:nowrap;
+}
+.memory-reader nav svg {width:4cqw;height:4cqw}
+.memory-paging {
+  position:absolute;z-index:5;left:50%;top:89.5%;transform:translate(-50%,-50%);
+  display:flex;align-items:center;color:#623714;font-size:3.4cqw;gap:2.6cqw;font-variant-numeric:tabular-nums;
+}
+.memory-paging button {
+  min-width:44px;min-height:44px;cursor:pointer;background:none;border:0;
+  font:bold 7cqw/1 Georgia,serif;color:inherit;
+}
+.memory-paging button:disabled {opacity:.25;cursor:default}

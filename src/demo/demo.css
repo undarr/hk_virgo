@@ -94,3 +94,11 @@
   .demo-sheet footer {font-size:11px}
 }
 .district-atlas .atlas-boat {display:none}
+.map-guide .route-preview {
+  position:absolute; left:50%; top:calc(100% + 1.2cqw); transform:translateX(-50%);
+  font-size:max(13px,3.65cqw); font-weight:bold; padding:0 4cqw; min-height:44px; white-space:nowrap;
+  background:linear-gradient(#53301a,#281508);color:#ffebb4;border:1px solid #492508;
+  border-radius:2cqw;box-shadow:inset 0 0 0 1px #ffdb85,0 .6cqw 1.2cqw #3d1d0d66;
+  display:flex;align-items:center;justify-content:center;gap:1.5cqw;
+}
+.route-preview svg {width:4cqw;fill:currentColor}

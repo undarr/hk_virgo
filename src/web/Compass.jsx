@@ -8,7 +8,7 @@ export function Compass({dot,coords,updating,hidden,teaching}) {
   const [sensor,setSensor] = useState(null);
   const [enabled,setEnabled] = useState(()=>permissionGranted || !window.DeviceOrientationEvent?.requestPermission);
   const [message,setMessage] = useState('');
-  const [simulated,simulate] = useState(null);
+  const [simulated,simulate] = useState(0);
   const last = useRef(coords);
   const timer = useRef(null);
   const heading = import.meta.env.MODE === 'demo' ? sensor ?? simulated : sensor;
@@ -18,7 +18,7 @@ export function Compass({dot,coords,updating,hidden,teaching}) {
   useEffect(()=>{
     if (import.meta.env.MODE !== 'demo') return;
     const dy=coords.lat-last.current.lat, dx=coords.lon-last.current.lon;
-    if (dx || dy) simulate(dx ? (dx>0?90:270) : dy>0?0:180);
+    if (dx || dy) simulate((Math.round(Math.atan2(dx*Math.cos(coords.lat*Math.PI/180),dy)*180/Math.PI)+360)%360);
     last.current=coords;
   },[coords]);
 
