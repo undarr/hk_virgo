@@ -2,11 +2,12 @@
 export const STORY_LAYOUT = {
   title: { box: { x: 144, y: 258, w: 612, h: 69 }, ornamentBox: { x: 216, y: 349, w: 468, h: 2 } },
   illus: { x: 133, y: 402, w: 635, h: 429 },
+  textWithArchive: { x: 105, y: 787, w: 690, h: 526 },
   textWithImage: { x: 133, y: 864, w: 635, h: 435 },
   textOnly: { x: 133, y: 402, w: 635, h: 897 },
   textNoTitle: { x: 133, y: 300, w: 635, h: 999 },
-  prompt: { x: 144, y: 1318, w: 612, h: 104 },
-  marks: { x: 0, y: 1412, w: 900, h: 30 },
+  prompt: { x: 105, y: 1344, w: 690, h: 98 },
+  marks: { x: 0, y: 1446, w: 900, h: 30 },
 };
 
 // 字級跟隨舞台寬度，維持字形原有比例。

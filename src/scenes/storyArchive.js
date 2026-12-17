@@ -38,7 +38,7 @@ export const storyArchive = {
   'after-9': [collection('c09', [
     ['1960 至 70 年代大角咀歷史地圖', '香港公共圖書館'],
     ['1975 至 1980 年大角咀鳥瞰圖', 'HKU Library'],
-  ])],
+  ]).reverse()], // Lead with the panorama while retaining both numbered source pairs.
   'before-5': [collection('e03', [
     ['1975 年大同新邨開售資料', '社區報《角醒》'],
     ['1975 年大同新邨開售資料', '社區報《角醒》，吳昊／老化鏡'],

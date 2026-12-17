@@ -44,15 +44,35 @@
   position:absolute;pointer-events:auto;cursor:pointer;touch-action:manipulation;
   padding:0;border:0;background:none;-webkit-tap-highlight-color:transparent;
 }
-.album-read-label {
-  position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
-  font-size:3.12cqw;font-weight:bold;letter-spacing:.04em;
-  color:#fff1c9;background:#301505e8;border:1px solid #f6c77d;border-radius:.3em;
-  padding:.24em .5em;line-height:1.18;box-shadow:0 .35cqw .8cqw #30170066;transition:transform .12s;
-}
 .album-read:focus-visible,.album-read:active {background:#ffd06b55}
-.album-read:active + .album-read-label {transform:translate(-50%,-50%) scale(.96)}
-.album-read:focus-visible + .album-read-label {outline:2px solid #fff}
+.album-read-label {font-family:MyCustomFont,'HKVIRGO Big5',serif;pointer-events:none}
+.piece-layout {position:absolute;inset:0}
+.piece-grid:not([data-mode=award]) {color:#ffdf97;background:radial-gradient(ellipse at center,#502d13c4,#110905ed 78%)}
+.piece-grid:not([data-mode=award]) h2 {
+  position:absolute;inset:12% 0 auto;margin:0;font-size:7.5cqw;letter-spacing:.15em;
+  text-align:center;line-height:1.4;text-shadow:0 0 2cqw #d77832;
+}
+.piece-grid[data-mode=album] {
+  background:radial-gradient(ellipse at center,#64381998,#190b04 88%),var(--receiver-key) center/108% 108% no-repeat;
+}
+.piece-grid[data-mode=album]::before {
+  content:"";position:absolute;inset:6% 3.8%;border:.4cqw solid #916738;border-radius:5cqw;
+  box-shadow:inset 0 0 0 .65cqw #2b1409,inset 0 0 0 .85cqw #c79759,0 0 3cqw #130803;
+}
+.piece-grid[data-mode=album] .piece-layout {transform:translateY(-5%)}
+.piece-grid[data-mode=tutorial] .piece-layout {transform:translateY(-18.5%)}
+.piece-grid[data-mode=tutorial] h2 {
+  top:4%;display:flex;align-items:center;justify-content:center;gap:2.4cqw;font-size:5cqw;letter-spacing:.1em;
+}
+.piece-grid[data-mode=tutorial] h2::before,.piece-grid[data-mode=tutorial] h2::after {
+  content:"";width:12cqw;height:1px;background:linear-gradient(90deg,transparent,#f1ba73);
+}
+.piece-grid[data-mode=tutorial] h2::after {transform:rotate(180deg)}
+.piece-outline {filter:drop-shadow(0 0 8px #ffda79) drop-shadow(0 0 11px #ffda79)}
+@media(prefers-reduced-motion:no-preference){
+  .piece-outline {animation:piece-light 1.8s ease-in-out infinite alternate}
+}
+@keyframes piece-light {from {opacity:.58} to {opacity:1}}
 .memory-reader {z-index:1001; background-color:#2f180c}
 .memory-reader nav {
   position:absolute;z-index:5;top:3%;left:5%;right:5%;display:flex;justify-content:space-between;

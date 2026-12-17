@@ -58,7 +58,7 @@ SOFTWARE. */
 }
 /* The narration positions headings inline. Keep images and scrolling unchanged. */
 .stage .hkv-story__title {
-  inset-inline:0 !important; top:23cqw !important;
+  inset-inline:0 !important; top:12% !important; min-width:54cqw;
   width:max-content !important; height:15cqw !important;
 }
 .stage .hkv-story__ornament {display:none}
@@ -73,7 +73,7 @@ SOFTWARE. */
 
 /* Receiver keys. The light sits to the left without moving the centred label.
    Keep the clickable area unchanged as the face and light respond to a press. */
-.stage :is(.hkva-btn-enter,button.guide-layer):not([aria-label="返回上一頁"]),
+.stage .hkva-btn-enter:not([aria-label="返回上一頁"]),
 .stage :is(.map-guide .map-enter, .puzzle-footer .submit-key, .clock-confirm,
   .spoiler button, .arrival button, .puzzle-wrong-layer .action-button) {
   box-sizing:border-box; display:flex; align-items:center; justify-content:center;
@@ -106,12 +106,6 @@ SOFTWARE. */
 .stage .atlas-tools ~ .map-guide .map-enter::before {display:none}
 .stage .hkva-btn-enter:not([aria-label="返回上一頁"])::before,
 .stage .puzzle-wrong-layer .action-button::before {content:attr(aria-label)}
-.stage button.guide-layer:not([aria-label="返回上一頁"]) {
-  background-image:var(--receiver-key) !important;
-  background-position:center !important; background-size:100% 100% !important;
-  font-size:4.95cqw;
-}
-.stage button.guide-layer[aria-label="繼續遊戲"]::before {content:"我準備好啦！"}
 .stage .hkva-root .hkva-btn-enter[aria-label="進入大角咀"] {font-size:7.55cqw;letter-spacing:.045em}
 .stage .hkva-root .hkva-btn-enter[aria-label="繼續"] {font-size:6.7cqw}
 .stage .arrival:not(.arrival-fallback) button::before {content:"下一步"}
@@ -136,17 +130,15 @@ SOFTWARE. */
    always obvious. Transparent pixels at the corners keep the patina visible. */
 .stage :is(.atlas-tools button,.decoder-head .decoder-control,
   .letter-tray .tile-undo,.puzzle-footer .request-hint,
-  .hkva-btn-enter[aria-label="返回上一頁"],button.guide-layer[aria-label="返回上一頁"]) {
+  .hkva-btn-enter[aria-label="返回上一頁"]) {
   border:0; box-shadow:none; border-radius:0; background:var(--street-cap) center/100% 100% no-repeat;
   color:var(--street-cream); filter:var(--street-shadow);
 }
-.stage .hkva-btn-enter[aria-label="返回上一頁"]::before,
-.stage button.guide-layer[aria-label="返回上一頁"]::before {
+.stage .hkva-btn-enter[aria-label="返回上一頁"]::before {
   content:""; position:absolute; inset:17% 17% 20%; background:currentColor;
   mask:var(--glyph,var(--street-left)) center/contain no-repeat;
 }
-.stage .hkva-btn-enter[aria-label="返回上一頁"],
-.stage button.guide-layer[aria-label="返回上一頁"] {
+.stage .hkva-btn-enter[aria-label="返回上一頁"] {
   left:4.6% !important; top:1.5% !important; width:13.8% !important; height:auto !important;
   aspect-ratio:1; background:var(--street-cap) center/100% 100% no-repeat !important;
 }
@@ -249,20 +241,20 @@ SOFTWARE. */
 
 /* Avoid transform changes to centred controls. The box always stays put. */
 .stage :is(.map-guide button,.atlas-tools button,.puzzle-footer button,.decoder-control,.hints>button,
-  .arrival button,.clock-confirm,.spoiler button,.hkva-btn-enter,button.guide-layer,.poster-viewer button,
+  .arrival button,.clock-confirm,.spoiler button,.hkva-btn-enter,.poster-viewer button,
   .overlay-layer>.action-button,.album-finish,.zoom-tools button) {
   -webkit-tap-highlight-color:transparent;
   transition:filter .17s ease;
 }
 .stage :is(.map-guide button,.atlas-tools button,.puzzle-footer button,.decoder-control,.hints>button,
-  .arrival button,.clock-confirm,.spoiler button,.hkva-btn-enter,button.guide-layer,.poster-viewer button,
+  .arrival button,.clock-confirm,.spoiler button,.hkva-btn-enter,.poster-viewer button,
   .overlay-layer>.action-button,.album-finish,.zoom-tools button):enabled:active {
   filter:brightness(.87) drop-shadow(0 .2cqw .2cqw #1505008c);
   transition-duration:.06s;
 }
 .stage :is(.puzzle-footer button,.decoder-head .decoder-control,.clock-confirm,.poster-viewer button):active {transform:none}
 .stage .map-guide .map-enter:active {transform:translate(-50%,-50%)}
-.stage :is(.map-guide button,.arrival button,.hkva-btn-enter,button.guide-layer,.poster-viewer button):focus-visible {
+.stage :is(.map-guide button,.arrival button,.hkva-btn-enter,.poster-viewer button):focus-visible {
   outline:2px solid #ffcd68;outline-offset:2px;
 }
 @media (prefers-reduced-motion:no-preference) {

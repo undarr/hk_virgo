@@ -30,21 +30,31 @@ function outline([x,y,w,h],index) {
 const shapes=Object.fromEntries(albumOrder.map((id,i)=>[id,outline(slots[id],i)]));
 const focusX={1:492,2:480,3:519,4:397,5:474,6:471,7:512,8:473,9:471};
 
-export function Piece({id}) {
+export function Piece({id,highlight=false}) {
   const clip=useId();
   const [x,y,w,h]=slots[id];
-  const label=Number(id)===9?'大角咀・三面環海':INITIAL_TASKS[id].label;
+  const label=Number(id)===9?'大角咀':INITIAL_TASKS[id].label;
+  // Use the same SVG coordinates as the outline. The name sits between
+  // the side tabs and the highest point of the bottom notch.
+  const nameWidth=Array.from(label).length*34+24;
   return <svg className="album-piece" data-piece={id} role="img" aria-label={label} viewBox={board}>
     <defs><clipPath id={clip}><path d={shapes[id]}/></clipPath></defs>
     <g clipPath={'url(#'+clip+')'}>
       <image href={artwork(pieceArt(id))} width="660" height="1171"
         x={x+w/2-focusX[id]*.70} y={y+h/2-362}/>
     </g>
+    <path d={shapes[id]} fill="none" stroke="#451e07" strokeWidth="8" strokeLinejoin="round"/>
     <path d={shapes[id]} fill="none" stroke="#ffcf77" strokeWidth="4" strokeLinejoin="round"/>
+    <g className="album-read-label" transform={`translate(${x+w/2} ${y+h/2+62})`}>
+      <rect x={-nameWidth/2} y="-28" width={nameWidth} height="56" rx="7"
+        stroke="#ffd88d" strokeWidth="2.4" fill="#321603" fillOpacity=".94"/>
+      <text textAnchor="middle" y="11.5" fontSize="33" fontWeight="700" letterSpacing=".7" fill="#fff1c9">{label}</text>
+    </g>
+    {highlight && <path className="piece-outline" d={shapes[id]} fill="none" stroke="#fff0b1" strokeWidth="6"/>}
   </svg>;
 }
 
-function Board({ids}) {
+function Board({ids,gridOnly}) {
   const leather=useId(),gold=useId(),frameId=useId(),shade=useId(),lock=useId();
   const edge=useId(),cover=useId();
   return <svg className="album-board" viewBox={board} aria-hidden="true">
@@ -72,11 +82,11 @@ function Board({ids}) {
         <rect x="53" y="468" width="836" height="1075" fill={'url(#'+edge+')'}/>
       </mask>
     </defs>
-    <use href={'#'+frameId}/>
-    <g mask={'url(#'+cover+')'}>
+    {!gridOnly && <use href={'#'+frameId}/>}
+    {!gridOnly && <g mask={'url(#'+cover+')'}>
       <rect x="53" y="294" width="836" height="1249" fill={'url(#'+leather+')'}/>
       <rect x="53" y="294" width="836" height="1249" fill="#100402" opacity=".28"/>
-    </g>
+    </g>}
     <rect x="99" y="484" width="744" height="864" rx="12" stroke="#160800" strokeWidth="13" fill="#2e1403"/>
     {albumOrder.map(id=>{
       const [x,y,w,h]=slots[id];
@@ -108,18 +118,18 @@ function MemoryButton({id,read}) {
     <button className="album-read" aria-label={'重溫'+label+'故事'} type="button"
       style={{left:left/942*100+'%',top:top/1669*100+'%',width:width/942*100+'%',height:height/1669*100+'%',
         clipPath:'url(#'+clip+')'}} onClick={()=>read(id)}/>
-    <span className="album-read-label" aria-hidden="true"
-      style={{left:(x+w/2)/942*100+'%',top:(y+h*.76)/1669*100+'%'}}>{label}</span>
   </>;
 }
 
-export function Collection({ids,count=ids.length,read}) {
-  return <div className="piece-grid">
-    <Board ids={ids}/>
-    <div className="album-caption">{read ? <>回憶集 · 輕按已解鎖嘅碎片，<br/>重溫每個地點嘅故事。</> :
-      <>從大角咀出發，走訪八個地點，<br/>集齊九塊記憶碎片。</>}</div>
-    {ids.map(id=><Piece key={id} id={id}/>)}
-    {read && ids.map(id=><MemoryButton key={'read-'+id} id={Number(id)} read={read}/>)}
-    <div className="album-progress" role="status">已解鎖 <span className="piece-count">{count}</span> / {albumOrder.length}</div>
+export function Collection({ids,count=ids.length,read,tutorial=false}) {
+  return <div className="piece-grid" data-mode={tutorial?'tutorial':read?'album':'award'}>
+    {read ? <h2>回憶集</h2> : <div className="album-caption">從大角咀出發，走訪八個地點，<br/>集齊九塊記憶碎片。</div>}
+    <div className="piece-layout">
+      <Board ids={ids} gridOnly={!!read}/>
+      {ids.map(id=><Piece key={id} id={id} highlight={tutorial && id==='9'}/>)}
+      {read && ids.filter(id=>!tutorial || id==='9').map(id=>
+        <MemoryButton key={'read-'+id} id={Number(id)} read={read}/>)}
+    </div>
+    {!tutorial && <div className="album-progress" role="status">已解鎖 <span className="piece-count">{count}</span> / {albumOrder.length}</div>}
   </div>;
 }

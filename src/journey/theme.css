@@ -11,10 +11,10 @@
 .stage { container-type:inline-size; isolation:isolate; box-shadow:0 0 4rem #13090199; background:#20130b }
 .stage .hkv-scene-art { animation:none }
 .stage .hkv-story__title { font-size:5.65cqw }
-.stage .hkv-story__prompt { font-size:3.65cqw }
+.stage .hkv-story__prompt { font-size:4.2cqw }
 .stage .hkv-story__scroll { scrollbar-width:none; overscroll-behavior:contain }
 .story-archive {
-  position:absolute; margin:0; inset:24% 4% auto; height:29.6%; z-index:2;
+  position:absolute; margin:0; inset:22.6% 4% auto; height:26.4%; z-index:2;
   display:flex; flex-direction:column; pointer-events:none; color:#56351c;
 }
 .archive-row {position:relative; flex:1 1 auto; min-height:0}
@@ -93,7 +93,7 @@
 .story-archive .archive-line,
 .story-archive .archive-prompt {grid-area:1/1; margin:0}
 .story-archive .archive-line {width:83%; padding:0}
-.story-archive .archive-prompt {font-size:max(11.5px,3.1cqw); letter-spacing:.045em}
+.story-archive .archive-prompt {font-size:max(11.5px,3.55cqw); letter-spacing:.045em}
 @media(prefers-reduced-motion:no-preference) {
   .headland-sheet path {stroke-dasharray:1; animation:trace-shore 1.25s ease-in-out both}
   @keyframes trace-shore {from {stroke-dashoffset:1} to {stroke-dashoffset:0}}
@@ -116,19 +116,6 @@
 @media(prefers-reduced-motion:no-preference) {
   img.archive-still {animation:archive-develop .22s ease-out}
   @keyframes archive-develop {from {opacity:0}}
-}
-.guide-two { background-size:100% 100% }
-.guide-two .guide-body {
-  position:absolute; left:30.7%; width:63.3%; text-align:left; white-space:pre-line;
-  font:700 3.78cqw/1.45 MyCustomFont,'HKVIRGO Big5',serif; letter-spacing:.035em; color:#3e200f;
-}
-.guide-layer { position:absolute; border:none; padding:0; background:transparent no-repeat; animation:guide-ink .52s cubic-bezier(.18,.7,.2,1) both }
-.guide-two[data-skip=true] .guide-layer { animation:none }
-button.guide-layer { cursor:pointer; border-radius:14% }
-button.guide-layer:active { filter:brightness(1.2) drop-shadow(0 0 6px #ffc870) }
-@keyframes guide-ink {
-  from { opacity:0; visibility:hidden; transform:translateY(7px); filter:blur(1.5px) }
-  to { opacity:1; visibility:visible; transform:none; filter:none }
 }
 .arrival,.arrival canvas { position:absolute; inset:0; width:100%; height:100% }
 .arrival { background:#24150e }

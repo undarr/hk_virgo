@@ -1,0 +1,47 @@
+.game-guide {
+  position:absolute; inset:0; overflow:hidden; isolation:isolate; --red:#8a3119;
+  font-family:MyCustomFont,'HKVIRGO Big5','Songti TC',serif;
+  background:url('/harbour/paper.webp') center/100% 100% no-repeat; color:#381907;
+}
+.game-guide :is(h1,h2,ol,button) {margin:0;padding:0}
+.game-guide button {border:0;background:none;cursor:pointer;touch-action:manipulation}
+.game-guide .back {position:absolute;z-index:5;width:17cqw;aspect-ratio:1;left:1.2%;top:.9%;background-size:100% 100%}
+.game-guide .guide-body {white-space:pre-line}
+.game-guide .head{position:absolute;top:10.7%;width:100%;text-align:center}
+.game-guide .kicker{display:flex;align-items:center;justify-content:center;gap:2.8cqw;font-weight:700;font-size:3.95cqw;letter-spacing:.2em;color:#743e18}
+.game-guide .kicker:before, .game-guide .kicker:after{content:"";height:1.2cqw;width:14.5cqw;background:linear-gradient(90deg,transparent,#814423) 0 center/98% 1px no-repeat,linear-gradient(45deg,#844724,#884824);background-size:100% 1px,1.1cqw 1.1cqw;background-position:center,right center;background-repeat:no-repeat;clip-path:polygon(0 42%,92% 42%,96% 0,100% 50%,96% 100%,92% 58%,0 58%)}
+.game-guide .kicker:after{transform:scaleX(-1)}
+.game-guide .kicker b{font:600 3.95cqw Georgia,serif;letter-spacing:.04em;margin-left:1.3cqw}
+.game-guide .kicker i{font-weight:400;font-style:normal;opacity:.7;margin-inline:.6cqw}
+.game-guide h1{font-size:8.55cqw;letter-spacing:.085em;text-indent:.085em;line-height:1.35;margin-top:1.65cqw;color:#3c1a08;font-weight:800;text-shadow:0 .3cqw .1cqw #ffefc485}
+.game-guide .panorama{background:url('/story-ink/c09-2.webp') center 53%/cover;mask-image:linear-gradient(transparent 0%,#000 17%,#000 78%,transparent 100%),linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-composite:intersect;mix-blend-mode:multiply}
+.game-guide .panorama{position:absolute;left:4.7%;width:90.6%;top:21.4%;height:20.7%;filter:contrast(1.05)}
+.game-guide .entries{position:absolute;top:43.1%;bottom:17.3%;left:11.2%;right:10.9%;list-style:none;display:grid;grid-template-rows:repeat(3,1fr)}
+.game-guide .entries li{position:relative;display:flex;align-items:center;gap:3.6cqw}
+.game-guide .entries li+li:before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,#73350600,#80441977 12%,#87431e66 92%,#73350600)}
+.game-guide .num{width:9.6cqw;flex:none;text-align:center;align-self:flex-start;margin-top:3.1cqw;line-height:1}
+.game-guide .num span{display:block;color:var(--red);font:bold 7.5cqw/.96 Georgia,"Times New Roman",serif;letter-spacing:-.045em;font-variant-numeric:lining-nums}
+.game-guide .num:after{content:"";display:block;margin:1.6cqw auto 0;width:7cqw;height:1.2cqw;background:linear-gradient(90deg,#9b482bbc 38%,transparent 38% 62%,#9b482bbc 62%) center/100% 1px no-repeat,linear-gradient(var(--red),var(--red)) center/1.2cqw 1.2cqw no-repeat;clip-path:polygon(0 43%,40% 43%,50% 0,60% 43%,100% 43%,100% 57%,60% 57%,50% 100%,40% 57%,0 57%)}
+.game-guide .entries h2{font-size:5cqw;line-height:1.32;letter-spacing:.05em;font-weight:800;margin-bottom:.85cqw}
+.game-guide .entries .guide-body, .game-guide .deadline .guide-body{font-size:4.08cqw;line-height:1.52;font-weight:550;text-wrap:pretty}
+.game-guide .kit{position:absolute;top:21.4%;right:8.8%;width:35.2%;height:21.8%;object-fit:contain;mix-blend-mode:multiply;transform:rotate(5deg)}
+.game-guide .deadline{position:absolute;top:23.8%;left:12.8%;width:42%;color:#492109}
+.game-guide .deadline h2{font-size:4.45cqw;line-height:1.15;letter-spacing:.04em;display:flex;align-items:baseline;gap:1.45cqw;margin-bottom:1.35cqw;white-space:nowrap;color:#812d16}
+.game-guide .deadline b{font:600 11cqw/.96 Georgia,serif;letter-spacing:-.06em}
+.game-guide .deadline .guide-body{font-size:3.94cqw;line-height:1.53}
+.game-guide[data-second=true] .entries{top:41.4%;bottom:16.7%;grid-template-rows:repeat(4,1fr);left:11.9%;right:11%}
+.game-guide[data-second=true] .entries li{gap:3.3cqw}
+.game-guide[data-second=true] .entries li:first-child:before{content:"";position:absolute;top:0;width:100%;height:1px;background:linear-gradient(90deg,transparent,#66300c96,transparent)}
+.game-guide[data-second=true] .entries h2{font-size:4.75cqw;margin-bottom:.6cqw}
+.game-guide[data-second=true] .entries .guide-body{font-size:3.98cqw;line-height:1.48}
+.game-guide .entries svg{flex:none;width:8.7cqw;height:8.7cqw;fill:none;stroke:#823318;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.game-guide .readtap {position:absolute;inset:0;width:100%;height:100%;z-index:4;color:#794821}
+.stage .game-guide .hkv-story__prompt {position:absolute;top:85.7%;left:0;right:0;font-size:4.2cqw;line-height:1.55}
+@media (prefers-reduced-motion:no-preference) {
+  .game-guide[data-skip=false] .kicker {animation:guide-fade .44s .1s both}
+  .game-guide[data-skip=false] :is(.kit,.panorama) {animation:guide-fade .8s .42s both}
+  .game-guide[data-skip=false] .deadline h2 {animation:guide-fade .65s .57s both}
+  .game-guide[data-skip=false] li::before,
+  .game-guide[data-skip=false] li :is(svg,.num) {animation:guide-fade .45s var(--show) both}
+}
+@keyframes guide-fade {from {opacity:0} to {opacity:1}}

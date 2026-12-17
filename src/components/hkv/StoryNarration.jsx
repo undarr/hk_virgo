@@ -3,6 +3,7 @@ import { forwardRef, useCallback, useEffect, useLayoutEffect, useImperativeHandl
 import InkBleedText from './InkBleedText';
 import OrganicInkImageReveal from './OrganicInkImageReveal';
 import { HKV_MOTION, stageBox } from './motionConfig';
+import { useReducedMotion } from './motionContext';
 import { useTapGesture } from './useTapGuard';
 import { useLatest } from './useLatest';
 
@@ -61,14 +62,13 @@ const StoryNarration = forwardRef(function StoryNarration(
   const [imageDone, setImageDone] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [needsScroll, setNeedsScroll] = useState(false);
-  const [hasOverflow, setHasOverflow] = useState(false);
+  const [pastStart, setPastStart] = useState(false);
+  const reduced = useReducedMotion();
   const readyAtRef = useRef(Infinity);
   const leavingRef = useRef(false);
   const inkRef = useRef(null);
   const imgRef = useRef(null);
   const scrollRef = useRef(null);
-  const trackRef = useRef(null);
-  const thumbRef = useRef(null);
   const evRef = useLatest(onEvent);
   const log = (type, detail) => evRef.current?.(type, { index, ...detail });
 
@@ -82,13 +82,8 @@ const StoryNarration = forwardRef(function StoryNarration(
     const el = scrollRef.current;
     if (!el) return;
     const max = el.scrollHeight - el.clientHeight;
-    setHasOverflow(max > 1);
+    setPastStart(max > 1 && el.scrollTop > 1);
     setNeedsScroll(max - Math.max(0, el.scrollTop) > 1);
-    if (trackRef.current && thumbRef.current && max > 1) {
-      const ratio = Math.max(0, Math.min(1, el.scrollTop / max));
-      const travel = Math.max(0, trackRef.current.clientHeight - thumbRef.current.offsetHeight);
-      thumbRef.current.style.transform = `translate(-50%, ${ratio * travel}px) rotate(45deg)`;
-    }
   }, []);
 
   // Resolve overflow before the first paint. Ink completion must never
@@ -133,7 +128,10 @@ const StoryNarration = forwardRef(function StoryNarration(
       return;
     }
     const reader = scrollRef.current;
-    if (needsScroll || (reader && reader.scrollHeight - reader.clientHeight - reader.scrollTop > 1)) return;
+    if (needsScroll || (reader && reader.scrollHeight - reader.clientHeight - reader.scrollTop > 1)) {
+      reader?.scrollBy({top:reader.clientHeight * .8,behavior:reduced ? 'instant' : 'smooth'});
+      return;
+    }
     if (index < list.length - 1) {
       readyAtRef.current = Infinity;
       setTextDone(false);
@@ -147,7 +145,7 @@ const StoryNarration = forwardRef(function StoryNarration(
     log('continue');
     onContinue?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [play, busy, segDone, needsScroll, index, list.length, readyGuard, onContinue, sharedImage]);
+  }, [play, busy, segDone, needsScroll, reduced, index, list.length, readyGuard, onContinue, sharedImage]);
 
   const tap = useTapGesture(handleTap, { enabled: play, activateOnClick });
 
@@ -167,7 +165,7 @@ const StoryNarration = forwardRef(function StoryNarration(
   const leadInElapsed = enteredThroughIris && index===initialIndex;
   const textDelay = startDelay + (imageRevealing && !leadInElapsed ? HKV_MOTION.story.imageToTextDelay : 0);
   const showPrompt = play && segDone && !leaving;
-  const promptText = needsScroll ? '向下捲動閱讀 ▾' : (lastPrompt && index === list.length - 1 ? lastPrompt : prompt);
+  const promptText = needsScroll ? '向下捲動閱讀' : (lastPrompt && index === list.length - 1 ? lastPrompt : prompt);
 
   return (
     <div
@@ -230,6 +228,7 @@ const StoryNarration = forwardRef(function StoryNarration(
         aria-label={needsScroll ? '故事下方還有內容，請捲動閱讀' : undefined}
         className={`hkv-story__scroll action-paragraph${needsScroll ? ' is-scrollable' : ''}`}
         data-hkv-scroll=""
+        data-past-start={pastStart}
         onScroll={updateScrollPrompt}
         style={stageBox(seg.textBox || textBox)}
       >
@@ -237,7 +236,7 @@ const StoryNarration = forwardRef(function StoryNarration(
           key={`text-${index}`}
           ref={inkRef}
           className="hkv-story__text"
-          style={{ ...ORIGINAL_TEXT_STYLE, ...textStyle }}
+          style={{ ...ORIGINAL_TEXT_STYLE, ...textStyle, ...seg.textStyle }}
           play={play}
           delay={textDelay}
           {...ink}
@@ -248,23 +247,11 @@ const StoryNarration = forwardRef(function StoryNarration(
             : part) : seg.text}
         </InkBleedText>
       </div>}
-      {!deferText && (
-        <div
-          className="hkv-story__track"
-          aria-hidden="true"
-          data-visible={hasOverflow && textDone ? 'true' : 'false'}
-          style={stageBox(seg.textBox || textBox)}
-        >
-          <span ref={trackRef} className="hkv-story__track-rail">
-            <span ref={thumbRef} className="hkv-story__track-thumb" />
-          </span>
-        </div>
-      )}
+
       {prompt && (
         <div
           className="hkv-story__prompt"
           data-visible={showPrompt ? 'true' : 'false'}
-          data-scroll={needsScroll ? 'true' : 'false'}
           aria-hidden="true"
           style={{ ...stageBox(promptBox), color: (textStyle && textStyle.color) || ORIGINAL_TEXT_STYLE.color, ...promptStyle }}
         >

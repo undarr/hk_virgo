@@ -74,6 +74,7 @@ export function checkpoint(data, demo) {
   }
   return {
     scene, after, completed, compassEarned, drafts,
+    ...(scene===8 && after===9 && compassEarned && state.recallPending===true && {recallPending:true}),
     page:scene===state.scene && integer(state.page,255) ? state.page : 0,
     guide,
     time:typeof state.time==='string' && /^(?:0[1-9]|1[0-2]):[0-5]\d$/.test(state.time) ? state.time : '12:00',

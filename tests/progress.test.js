@@ -114,3 +114,15 @@ test('Blocked storage and exceeded quota leave the game playable and report a fa
   assert.equal(full.initial.scene,31);
   assert.equal(full.save({scene:5}),'unavailable');
 });
+
+test('The first compass lesson survives a reload and never replaces an existing story or grants a piece',()=>{
+  const {open}=browser();
+  const won={scene:resumeScene(9,9),guide:3,after:9,compassEarned:true,completed:{9:true},recallPending:true};
+  open(false).save(won);
+  assert.equal(open(false).initial.recallPending,true);
+  open(false).save({...won,recallPending:false});
+  assert.equal(open(false).initial.recallPending,undefined);
+  for (const change of [{scene:5},{after:4},{compassEarned:false},{recallPending:undefined}]) {
+    assert.equal(checkpoint({...won,...change},false).recallPending,undefined);
+  }
+});

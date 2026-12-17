@@ -9,6 +9,7 @@ import './index.css';
 import HarbourPlayer from './scenes/harbour/HarbourPlayer.jsx';
 import MemoryReader from './journey/MemoryReader';
 import MapGuide from './journey/MapGuide';
+import RecallGuide from './journey/RecallGuide';
 import Arrival from './journey/Arrival';
 import { arrivalArt } from './journey/arrivalArt';
 import Hint from './journey/Hint';
@@ -476,8 +477,8 @@ function Game({ fresh, restart, ...options }) {
     const chapter = journey(Math.floor(currentSceneId/10));
     // Start the shared image before the lazy map renderer and street sheet.
     if (currentSceneId===5) preload(engravings,{as:'image',fetchPriority:'high'});
-    // Let the second guide's illustrated headings load while reading the first.
-    if (currentSceneId===2) preload(artwork('/1_5.png'),{as:'image',fetchPriority:'low'});
+    // Start loading the second page's artwork while reading the first.
+    if (currentSceneId===2) preload('/journey/opening-8.webp',{as:'image',fetchPriority:'low'});
     if (puzzleIds.includes(currentSceneId)) preload(artwork('/cor.png'),{as:'image'});
     if ((currentSceneId===chapter.story && !chapter.puzzle) ||
         (puzzleIds.includes(currentSceneId) && currentSceneId!==21)) {
@@ -512,12 +513,13 @@ function Game({ fresh, restart, ...options }) {
   const [completed, setCompleted] = useState(initial.completed);
   // In the demo a station can be visited without having solved the compass.
   const [compassEarned,setCompassEarned] = useState(initial.compassEarned);
+  const [recallPending,setRecallPending] = useState(!!initial.recallPending);
   const saveStatus=useSyncExternalStore(progress.subscribe,progress.getStatus);
   // Save on committed changes, without depending on a mobile unload event.
   useLayoutEffect(()=>{
     progress.save({scene:resumeScene(bookmark.scene,afterdivid), page:bookmark.page,
-      after:afterdivid, completed, compassEarned, drafts, time:timeText, guide, station});
-  },[progress,bookmark,afterdivid,completed,compassEarned,drafts,timeText,guide,station]);
+      after:afterdivid, completed, compassEarned, recallPending, drafts, time:timeText, guide, station});
+  },[progress,bookmark,afterdivid,completed,compassEarned,recallPending,drafts,timeText,guide,station]);
   const resetGame=()=>{
     if (!progress.reset() && saveStatus!=='unavailable') return false;
     restart();
@@ -525,6 +527,7 @@ function Game({ fresh, restart, ...options }) {
   };
   const earnPiece=id=>{
     setafterdivid(id);
+    setRecallPending(id===9 && !compassEarned);
     if (id===9) setCompassEarned(true);
     setCompleted(prev=>prev[id] ? prev : {...prev,[id]:true});
     setDrafts({});
@@ -731,6 +734,7 @@ function Game({ fresh, restart, ...options }) {
   },[upcoming]);
   const previewStop = demo && (id => {
     if (isTransitioning || currentOverlayId || loadingEntry) return;
+    setRecallPending(false);
     // Choosing the current station again recentres a simulated walk, too.
     const place = next => next === station ? locationProvider.select(next) : setStation(next);
     const shortcut = puzzleIds.includes(id) || id===59 || id===69;
@@ -1157,7 +1161,9 @@ function Game({ fresh, restart, ...options }) {
           zIndex,
         }}
       >
-        {enhancement?.node}
+        {sceneId===8 && recallPending && afterdivid===9 ?
+          <RecallGuide ids={collected} read={()=>handleSceneAction(()=>setRecallPending(false),'collect')}/> :
+          enhancement?.node}
         {scene.isMap && openingDistrict && <div role="status" className="web-location">正在進入大角咀…</div>}
         {scene.isMap && !openingDistrict && (userCoords ? (
           <Suspense fallback={<div role="status" className="web-location">正在打開探索地圖…</div>}>

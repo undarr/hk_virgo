@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { watchHeading } from './heading';
 import { width, height } from './atlas';
-
-let permissionGranted = false;
+import { enableHeading, headingAccess, onHeadingAccessChange } from './headingAccess';
 
 export function Compass({dot,coords,updating,hidden,teaching}) {
   const [sensor,setSensor] = useState(null);
-  const [enabled,setEnabled] = useState(()=>permissionGranted || typeof window.DeviceOrientationEvent?.requestPermission !== 'function');
+  const access=useSyncExternalStore(onHeadingAccessChange,headingAccess);
+  const enabled=access===true || sensor!==null;
   const [message,setMessage] = useState('');
   const [simulated,simulate] = useState(0);
   const last = useRef(coords);
@@ -24,19 +24,16 @@ export function Compass({dot,coords,updating,hidden,teaching}) {
 
   useEffect(()=>()=>clearTimeout(timer.current),[]);
   useEffect(()=>{
-    if (!enabled) return;
+    // Register immediately so a remembered grant also works after refresh.
+    if (access===false) return;
     return watchHeading(window,setSensor);
-  },[enabled]);
+  },[access]);
 
   async function orient() {
     clearTimeout(timer.current);
     let note='讀取方向中…';
     if (!enabled) {
-      try {
-        permissionGranted = await window.DeviceOrientationEvent.requestPermission(true)==='granted';
-        if (permissionGranted) setEnabled(true);
-        else note='未允許方向感應，地圖上方為北';
-      } catch { note='未能啟用指南針，地圖上方為北'; }
+      if (!await enableHeading()) note='未允許方向感應，地圖上方為北';
     }
     setMessage(note);
     timer.current=setTimeout(()=>{

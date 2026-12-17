@@ -1,6 +1,6 @@
 import HKVAlphaScene from '../alpha/HKVAlphaScene.jsx';
 import HKVLocationGuidance from '../alpha/HKVLocationGuidance.jsx';
-import GuideTwo from '../journey/GuideTwo.jsx';
+import GameGuide from '../journey/GameGuide.jsx';
 import StoryScene from './StoryScene.jsx';
 import HarbourChapter from './harbour/HarbourChapter.jsx';
 import { isStoryScene } from './storyLayout';
@@ -29,13 +29,9 @@ export function getEnhancement(sceneId, scene, ctx) {
       node: <HKVAlphaScene sceneId={1} onPrimary={() => ctx.act(scene.divs[1]?.func)} />,
     };
   }
-  if (sceneId === 2 && RELEASE_UI.gameGuide.enabled) {
-    // Kit 內部以 sceneId≠1 代表「遊戲指南」版面；正式對應 App scene 2（原 1_4.png）
-    return {
-      hideWallpaper: true,
-      hideKeys: ['1', '2'],
-      node: <HKVAlphaScene sceneId={3} onPrimary={() => ctx.act(scene.divs[1]?.func)} onBack={() => ctx.act(scene.divs[2]?.func)} />,
-    };
+  if ((sceneId === 2 && RELEASE_UI.gameGuide.enabled) || sceneId === 6) {
+    return { hideWallpaper:true, hideKeys:['1','2'], node:<GameGuide second={sceneId===6}
+      back={()=>ctx.act(scene.divs[2].func)} next={()=>ctx.act(scene.divs[1].func)}/> };
   }
   if (sceneId === 3 && RELEASE_UI.locationGuidance.enabled) {
     return {
@@ -49,10 +45,6 @@ export function getEnhancement(sceneId, scene, ctx) {
         />
       ),
     };
-  }
-  if (sceneId === 6) {
-    return { hideWallpaper:true, hideKeys:['1','2'], node:<GuideTwo
-      back={()=>ctx.act(scene.divs[2].func)} next={()=>ctx.act(scene.divs[1].func)}/> };
   }
   if (sceneId === 57 || sceneId === 58) {
     return {

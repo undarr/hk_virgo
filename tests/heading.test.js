@@ -61,3 +61,22 @@ test('screen rotation recalculates without motion, stale bearings clear, listene
   screen.dispatchEvent(new Event('change'));
   assert.deepEqual(results,[45,135,null,30,null,270,null,null,350,null]);
 });
+
+test('Heading permission follows the lesson gesture, coalesces requests and allows retry after denial',async t=>{
+  const {enableHeading,headingAccess,onHeadingAccessChange}=await import('../src/web/headingAccess.js');
+  let calls=0;
+  globalThis.window={DeviceOrientationEvent:{requestPermission:async absolute=>{
+    assert.equal(absolute,true);
+    return ++calls===1?'denied':'granted';
+  }}};
+  t.after(()=>{delete globalThis.window;});
+  const changes=[];
+  const stop=onHeadingAccessChange(()=>changes.push(headingAccess()));
+  assert.equal(headingAccess(),null);
+  assert.deepEqual(await Promise.all([enableHeading(),enableHeading()]),[false,false]);
+  assert.equal(await enableHeading(),true);
+  assert.equal(await enableHeading(),true);
+  assert.equal(calls,2);
+  assert.deepEqual(changes,[false,true]);
+  stop();
+});

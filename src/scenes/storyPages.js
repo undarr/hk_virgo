@@ -2,6 +2,12 @@ import { autoGroups, pagesOf, paragraphs } from '../components/hkv/storyText';
 import { STORY_LAYOUT } from './storyLayout';
 import { storyArchive } from './storyArchive';
 
+const archiveText = {fontSize:'clamp(16px, 4.93cqw, 27px)', lineHeight:1.85};
+function readingLayout(archive,illustration) {
+  if (archive) return {textBox:STORY_LAYOUT.textWithArchive,textStyle:archiveText};
+  return {textBox:illustration ? STORY_LAYOUT.textWithImage : STORY_LAYOUT.textOnly};
+}
+
 const illustrations = {
   'before-0': Array.from({length:8}, (_, i) => '/journey/opening-' + (i+1) + '.webp'),
   'after-2': ['/journey/after2.webp'],
@@ -24,8 +30,7 @@ export function storyPages(key, text, title) {
     const archive = storyArchive[key]?.[i];
     return {
       heading: key==='before-9' && i===0 ? '「咀」的由來' : undefined,
-      text:page, archive,
-      textBox: src || archive ? STORY_LAYOUT.textWithImage : STORY_LAYOUT.textOnly,
+      text:page, archive, ...readingLayout(archive,src),
       illustration:src && {src,alt:title+'插畫',fit:'contain',box:STORY_LAYOUT.illus},
     };
   });
@@ -38,7 +43,7 @@ export function harbourHistory(history) {
   return history.map((text, i) => {
     const archive = storyArchive['after-5'][i];
     const illustration = i === history.length-1 ? aerial : null;
-    return { text, archive, illustration, textBox: archive || illustration ? STORY_LAYOUT.textWithImage : STORY_LAYOUT.textOnly };
+    return { text, archive, illustration, ...readingLayout(archive,illustration) };
   });
 }
 

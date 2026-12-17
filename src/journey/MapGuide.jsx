@@ -2,22 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { InkBleedText, useReducedMotion } from '../components/hkv';
 import { paintPaper } from './paper.js';
 import { INITIAL_TASKS } from '../web/district.js';
+import { enableHeading } from '../web/headingAccess';
 import './map.css';
 
 const notes = [
-  ['你喺地圖上嘅位置','藍點代表你嘅位置。探索時，輕按左上角指南針，開啟方向感應。藍點旁嘅箭嘴會顯示你面向邊一方。','輕按畫面繼續'],
+  ['你喺地圖上嘅位置','藍點代表你嘅位置。允許方向感應後，箭嘴會顯示你面向邊一方。未見箭嘴，可按左上角指南針。','輕按畫面繼續'],
   ['回憶碎片',<>打開右上角選單，按「回憶集」<br/>輕按已解鎖嘅碎片，就可以重溫故事。</>,'請按亮起嘅「回憶集」'],
   ['遇到困難點算？',<>喺右上角選單按「遊戲協助」，<br/>了解點樣使用提示。</>,'請按亮起嘅「遊戲協助」'],
   ['行到邊度先算到？',<>請行入粗線框內，再開始搵線索。<br/>半透明區只用嚟輔助定位。<br/>藍點入到粗線框內，先可以進入關卡。</>,'輕按畫面繼續'],
 ];
 
-function GuidePaper({ step, next }) {
+export function GuidePaper({ step, next, lesson }) {
   const canTurn=step===0 || step===3;
   const ink = useRef(null);
   const ref = useRef(null);
   const reduced = useReducedMotion();
   const [done,setDone] = useState(reduced);
-  const [title,body,prompt] = notes[step];
+  const [title,body,prompt] = lesson || notes[step];
   useEffect(()=>{
     const image = new Image();
     image.onload = ()=>paintPaper(image,ref.current,{showLocation:step===0});
@@ -25,14 +26,16 @@ function GuidePaper({ step, next }) {
     return ()=>{ image.onload=null; };
   },[step]);
   function turn() {
-    if (done) next();
-    else ink.current?.complete();
+    if (!done) {ink.current?.complete();return;}
+    if (step===0 && import.meta.env.MODE!=='demo') void enableHeading();
+    next();
   }
   return <>
-    <div className="guide-paper" data-step={step}>
+    <div className="guide-paper" data-step={step} onClick={lesson ? ()=>ink.current?.complete() : undefined}>
       <canvas ref={ref} aria-hidden="true" />
       <div className="guide-copy">
         <h2>{step===3 && <i className="range-sample" aria-hidden="true"/>}{title}</h2>
+        {lesson && <span className="lesson-icon" aria-hidden="true"/>}
         <InkBleedText ref={ink} onComplete={()=>setDone(true)}>{body}</InkBleedText>
         <div className="guide-foot" data-ready={done} data-continue={canTurn}>{prompt}</div>
       </div>
@@ -43,7 +46,7 @@ function GuidePaper({ step, next }) {
 
 const stops=Object.values(INITIAL_TASKS);
 
-function MapMenu({step,teaching,open,controls}) {
+export function MapMenu({step,teaching,open,controls,onMenu}) {
   const [panel,show]=useState(null);
   const toggle=useRef(null);
   const spotlight=step===1 || step===2;
@@ -62,8 +65,8 @@ function MapMenu({step,teaching,open,controls}) {
   }
   return <>
     {panel && <button className="map-cover" aria-label="收起選單" onClick={()=>show(null)}/>}
-    <button ref={toggle} className="map-toggle" aria-label="地圖選單" disabled={teaching}
-      aria-expanded={expanded} onClick={()=>show(panel?null:'menu')}>
+    <button ref={toggle} className="map-toggle" aria-label="地圖選單" disabled={teaching && !onMenu}
+      aria-expanded={expanded} onClick={onMenu || (()=>show(panel?null:'menu'))}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20"/></svg>
     </button>
     {expanded && <div className="map-menu" data-panel={panel || 'menu'}>

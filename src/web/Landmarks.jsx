@@ -26,10 +26,13 @@ function printBox(station) {
   return [x-w/2,y-36-h,w,h];
 }
 
-export const DistrictPrint=memo(function DistrictPrint({stations}) {
+// The replay lesson has no GPS feed. Its backdrop uses the original
+// engraving positions without any station controls or simulated fixes.
+const originalPrint=Object.keys(cuts).map(id=>({id}));
+export const DistrictPrint=memo(function DistrictPrint({stations=originalPrint}) {
   return <div className="atlas-frontispiece" aria-hidden="true">
     {stations.map(s=>
-      <i key={s.id} className="atlas-etch" style={{...box(...printBox(s)),...prints[s.id]}}/>)}
+      <i key={s.id} className="atlas-etch" style={{...box(...(stations===originalPrint ? cuts[s.id][0] : printBox(s))),...prints[s.id]}}/>)}
   </div>;
 });
 
