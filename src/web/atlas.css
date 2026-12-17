@@ -337,6 +337,11 @@
 }
 .north-dial svg {width:86%}
 .north-dial:active {filter:brightness(1.16)}
+.north-enable {
+  position:absolute;top:94%;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font-size:3.2cqw;line-height:1.45;padding:0 1.1cqw;border:1px solid #87532b;
+  background:#ffebc5;border-radius:1cqw;box-shadow:0 .4cqw .7cqw #46210655;
+}
 .north-note {
   position:absolute;z-index:3;top:max(12%,calc(5% + 44px));left:19%;max-width:62%;
   padding:2cqw 3cqw; color:#ffebc5;background:#301608ed;border:1px solid #c7954c;

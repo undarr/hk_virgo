@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { headingFrom } from './heading';
+import { watchHeading } from './heading';
 import { width, height } from './atlas';
 
 let permissionGranted = false;
 
 export function Compass({dot,coords,updating,hidden,teaching}) {
   const [sensor,setSensor] = useState(null);
-  const [enabled,setEnabled] = useState(()=>permissionGranted || !window.DeviceOrientationEvent?.requestPermission);
+  const [enabled,setEnabled] = useState(()=>permissionGranted || typeof window.DeviceOrientationEvent?.requestPermission !== 'function');
   const [message,setMessage] = useState('');
   const [simulated,simulate] = useState(0);
   const last = useRef(coords);
@@ -25,25 +25,12 @@ export function Compass({dot,coords,updating,hidden,teaching}) {
   useEffect(()=>()=>clearTimeout(timer.current),[]);
   useEffect(()=>{
     if (!enabled) return;
-    const read=event=>{
-      if (document.hidden) return;
-      const degrees=headingFrom(event,window.screen.orientation?.angle ?? window.orientation ?? 0);
-      if (degrees!==null || event.webkitCompassAccuracy<0) setSensor(degrees);
-    };
-    const reset=()=>setSensor(null);
-    window.addEventListener('deviceorientationabsolute',read);
-    window.addEventListener('deviceorientation',read);
-    document.addEventListener('visibilitychange',reset);
-    return ()=>{
-      window.removeEventListener('deviceorientationabsolute',read);
-      window.removeEventListener('deviceorientation',read);
-      document.removeEventListener('visibilitychange',reset);
-    };
+    return watchHeading(window,setSensor);
   },[enabled]);
 
   async function orient() {
     clearTimeout(timer.current);
-    let note='暫時讀取不到方向，地圖上方為北';
+    let note='讀取方向中…';
     if (!enabled) {
       try {
         permissionGranted = await window.DeviceOrientationEvent.requestPermission(true)==='granted';
@@ -52,7 +39,10 @@ export function Compass({dot,coords,updating,hidden,teaching}) {
       } catch { note='未能啟用指南針，地圖上方為北'; }
     }
     setMessage(note);
-    timer.current=setTimeout(()=>setMessage(''),3500);
+    timer.current=setTimeout(()=>{
+      if (note==='讀取方向中…') setMessage('暫時讀取不到方向，地圖上方為北');
+      timer.current=setTimeout(()=>setMessage(''),2200);
+    },1600);
   }
   if (hidden) return null;
   return <>
@@ -68,6 +58,7 @@ export function Compass({dot,coords,updating,hidden,teaching}) {
           <path d="M32 17L39 32H25Z" fill="#992a10"/><path d="M32 54L25 32H39Z" fill="currentColor"/>
           <circle cx="32" cy="32" r="3" fill="#fcefbc" stroke="currentColor"/>
         </svg>
+        {!enabled && import.meta.env.MODE === 'production' && <span className="north-enable">開啟方向</span>}
       </button>
       {feedback && <span className="north-note" role="status">{feedback}</span>}
     </>}
