@@ -7,9 +7,11 @@ import './piano.css';
 const clue=puzzles[81];
 const white=[110,196,282,367,458,552,644,736];
 const black=[173,261,434,527,620];
-const keys=['C','D','E','F','G','A','B','C#','D#','F#','G#','A#'].map((note,i)=>{
-  const sharp=i>=7;
-  const rect=sharp ? [black[i-7],585,48,161] : [white[i],585,white[i+1]-white[i],269];
+const keys=[
+  ['C',false,0],['C#',true,0],['D',false,1],['D#',true,1],['E',false,2],
+  ['F',false,3],['F#',true,2],['G',false,4],['G#',true,3],['A',false,5],['A#',true,4],['B',false,6],
+].map(([note,sharp,idx])=>{
+  const rect=sharp ? [black[idx],585,48,161] : [white[idx],585,white[idx+1]-white[idx],269];
   const [x,y,w,h]=rect;
   return {note,sharp,box:area(rect,clue.box),face:{
     backgroundImage:'url('+artwork('/'+clue.file+'.png')+')',

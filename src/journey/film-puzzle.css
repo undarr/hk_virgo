@@ -10,7 +10,6 @@
 }
 .reel-replay svg {height:5.7cqw;width:5.7cqw}
 .puzzle[data-puzzle="51"] .question p {max-width:78cqw;white-space:pre-line}
-.puzzle[data-puzzle="51"] .submit-key:disabled {filter:saturate(.56) brightness(.78)}
 .reel-board {
   position:relative;display:flex;flex-direction:column;justify-content:space-evenly;
   flex:1;min-height:0;touch-action:none;

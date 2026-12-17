@@ -130,7 +130,6 @@ SOFTWARE. */
 }
 .stage .district-atlas[data-detail=true] ~ .map-guide .entry-place {display:none}
 .stage .puzzle-footer .submit-key {font-size:6.35cqw;background-size:98% 88%}
-.stage .puzzle[data-puzzle="51"] .submit-key:disabled {filter:grayscale(.68) brightness(.74)}
 .stage .overlay-layer .clock-confirm {font-size:4.8cqw}
 .stage .hints .spoiler button {font-size:4.7cqw;flex-shrink:0}
 

@@ -142,11 +142,11 @@
   background-blend-mode:soft-light,normal;background-clip:padding-box;
   box-shadow:inset 0 .42cqw 1.8cqw #68370766;outline:none;color:#3e1e08;
   position:static;width:100%;height:100%;min-width:0;margin:0;box-sizing:border-box;
-  border-radius:inherit;appearance:none;font-size:max(16px,4.8cqw);padding:0 11cqw;line-height:1.3;user-select:text;
+  border-radius:inherit;appearance:none;font-size:max(16px,4.8cqw);padding:0 max(46px,12cqw) 0 11cqw;line-height:1.3;user-select:text;
 }
 .answer-well .action-textbox:focus {border-color:#ff9d2c;box-shadow:inset 0 0 1.5cqw #75411044,0 0 2cqw #ffa52e77}
 .answer-well .action-textbox::placeholder {color:#805c39;opacity:1}
-.answer-well button {position:absolute;right:0;height:100%;width:12cqw}
+.answer-well button {position:absolute;right:0;height:100%;width:12cqw;min-width:44px}
 .puzzle-footer {display:flex;width:100%;align-items:center;justify-content:space-between;flex:none;height:18.1cqw}
 .puzzle-footer button {position:relative;font-weight:700;transition:transform .14s,filter .14s;overflow:hidden}
 .puzzle-footer .submit-key,.clock-confirm {
@@ -154,6 +154,7 @@
   font-size:5.65cqw;letter-spacing:.09em;color:#402009;text-shadow:0 .28cqw .25cqw #ffedb88c;
   gap:2.6cqw;filter:drop-shadow(0 .65cqw .45cqw #060201);
 }
+.puzzle-footer .submit-key:disabled {opacity:.52;filter:grayscale(.35) drop-shadow(0 .4cqw .3cqw #060201);cursor:not-allowed}
 .submit-key svg {width:6.2cqw;height:6.2cqw;stroke-width:2}
 .puzzle-footer .request-hint,.wrong-advice .request-hint {
   height:15.9cqw;width:26cqw;gap:1.3cqw;border-radius:2.3cqw;
@@ -255,18 +256,21 @@
   color:#f3d7a4; text-shadow:0 1px 2px #140803; white-space:nowrap;
 }
 .wrong-advice .request-hint {
-  display:inline-flex; align-items:center; justify-content:center; cursor:pointer; touch-action:manipulation;
+  position:relative;display:inline-flex; align-items:center; justify-content:center; cursor:pointer; touch-action:manipulation;
   width:17.8cqw; height:8.2cqw; padding:0; margin-inline:1.1cqw .2cqw; box-sizing:border-box;
   font:700 3.5cqw/1 MyCustomFont,serif; gap:.85cqw; border-radius:1.4cqw;
   background:linear-gradient(#5a3418,#2b1608); border:1px solid #b8813e;
   box-shadow:inset 0 0 0 1px #1e0d04,0 1px 2px #090301;
 }
+.wrong-advice .request-hint::after {content:'';position:absolute;inset:-2.5cqw -1cqw 0}
 .wrong-advice .request-hint svg {width:1.1em; height:1.1em}
 .wrong-advice .request-hint:focus-visible {outline:2px solid #ffdc88; outline-offset:-2px}
 .wrong-flare { position:absolute; left:36.78%; top:25.63%; width:26.44%; height:15.25%; pointer-events:none; border-radius:50%;
   background:radial-gradient(closest-side,transparent 48%,#ff803a99 76%,transparent); mix-blend-mode:screen; opacity:0 }
 @media(prefers-reduced-motion:no-preference) {
+  .puzzle-wrong-layer.hkv-overlay-enter { animation:hkv-wrong-shake .32s ease-out both }
   .wrong-flare { animation:wrong-glow .78s .06s ease-out }
   .puzzle-wrong-layer button[aria-label="再試一次"] { animation:brass-enter .42s .24s both }
 }
+@keyframes hkv-wrong-shake { 0%,100%{transform:translateX(0)} 22%{transform:translateX(-4px)} 48%{transform:translateX(4px)} 72%{transform:translateX(-2px)} }
 @keyframes wrong-glow { 0%{opacity:0;scale:.7} 35%{opacity:1} 100%{opacity:0;scale:1.26} }

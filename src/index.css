@@ -8,8 +8,9 @@
   height: 100%;
   overflow: hidden;
   position: fixed;
+  overscroll-behavior: none;
   touch-action: manipulation;
-  -webkit-overflow-scrolling: 'touch';
+  -webkit-overflow-scrolling: touch;
   background-color: #000;
 }
 
@@ -428,21 +429,6 @@ button:active {
 }
 
 
-/* Round 3 �� puzzle feedback. No changes to answer checks, scene flow or artwork. */
-/* The original wrong-answer graphic remains intact; its whole panel gives a
-   brief, restrained horizontal nudge when the overlay first appears. */
-.puzzle-wrong-layer {
-  animation: hkv-wrong-nudge 340ms ease-out both;
-  transform-origin: 50% 50%;
-}
-@keyframes hkv-wrong-nudge {
-  0%, 100% { transform: translateX(0); }
-  22% { transform: translateX(-0.55%); }
-  44% { transform: translateX(0.5%); }
-  66% { transform: translateX(-0.3%); }
-  84% { transform: translateX(0.18%); }
-}
-
 /* Scene 9 uses PuzzleSuccessScene (centered brass reticle + lock pulse). */
 .hkv-success-scene {
   position: absolute;
@@ -518,7 +504,6 @@ button:active {
 }
 /* Existing image-based overlay appears like a tangible page, no modern card frame. */
 .hkv-overlay-enter { animation: hkv-overlay-reveal 240ms cubic-bezier(.18,.75,.3,1) both; }
-.puzzle-wrong-layer.hkv-overlay-enter { animation: hkv-wrong-nudge 340ms ease-out both; }
 @keyframes hkv-overlay-reveal {
   from { opacity: .72; transform: scale(.975); filter: brightness(.92); }
   to   { opacity: 1; transform: scale(1); filter: brightness(1); }

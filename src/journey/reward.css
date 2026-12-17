@@ -14,7 +14,7 @@
 .album-progress::after {transform:rotate(180deg)}
 .piece-count {color:#ffdf8b;line-height:1;font-size:5.95cqw}
 .piece-sequence .piece-grid { animation:album-in .54s 1.87s both }
-.album-finish {position:absolute;top:6.5%;left:83.8%;width:11.2%;height:6.6%;padding:0;background:none;border:none;pointer-events:auto;cursor:pointer}
+.album-finish {position:absolute;top:6.5%;left:83.8%;width:11.2%;height:6.6%;min-width:44px;min-height:44px;padding:0;background:none;border:none;pointer-events:auto;cursor:pointer}
 .album-finish:active {background:#ffc06155;border-radius:20%}
 .piece-flight { animation:flight 3.55s cubic-bezier(.2,.66,.27,1) both }
 @keyframes award { 0%,100%{opacity:0} 12%,82%{opacity:1} }

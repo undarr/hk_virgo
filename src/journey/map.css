@@ -6,7 +6,7 @@
   background:url('/journey/banner.webp') center/contain no-repeat; display:flex; align-items:center }
 .map-banner>img { width:55.5%; margin-left:6% }
 .map-banner span { margin-left:9%; font-size:4.2cqw; font-weight:bold }
-.map-banner button { position:absolute; left:62.4%; width:14.86%; border-radius:9% }
+.map-banner button { position:absolute; left:62.4%; width:14.86%; border-radius:9%; -webkit-tap-highlight-color:transparent }
 .map-banner button:last-child { left:79.1%; width:14.65% }
 .map-banner button img { display:block; width:100%; height:auto; transition:filter .15s,transform .15s }
 .map-banner button:active img { transform:scale(.96); filter:brightness(1.25) }

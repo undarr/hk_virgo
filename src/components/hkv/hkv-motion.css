@@ -184,6 +184,10 @@
   -webkit-overflow-scrolling: touch;
   -webkit-tap-highlight-color: transparent;
 }
+.hkv-story__scroll.is-scrollable {
+  -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 88%, transparent 100%);
+}
 .hkv-story__illustration,
 .archive-still {
   z-index: 1;
@@ -196,10 +200,6 @@
     linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
     linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%);
   mask-composite: intersect;
-}
-.hkv-story__scroll.is-scrollable {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
 }
 .hkv-story__title {
   margin: 0; padding: 0;
