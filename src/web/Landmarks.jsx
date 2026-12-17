@@ -60,7 +60,7 @@ function Name({station,done,star}) {
 }
 
 export const Landmark=memo(function Landmark({station,locked,lit,done,active,suggested,lift,choose,hover}) {
-  const {id,label,x,y,anchor}=station;
+  const {id,label,x,y}=station;
   const [left,top,w,h]=printBox(station);
   const offset=(n,d)=>100*n/d+'%';
   const total=y+32-top;
@@ -80,7 +80,6 @@ export const Landmark=memo(function Landmark({station,locked,lit,done,active,sug
           <i key={i} style={{left:a+'%',top:b+'%',animationDelay:(-.31*i)+'s'}}/>)}</span>
       </>}
     </span>
-    <span className="atlas-pin" aria-hidden="true" style={{left:offset(anchor[0]-left,w), top:offset(anchor[1]-top,total)}}/>
     <span className="atlas-type" style={{left:offset(x-left,w),top:offset(y-top-lift,total)}}>
       <Name station={station} done={done} star={suggested}/>
     </span>

@@ -17,7 +17,7 @@
   position:absolute; margin:0; inset:24% 4% auto; height:29.6%; z-index:2;
   display:flex; flex-direction:column; pointer-events:none; color:#56351c;
 }
-.archive-row {position:relative; flex:0 1 69%; min-height:0}
+.archive-row {position:relative; flex:1 1 auto; min-height:0}
 .archive-row .archive-still {
   position:absolute; left:7.5%; top:0; width:85%; height:100%; object-fit:contain;
   filter:none; pointer-events:none;
@@ -30,18 +30,12 @@
   position:absolute; inset:0 7.5%; background:none; padding:0; border:none; z-index:2;
   pointer-events:auto; cursor:zoom-in; touch-action:pan-y pinch-zoom;
 }
-/* Reserve the caption and hint during the ink reveal. Long credits borrow
-   space from the image instead of pushing the reader's paragraph down. */
 .archive-meta {flex:none; opacity:0; text-align:center; padding:1cqw 0 1.7cqw}
 .archive-meta[data-ready=true] {pointer-events:auto}
 .archive-meta[data-ready=false] .archive-prompt {visibility:hidden}
 .archive-zoom,.archive-meta * {-webkit-tap-highlight-color:transparent}
 .archive-line {position:relative; padding-inline:3cqw; font-size:max(11.5px,3.28cqw); line-height:1.34}
 .archive-line[data-many=true] {padding-inline:10cqw}
-.archive-captions {display:grid; align-items:center}
-.archive-caption {grid-area:1 / 1; text-wrap:pretty}
-.archive-caption[aria-hidden=true] {visibility:hidden}
-.archive-credit {display:inline-block}
 .archive-line .archive-turn {
   position:absolute; top:50%; transform:translate(-50%,-50%); z-index:3;
   background:none; border:0; padding:0; color:#68380f; cursor:pointer;
@@ -64,7 +58,7 @@
 .archive-dots [data-active=true] {background:currentColor}
 /* The place name reads down to the same seal on each sheet. The overlay
    shares the map's aspect ratio at every stage width. */
-.story-archive[data-headlands=true] .archive-row {flex:1}
+.story-archive .archive-row {flex:1}
 .headland-map {
   position:absolute; inset:0; display:flex; justify-content:center; gap:2cqw;
 }
@@ -93,13 +87,13 @@
 }
 .headland-name::after {transform:rotate(180deg)}
 .headland-map[data-ready=false] .headland-name {visibility:hidden}
-.story-archive[data-headlands=true] .archive-meta {
+.story-archive .archive-meta {
   display:grid; place-items:center; height:max(44px,10.5cqw); padding:0;
 }
-.story-archive[data-headlands=true] .archive-line,
-.story-archive[data-headlands=true] .archive-prompt {grid-area:1/1; margin:0}
-.story-archive[data-headlands=true] .archive-line {width:83%; padding:0}
-.story-archive[data-headlands=true] .archive-prompt {font-size:max(11.5px,3.1cqw); letter-spacing:.045em}
+.story-archive .archive-line,
+.story-archive .archive-prompt {grid-area:1/1; margin:0}
+.story-archive .archive-line {width:83%; padding:0}
+.story-archive .archive-prompt {font-size:max(11.5px,3.1cqw); letter-spacing:.045em}
 @media(prefers-reduced-motion:no-preference) {
   .headland-sheet path {stroke-dasharray:1; animation:trace-shore 1.25s ease-in-out both}
   @keyframes trace-shore {from {stroke-dashoffset:1} to {stroke-dashoffset:0}}

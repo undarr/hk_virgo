@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useSyncExternalStore, useLayoutEffect, useRef, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useEffectEvent, useSyncExternalStore, useLayoutEffect, useRef, useCallback } from 'react';
 import { preload } from 'react-dom';
 import { INITIAL_TASKS, explorationState } from './web/district.js';
 import { LocationNotice } from './web/WebLocation.jsx';
@@ -473,7 +473,7 @@ function Game({ fresh, restart, ...options }) {
     // Only fetch the next puzzle while reading its story, never the full set.
     const chapter = journey(Math.floor(currentSceneId/10));
     // Start the shared image before the lazy map renderer and street sheet.
-    if (SCENES[currentSceneId]?.isMap) preload(engravings,{as:'image',fetchPriority:'high'});
+    if (currentSceneId===5) preload(engravings,{as:'image',fetchPriority:'high'});
     // Let the second guide's illustrated headings load while reading the first.
     if (currentSceneId===2) preload(artwork('/1_5.png'),{as:'image',fetchPriority:'low'});
     if (puzzleIds.includes(currentSceneId)) preload(artwork('/cor.png'),{as:'image'});
@@ -494,6 +494,8 @@ function Game({ fresh, restart, ...options }) {
   },[currentSceneId]);
   const taskId = currentSceneId===22 ? 22 : Math.floor(currentSceneId/10);
   const [guide, setGuide] = useState(initial.guide);
+  // An intentional return from the compass must not bounce back into it.
+  const [autoEnter,setAutoEnter] = useState(true);
   const [iris, setIris] = useState(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const { coords: userCoords, reason, request } = useWebLocation(currentSceneId === 5 || (!demo && currentSceneId === 81), locationProvider);
@@ -580,6 +582,7 @@ function Game({ fresh, restart, ...options }) {
   const goToScene = (sceneId, transition = 'default', time = 600) => {
     if (reduced) transition = 'default';
     if (isTransitioning) return;
+    if (sceneId===5 && currentSceneId===91) setAutoEnter(false);
     setBookmark({scene:sceneId});
     // Request the four stills under the shutter after the movie, so they
     // never compete with playback or load on a visit to the map alone.
@@ -739,6 +742,7 @@ function Game({ fresh, restart, ...options }) {
     }
     const stop = id >= 1 && id <= 8;
     place(stop ? id : 0);
+    setAutoEnter(id===0);
     setGuide(id === 0 ? 0 : 3);
     setCompleted(prev => ({ ...prev, 9: stop }));
     if (currentSceneId !== 5) goToScene(5, 'fade', 420);
@@ -771,6 +775,15 @@ function Game({ fresh, restart, ...options }) {
     setTimeText('12:00');
     goToScene(destination.scene,'fade',700);
   };
+  // The normal entry path rechecks the current fix after loading the art.
+  const openingDistrict = autoEnter && currentSceneId===5 && guide===3 &&
+    entryId===9 && !currentOverlayId && !completed[9];
+  const enterDistrict = useEffectEvent(()=>enter(districtIntro));
+  useEffect(()=>{
+    if (!openingDistrict || isTransitioning || loadingEntry) return;
+    const frame=requestAnimationFrame(()=>{ if (!document.hidden) enterDistrict(); });
+    return ()=>cancelAnimationFrame(frame);
+  },[openingDistrict,isTransitioning,loadingEntry]);
   const chapter = id => {
     const {arrival,story,puzzle,screening,history} = journey(id);
     return {
@@ -1136,14 +1149,16 @@ function Game({ fresh, restart, ...options }) {
         }}
       >
         {enhancement?.node}
-        {scene.isMap && (userCoords ? (
+        {scene.isMap && openingDistrict && <div role="status" className="web-location">正在進入大角咀…</div>}
+        {scene.isMap && !openingDistrict && (userCoords ? (
           <Suspense fallback={<div role="status" className="web-location">正在打開探索地圖…</div>}>
             <ExplorationMap key={demo ? station : 0} teaching={guide<3} coords={userCoords}
               stationsOpen={stationsOpen} inside={inside} active={activeTask?.id} entryFor={entryFor}
               updating={!!reason} taskcomplete={completed} onMapTouch={() => tactileCue('tap')}>
-              {(selectedId, previewing) => {
+              {(selectedId, previewing, controls) => {
                 const destination = selectedId===9 ? districtIntro : INITIAL_TASKS[selectedId];
-                return <MapGuide step={guide} next={()=>setGuide(1)}
+                return <MapGuide step={guide} next={()=>setGuide(1)} controls={controls}
+                  records={afterdiv} completed={{...completed,9:compassEarned}}
                   status={!reason && (previewing || entryId) ? null : status} loading={loadingEntry}
                   destination={destination?.label} open={openOverlay} enter={()=>enter(destination)} />;
               }}

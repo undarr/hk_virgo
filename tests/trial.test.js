@@ -4,7 +4,7 @@ import { taskPolygons, withinFence, locationStatus, trialOrder, isPointInPolygon
 import { journey } from '../src/journey/flow.js';
 import { puzzles } from '../src/journey/puzzles.js';
 
-test('Trial keeps the gate puzzle, story-only chapter, movie and first stop',()=>{
+test('Trial keeps the gate puzzle, story-only chapter, movie and free choice of stops',()=>{
   assert.deepEqual([21,22,51].map(id=>puzzles[id].stars),[4,2,2]);
   assert.equal(puzzles[21].question,'根據以下圖片，找出八個數字。');
   assert.equal(journey(6).puzzle,null);
@@ -13,8 +13,8 @@ test('Trial keeps the gate puzzle, story-only chapter, movie and first stop',()=
   assert.equal(trialOrder[0],5);
   assert.equal(new Set(trialOrder).size,8);
   const c={lat:22.322,lon:114.162};
-  assert.match(locationStatus(c,true).text,/首站.*大同/);
-  assert.match(locationStatus(c,true,{5:true}).text,/嘉善街/);
+  assert.equal(locationStatus(c,true).text,'');
+  assert.equal(locationStatus(c,true,{5:true}).text,'');
   assert.equal(locationStatus({lat:22.32422,lon:114.16069},true).text,'📍已到達港灣豪庭');
 });
 

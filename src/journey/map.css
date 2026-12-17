@@ -2,16 +2,6 @@
 .map-guide { position:absolute; inset:0; z-index:3; pointer-events:none; color:#47280e }
 .map-guide button { pointer-events:auto; border:0; cursor:pointer; padding:0; background:transparent; color:inherit }
 .map-guide[data-teaching=true] { pointer-events:auto; background:#22160860 }
-.map-banner { position:absolute; top:1.5%; left:1.6%; width:96.8%; aspect-ratio:866/202;
-  background:url('/journey/banner.webp') center/contain no-repeat; display:flex; align-items:center }
-.map-banner>img { width:55.5%; margin-left:6% }
-.map-banner span { margin-left:9%; font-size:4.2cqw; font-weight:bold }
-.map-banner button { position:absolute; left:62.4%; width:14.86%; border-radius:9%; -webkit-tap-highlight-color:transparent }
-.map-banner button:last-child { left:79.1%; width:14.65% }
-.map-banner button img { display:block; width:100%; height:auto; transition:filter .15s,transform .15s }
-.map-banner button:active img { transform:scale(.96); filter:brightness(1.25) }
-.map-banner button[data-lit=true] { box-shadow:0 0 0 2px #fff2be,0 0 12px 5px #ffc956; animation:brass-glow 1.45s ease-in-out infinite alternate }
-.map-banner button:disabled { pointer-events:none }
 .map-label { position:absolute; top:14%; left:50%; transform:translateX(-50%); white-space:nowrap;
   font-size:3.65cqw; background:#f8dfacfa; border:1px solid #9c6325; padding:.4em 1em;
   border-radius:1.5em; box-shadow:0 2px 6px #301b0e66 }
@@ -53,15 +43,13 @@
   .overlay-layer button[data-guide-close=true]{animation:brass-glow 1.25s ease-in-out infinite alternate}
 }
 
-/* The map and the banner share one dimmer. The real button rises above it. */
+/* The map and the menu share one dimmer. The real button rises above it. */
 .map-guide[data-spotlight=true] {background:transparent}
 .map-guide[data-spotlight=true]::after {
   content:""; position:absolute; inset:0; background:rgb(0 0 0 / .74); z-index:1;
   pointer-events:none;
 }
 .map-guide[data-spotlight=true] .guide-paper {z-index:2;pointer-events:none}
-.map-guide[data-spotlight=true] .map-banner button[data-lit=true] {z-index:3}
-.map-guide[data-spotlight=true] .map-banner button[data-lit=true] img {filter:brightness(1.13)}
 .guide-foot[data-continue=true] {
   color:#825b34; font-size:3.45cqw; letter-spacing:.08em;
 }
@@ -91,4 +79,59 @@
 @keyframes map-flash {0%,100%{opacity:0}40%{opacity:.95}}
 
 .scene-layer[inert] .map-guide[data-spotlight=true] .guide-paper { visibility:hidden }
-.scene-layer[inert] .map-guide .map-banner button[data-lit=true] { animation:none; box-shadow:none; z-index:auto }
+
+/* Floating controls leave the map unobstructed. */
+.map-guide .map-toggle,.map-overview {
+  top:3%; position:absolute; width:max(44px,13cqw); aspect-ratio:1;
+  color:var(--street-cream); background:var(--street-cap) center/100% 100% no-repeat;
+  filter:var(--street-shadow); font-size:3.95cqw; letter-spacing:.02em; font-weight:700;
+  display:grid; place-items:center; -webkit-tap-highlight-color:transparent;
+}
+.map-overview {left:4%;z-index:2;border:0;padding:0;cursor:pointer}
+.map-guide .map-toggle {right:4%;z-index:1}
+.map-toggle svg {width:60%;stroke:currentColor; stroke-width:2.3; stroke-linecap:round}
+.map-guide .map-cover {position:absolute;inset:0;width:100%;height:100%;background:#32190829;z-index:1}
+.map-menu,.walk-summary {
+  position:absolute; right:4%; top:max(11.5%,calc(4% + 44px)); z-index:3; pointer-events:auto;
+  padding:1.4cqw 2.8cqw; font-size:4.05cqw;
+  background:#fce5b9 url('/harbour/paper.webp') 50% 47%/145% 180%;
+  border:1px solid #48250e; border-radius:2cqw;
+  box-shadow:inset 0 0 0 .38cqw #f8d790,inset 0 0 0 .67cqw #976437,0 1cqw 3cqw #29150575;
+}
+.map-menu {max-height:71%; overflow:auto; overscroll-behavior:contain}
+.map-menu:not([data-panel=menu]) {width:76%;box-sizing:border-box;text-align:center;padding:4cqw}
+.map-menu button {
+  display:flex; align-items:center; gap:2.25cqw; width:100%; justify-content:center;
+  padding:1cqw 2.25cqw; min-height:max(44px,11.5cqw); font-size:inherit; font-weight:700;
+}
+.map-menu button+button,.map-menu details {border-top:1px solid #854c2455}
+.map-menu button:enabled:active,.map-menu summary:active {background:#86420e19}
+.map-menu svg,.map-menu :is(.map-pieces,.map-records,.map-assist)::before {
+  width:5.1cqw; height:5.1cqw; display:grid; place-items:center;
+}
+.map-menu :is(.map-pieces,.map-records)::before {content:'';background:currentColor;mask:var(--glyph) center/contain no-repeat}
+.map-menu .map-pieces {--glyph:var(--street-piece)}
+.map-menu .map-records {--glyph:url('./signs/chat-circle-dots-fill.svg')}
+.map-menu .map-assist::before {content:'?';font-family:serif;line-height:1;box-shadow:inset 0 0 0 .4cqw;border-radius:50%}
+.map-menu button:disabled {opacity:.57}
+.map-menu button[data-lit=true] {
+  border-radius:1cqw;background:#552507;color:#fff3c2;
+  box-shadow:0 0 0 2px #fff2be,0 0 12px 5px #ffc956;animation:brass-glow 1.45s ease-in-out infinite alternate;
+}
+.map-menu h3 {margin:0 0 2cqw;font-size:5.2cqw}
+.map-menu summary {padding:3cqw 1cqw;cursor:pointer}
+.map-menu details,.map-menu p {text-align:left}
+.map-menu p {font-size:3.8cqw;line-height:1.65;margin:2cqw 0}
+.map-menu a {color:#654016;font-size:3.1cqw}
+.walk-choices {display:grid;grid-template-columns:1fr 1fr;gap:1cqw}
+.map-menu .walk-choices button {border:1px solid #86522680;border-radius:1cqw;padding:.5cqw;font-size:3.8cqw}
+.walk-summary {top:3%;right:19%;left:19%;display:flex;padding:1.3cqw 1cqw 1.3cqw 3cqw;z-index:0;align-items:center;text-align:center}
+.walk-summary>div {flex:1}
+.walk-summary span,.walk-summary small {display:block;font-size:3.27cqw;line-height:1.45}
+.walk-summary button {font:6cqw/1 serif;width:max(44px,10cqw);min-height:44px;border-left:1px solid #86522680}
+.guide-copy .range-sample {
+  display:inline-block;vertical-align:middle;width:6cqw;height:4cqw;margin-right:4cqw;
+  background:#ffbd3980;border:.6cqw solid #a75b13;border-radius:.6cqw;box-shadow:0 0 0 2cqw #da821355;
+}
+.guide-paper[data-step="3"] .guide-copy .hkv-ink {left:9%;width:82%;font-size:3.65cqw}
+@media(prefers-reduced-motion:reduce) {.map-menu button[data-lit=true] {animation:none}}

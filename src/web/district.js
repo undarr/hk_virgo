@@ -248,10 +248,8 @@ export function locationStatus(coords, unlocked, completed={}) {
   }
   if (!unlocked) return {text:'📍已到達大角咀',activeTask:null,inside:true};
   const activeTask=matches.find(({task})=>!completed[task.id])?.task ?? null;
-  const next=trialOrder.find(id=>!completed[id]);
-  const suggestion=next===5 ? '建議首站 · 大同新邨（大同船塢舊址）'
-    : next ? '建議下一站 · '+INITIAL_TASKS[next].label : '九塊記憶碎片已集齊';
-  return {text:activeTask ? '📍已到達'+activeTask.label : suggestion,activeTask,inside:true};
+  const allDone=trialOrder.every(id=>completed[id]);
+  return {text:activeTask ? '📍已到達'+activeTask.label : allDone ? '九塊記憶碎片已集齊' : '',activeTask,inside:true};
 }
 
 // Only the simulator can visit a station before earning the compass.
@@ -263,8 +261,7 @@ export function explorationState(coords, options) {
   const stationsOpen = guide === 3 && (demo || !!completed[9]);
   const { inside, activeTask, text } = locationStatus(coords, stationsOpen, demo ? {} : completed);
   const entryId = guide !== 3 || !inside || updating ? null : activeTask?.id ?? (completed[9] ? null : 9);
-  const status = updating ? '正在更新定位 · 暫停入關'
-    : demo && stationsOpen && inside && !activeTask ? '移至金色範圍，探索八個地點' : text;
+  const status = updating ? '正在更新定位 · 暫停入關' : text;
   // Browsing a landmark never changes the location fix. Only the demo can
   // use a preview as the destination instead of the player's current stop.
   function entryFor(previewId) {

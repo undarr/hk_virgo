@@ -21,16 +21,7 @@
 .atlas-etch {background-image:url('./atlas/engravings.webp');background-repeat:no-repeat}
 .atlas-life {pointer-events:none;transition:opacity .32s,transform var(--move)}
 .district-atlas[data-detail=true] .atlas-life {opacity:0;transform:scale(1.23)}
-.atlas-compass,.atlas-boat {position:absolute}
-.atlas-compass {filter:drop-shadow(.3cqw .65cqw .6cqw #582502ab)}
-.atlas-compass i {
-  mask-image:radial-gradient(ellipse 49% 41% at 49% 58%,black 94%,transparent 100%),
-    radial-gradient(ellipse 18% 18% at 17% 16%,#000 83%,transparent),radial-gradient(ellipse 10% 8% at 69% 14%,#000 45%,transparent);
-}
-.atlas-compass::after {
-  content:"";position:absolute;left:5%;top:19%;width:87%;aspect-ratio:1;border-radius:50%;
-  background:linear-gradient(117deg,transparent 25%,#fffbd353 42%,transparent 53%);background-size:340% 100%;
-}
+.atlas-boat {position:absolute}
 .atlas-gulls {position:absolute;right:14%;top:15%;width:9%;fill:#663517}
 .atlas-boat {transform-origin:50% 94%}
 .atlas-camera {transform-origin:0 0;transition:transform var(--move)}
@@ -69,23 +60,8 @@
 .atlas-sign[data-done=true]:not([data-active=true]) {--plate:#f3b748;--trim:#fff1ac;color:#472008}
 .atlas-sign[data-done=true] .atlas-print::before {opacity:.55}
 .atlas-sign[data-done=true] .atlas-ink {filter:sepia(.21) saturate(2) brightness(1.06)}
-.atlas-type,.atlas-pin {position:absolute}
+.atlas-type {position:absolute}
 .atlas-type {transition:top var(--move);z-index:2}
-.atlas-pin {
-  z-index:1;pointer-events:auto;
-  width:2.25cqw; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%;
-  background:radial-gradient(circle at 40% 27%,#fff7c2 6%,#c5841b 30%,#4e1c00 66%);
-  box-shadow:0 0 0 .16cqw #703608,0 0 0 .32cqw #ffdc92,0 .32cqw .5cqw #59240499;
-}
-.atlas-pin::after {content:"";position:absolute;inset:-2cqw;border-radius:50%}
-.atlas-sign[data-active=true] .atlas-pin {
-  background:#fff4b3;
-  box-shadow:0 0 0 .4cqw #b5660d,0 0 0 .65cqw #fff5c9,0 0 2cqw .8cqw #ffb31b;
-}
-.atlas-sign[data-active=true] .atlas-pin::before {
-  content:"";position:absolute;inset:-3.5cqw;border:2px solid #fff6bc;border-radius:50%;
-  box-shadow:0 0 .7cqw #ffad13,inset 0 0 .7cqw #ffad13;
-}
 .atlas-name {
   position:absolute; display:flex; align-items:center; justify-content:center;
   transform:translate(-50%,-50%) scale(.5); font-size:7.26cqw; height:12.76cqw; white-space:nowrap; font-weight:bold;
@@ -119,8 +95,8 @@
   transition:opacity .4s .29s,transform .56s .22s cubic-bezier(.21,.62,.22,1);
 }
 .district-atlas[data-developed=true] .atlas-print {opacity:0;transition:opacity .19s .23s}
-.district-atlas[data-detail=true] :is(.atlas-pin,.atlas-leader) {opacity:0}
-.atlas-dot.live-gps-marker,.map-frame .live-gps-marker {
+.district-atlas[data-detail=true] .atlas-leader {opacity:0}
+.atlas-dot.live-gps-marker {
   pointer-events:none; width:4.2cqw; height:4.2cqw; box-sizing:border-box;
   border-width:.5cqw; background:#1679ef; box-shadow:0 1px 1cqw #0740929e,0 0 0 1.2cqw #2080ff36;
 }
@@ -128,12 +104,11 @@
   position:absolute; z-index:2;
   transform:translate(-50%,-50%); transition:opacity .18s;
 }
-.map-frame .leaflet-marker-icon.live-gps-marker {margin:-2.1cqw 0 0 -2.1cqw}
-.atlas-dot.live-gps-marker::after,.map-frame .leaflet-marker-icon.live-gps-marker::after {inset:-63%;width:auto;height:auto}
-.atlas-dot.live-gps-marker[data-stale=true],.map-frame[data-stale=true] .live-gps-marker {
+.atlas-dot.live-gps-marker::after {inset:-63%;width:auto;height:auto}
+.atlas-dot.live-gps-marker[data-stale=true] {
   background:#736957;box-shadow:0 0 1cqw #4c341e
 }
-.atlas-dot[data-stale=true]::after,.map-frame[data-stale=true] .live-gps-marker::after {display:none}
+.atlas-dot[data-stale=true]::after {display:none}
 .atlas-caption {
   position:absolute; left:0; width:100%; pointer-events:none;
   display:flex; justify-content:center; gap:2.5cqw; align-items:center; font-size:3.47cqw;
@@ -175,12 +150,9 @@
 .atlas-tools ~ .map-guide .map-label[data-wide=true] {
   left:57%;font-size:3.46cqw;padding:.63em .85em;
 }
-.district-atlas ~ .map-guide .map-banner,.atlas-tools ~ .map-guide .map-banner {top:1.6%;left:2.5%;width:95%}
 @media(prefers-reduced-motion:no-preference){
   .atlas-boat {animation:atlas-sail 5.8s ease-in-out infinite alternate}
   .atlas-gulls {animation:atlas-drift 12s infinite alternate ease-in-out}
-  .atlas-compass {animation:atlas-needle 1.5s ease-out both}
-  .atlas-compass::after {animation:atlas-glass 9s linear infinite}
   .district-atlas[data-arriving=true] .atlas-sign[data-active=true] .atlas-ink {
     animation:atlas-bloom 1.1s cubic-bezier(.15,.61,.21,1) both;
   }
@@ -190,7 +162,6 @@
     animation:atlas-rise .94s cubic-bezier(.22,.68,.24,1),atlas-breathe 3.6s .94s ease-in-out infinite;
   }
   .atlas-flash {position:absolute;inset:0;overflow:hidden;mask-size:100% 100%}
-  .atlas-sign[data-active=true] .atlas-pin::before {animation:atlas-ripple 2.35s ease-out infinite}
   .map-frame .street-arrival {animation:street-glow 1.85s ease-in-out infinite alternate}
   .map-frame[data-arriving=true] .street-arrival {
     animation:street-wake .94s ease-out,street-glow 1.85s .94s ease-in-out infinite alternate;
@@ -217,8 +188,6 @@
 .district-atlas[data-detail=true] .atlas-sign *, .district-atlas[data-detail=true] .atlas-sign *::before,
 .scene-layer[inert] .atlas-sign *::before, .scene-layer[inert] .street-arrival {animation-play-state:paused}
 @keyframes atlas-sail {from{transform:rotate(-1.7deg)}to{transform:translate(.9cqw,-.6cqw) rotate(1.8deg)}}
-@keyframes atlas-needle {from{transform:rotate(-14deg)}45%{transform:rotate(7deg)}70%{transform:rotate(-3deg)}to{transform:none}}
-@keyframes atlas-glass {0%{background-position:100% 50%}20%,100%{background-position:0 50%}}
 @keyframes atlas-drift {to{transform:translate(-4cqw,.6cqw)}}
 @keyframes atlas-ember {from{opacity:.62;transform:scale(.91)}to{opacity:1;transform:scale(1.08)}}
 /* Animate the engraving, never its nameplate, pin, hit area or GPS dot. */
@@ -233,7 +202,6 @@
   50% {translate:0 -5%;scale:1.04}
 }
 @keyframes atlas-light {from{transform:translateX(-92%)}to{transform:translateX(90%)}}
-@keyframes atlas-ripple {0%{transform:scale(.55);opacity:0}16%{opacity:1}88%,100%{transform:scale(2.1);opacity:0}}
 @keyframes street-wake {0%{fill-opacity:.18}38%{fill-opacity:.62;stroke-width:5}100%{fill-opacity:.24}}
 @keyframes street-glow {from{fill-opacity:.24}to{fill-opacity:.4}}
 @keyframes atlas-bloom {from{clip-path:circle(0 at 42% 69%)}to{clip-path:circle(95% at 42% 69%)}}
@@ -296,13 +264,11 @@
 
 /* The two views share one live street sheet, all the way down to the
    buffered outlines. Only the ink and the optional legends change. */
-.map-frame[data-atlas=true] :is(.leaflet-tooltip-pane,.leaflet-marker-pane,.street-name,.district-border) {display:none}
+.map-frame[data-atlas=true] :is(.leaflet-tooltip-pane,.street-name,.district-border) {display:none}
 .map-frame[data-atlas=true] .leaflet-tile-pane {opacity:.34}
 .map-frame[data-atlas=true] .leaflet-control-attribution {background:#fce0a9c9}
 .map-frame[data-atlas=true] .leaflet-control-container {position:absolute;inset:0;pointer-events:none}
 .map-frame[data-atlas=true] .leaflet-control-attribution {pointer-events:auto}
-.atlas-overview ~ .map-guide .map-label {left:56%;max-width:70%;font-size:3.52cqw}
-.district-atlas:has(~ .atlas-overview) .atlas-compass {visibility:hidden}
 .map-frame[data-atlas=true] .station-zone {stroke:#a75b13;stroke-width:1.6;fill:#ffbd39;fill-opacity:.45}
 .map-frame[data-atlas=true] .station-reach {stroke:#da8213;stroke-opacity:.36}
 .map-frame[data-atlas=true] .in-range {stroke:#ffbd08;stroke-opacity:.68}
@@ -318,12 +284,6 @@
 .district-atlas[data-open=true][data-detail=false][data-enter=true] .atlas-caption {display:none}
 .atlas-leader {color:#894719;pointer-events:none}
 .atlas-leader[data-active=true] {color:#d26804}
-.atlas-overview {
-  position:absolute;top:13.4%;left:3%;z-index:2;padding:.55em .8em;
-  border:1px solid #87430b;color:#5a2b0a;font-size:3.6cqw;
-  background:#ffe3ac url('/harbour/paper.webp') center/cover;
-  border-radius:1.5em;box-shadow:0 .4cqw .6cqw #7f420573;cursor:pointer
-}
 .atlas-sign[data-active=true] .atlas-name {filter:drop-shadow(0 0 1.35cqw #ffad03) drop-shadow(0 .38cqw .33cqw #713105)}
 .atlas-sign[data-active=true] .atlas-print::before {
   background:radial-gradient(ellipse closest-side,#fff1a0 26%,#ffbc29c9 61%,#ffad1066 80%,transparent);
@@ -368,3 +328,24 @@
   .street-stamp .atlas-etch {animation:atlas-breathe 3s ease-in-out infinite}
   .street-stamp[data-arriving=true] .atlas-etch {animation:atlas-rise .94s ease-out,atlas-breathe 3s .94s ease-in-out infinite}
 }
+
+.north-dial {
+  position:absolute;z-index:2;left:4%;top:max(11.5%,calc(4% + 44px));width:max(44px,13cqw);aspect-ratio:1;
+  background:radial-gradient(#fff0c0,#efd097 59%,#a46321 61%,#f8d085 66%,#7c420e 68%);
+  border:1px solid #62370d;border-radius:50%;box-shadow:0 .65cqw .95cqw #46210688;
+  display:grid;place-items:center;padding:0;color:#522904;cursor:pointer;
+}
+.north-dial svg {width:86%}
+.north-dial:active {filter:brightness(1.16)}
+.north-note {
+  position:absolute;z-index:3;top:max(12%,calc(5% + 44px));left:19%;max-width:62%;
+  padding:2cqw 3cqw; color:#ffebc5;background:#301608ed;border:1px solid #c7954c;
+  border-radius:1.5cqw;font-size:3.5cqw; pointer-events:none;
+}
+.heading-arrow {position:absolute;inset:0;filter:drop-shadow(0 1px 1px #083b8d88)}
+.heading-arrow::before,.heading-arrow::after {
+  position:absolute;content:'';clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%);
+  width:150%;height:124%;left:-25%;bottom:116%;background:#fff;
+}
+.heading-arrow::after {width:116%;height:96%;left:-8%;bottom:124%;background:#055cd2}
+.walking-end svg {display:block;filter:drop-shadow(0 1px 1px #512800)}

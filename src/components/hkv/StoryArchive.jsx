@@ -102,15 +102,7 @@ export default function StoryArchive({photos, imageRef, play, delay, ready, onCo
     <figcaption className="archive-meta" ref={caption} data-ready={ready}>
       <div className="archive-line" data-many={many}>
         {ready && many && <Arrow turn={turn}/>}
-        <div className={image.coast?'hkva-sr-only':'archive-captions'} aria-live="polite" aria-atomic="true">
-          {many && <span className="hkva-sr-only">第 {index+1} 張，共 {photos.length} 張。</span>}
-          {/* Share one grid cell so the longest caption sets the height for the whole group. */}
-          {photos.map((photo,i)=>
-            <span key={photo.src} className="archive-caption" aria-hidden={i!==index}>
-              {photo.alt}<span className="archive-credit">{photo.caption.slice(photo.alt.length)}</span>
-            </span>
-          )}
-        </div>
+        {many && <span className="hkva-sr-only" aria-live="polite">第 {index+1} 張，共 {photos.length} 張。</span>}
         {ready && many && <Arrow next turn={turn}/>}
       </div>
       <label className="archive-prompt" htmlFor={zoomId}>

@@ -1,22 +1,37 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import DistrictAtlas from './DistrictAtlas';
 import { StreetArrival } from './Landmarks';
 import engravings from './atlas/engravings.webp';
-import { atlasFrame, overviewCentre, overviewZoom, width, height } from './atlas';
+import { atlasFrame, overviewCentre, overviewZoom } from './atlas';
 import { streetLayer, streetBounds } from './streetLayer';
+import { Compass } from './Compass';
+import { walkingRoute } from './walking.js';
+import walkwaySource from './atlas/walkways.json?url';
 import './atlas.css';
-import { ORANGE_BOUNDARY, INITIAL_TASKS, trialOrder, fenceMetrics, taskPolygons, getCentroid } from './district.js';
+import { ORANGE_BOUNDARY, INITIAL_TASKS, fenceMetrics, taskPolygons, getCentroid } from './district.js';
 
 // This renderer only receives location fixes. No location provider, task
 // completion or entry callbacks are exposed to any of the atlas controls.
 export default function ExplorationMap(props) {
   if (!props.inside) {
-    return <><StreetMap {...props}/>{props.children()}</>;
+    return <OutsideMap {...props}/>;
   }
   // A change of gate must also clear any old street view / preview selection.
   return <Explorer key={String(props.stationsOpen)} {...props}/>;
+}
+
+function OutsideMap(props) {
+  const [frame,setFrame] = useState(null);
+  const mapRef = useRef(null);
+  const overview = ()=>mapRef.current?.setView(getCentroid(ORANGE_BOUNDARY),15,{animate:false});
+  return <>
+    <StreetMap {...props} mapRef={mapRef} onFrame={setFrame}/>
+    <Compass {...props} dot={frame?.place([props.coords.lat,props.coords.lon])}/>
+    {!props.teaching && <button className="map-overview" onClick={overview}>全區</button>}
+    {props.children(null,false,{})}
+  </>;
 }
 
 function Explorer(props) {
@@ -41,6 +56,17 @@ function Explorer(props) {
   },[]);
   const dot = frame?.place([coords.lat,coords.lon]);
   const unlocked=props.stationsOpen;
+  const [goal,setGoal]=useState(null);
+  const route=useMemo(()=>goal && !updating ? walkingRoute(coords,goal.id) : null,[coords,goal,updating]);
+  const controls={
+    walk:unlocked && !teaching ? station=>{
+      select(null);
+      setGoal({...station});
+      setShowStreets(true);
+    } : null,
+    goal, route, walkwaySource,
+    cancel(){ setGoal(null); },
+  };
   const detail=!street && !!focus;
   const selectedEntry = props.entryFor(focus?.id);
   // Swapping renderers while standing still is not a new arrival.
@@ -55,6 +81,7 @@ function Explorer(props) {
     onMapTouch?.();
     setCarried(active);
     setFocus(station);
+    if (station) setGoal(null);
   }
   function locate() {
     select(null);
@@ -69,17 +96,14 @@ function Explorer(props) {
     onMapTouch?.();
   }
   return <>
-    <StreetMap {...props} inside target={street ? focus : null} mapRef={mapRef} arriving={arriving}
+    <StreetMap {...props} inside goal={goal} route={route} target={street ? focus : null} mapRef={mapRef} arriving={arriving}
       atlas={!street} covered={detail || (!street && !unlocked)} onFrame={setFrame}/>
     {!street && frame && <DistrictAtlas dot={dot} stations={frame.landmarks}
       completed={taskcomplete} unlocked={unlocked} entryId={selectedEntry} active={active} arriving={arriving && printed}
       focus={focus} select={select} teaching={teaching}/>}
     {streetStop && <StreetArrival key={active} station={streetStop} dot={dot} arriving={arriving && printed} onPress={onMapTouch}/>}
-    {dot && !detail && <span aria-label={updating?'上次定位':'目前位置'} role="img"
-      className="atlas-dot live-gps-marker" data-stale={!!updating}
-      style={{left:100*dot[0]/width+'%',top:100*dot[1]/height+'%'}}/>}
-    {!teaching && !detail && frame?.adjusted &&
-      <button className="atlas-overview" onClick={()=>{select(null);mapRef.current?.fire('overview');}}>全區</button>}
+    {!teaching && <button className="map-overview" onClick={()=>{select(null);mapRef.current?.fire('overview');}}>全區</button>}
+    <Compass coords={coords} dot={dot} hidden={detail} teaching={teaching} updating={updating}/>
     {!teaching && <div className="atlas-tools">
       <button type="button" aria-label={street?'探索圖':'街道圖'} onClick={toggleMap}>
         <svg viewBox="0 0 32 32" aria-hidden="true" strokeWidth="2.1">
@@ -102,15 +126,14 @@ function Explorer(props) {
         </svg>
       </button>
     </div>}
-    {props.children(selectedEntry, !!focus)}
+    {props.children(selectedEntry, !!focus, controls)}
   </>;
 }
 
 const demo = import.meta.env.MODE === 'demo';
-function StreetMap({ coords, taskcomplete, stationsOpen, inside, active, updating, onMapTouch, target, mapRef, atlas, covered, onFrame, arriving }) {
+function StreetMap({ coords, taskcomplete, stationsOpen, inside, active, updating, onMapTouch, target, mapRef, atlas, covered, onFrame, arriving, goal, route }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
-  const markerRef = useRef(null);
   const orangePolyRef = useRef(null);
   const taskGroupRef = useRef(null); // Dedicated Leaflet LayerGroup for tasks
 
@@ -131,7 +154,6 @@ function StreetMap({ coords, taskcomplete, stationsOpen, inside, active, updatin
     }
 
     if (stationsOpen) {
-      const suggested = !demo && trialOrder.find(id=>!taskcomplete[id]);
       Object.entries(INITIAL_TASKS).forEach(([taskId, task]) => {
         const taskCoords = taskPolygons[taskId];
         const userInTask = active === task.id;
@@ -164,9 +186,8 @@ function StreetMap({ coords, taskcomplete, stationsOpen, inside, active, updatin
           setTimeout(() => { if (mapInstanceRef.current) poly.setStyle({ weight: originalWeight }); }, 420);
         });
         if (!userInTask) {
-          const next = task.id===(target?.id ?? suggested) && !updating;
-          poly.bindTooltip((next?(target?'查看 · ':'下一站 · '):'')+task.label,{
-            permanent: next, direction:'top', className:'station-tooltip', opacity:1,
+          poly.bindTooltip(task.label,{
+            permanent: task.id===target?.id && !updating, direction:'top', className:'station-tooltip', opacity:1,
           });
         }
         taskGroupRef.current.addLayer(poly);
@@ -175,7 +196,7 @@ function StreetMap({ coords, taskcomplete, stationsOpen, inside, active, updatin
     }
   });
 
-  const initial = useRef({coords,inside});
+  const initial = useRef({inside});
   const manual = useRef(false);
 
   const align = useEffectEvent(map => {
@@ -207,7 +228,7 @@ function StreetMap({ coords, taskcomplete, stationsOpen, inside, active, updatin
   useLayoutEffect(() => {
     const el=mapContainerRef.current;
     if (!el) return;
-    const {coords:first,inside:district}=initial.current;
+    const {inside:district}=initial.current;
     const map = L.map(el, {
       zoomControl:false, attributionControl:true, fadeAnimation:false,
       zoomAnimation:false, inertia:false, zoomSnap:district?0:1, minZoom:15, maxZoom:19,
@@ -243,18 +264,12 @@ function StreetMap({ coords, taskcomplete, stationsOpen, inside, active, updatin
     const taskGroup = L.layerGroup().addTo(map);
     taskGroupRef.current = taskGroup;
 
-    // Outside the district only the street renderer is present.
-    if (!district) {
-      const icon=L.divIcon({className:'live-gps-marker',iconSize:null});
-      markerRef.current=L.marker([first.lat,first.lon],{icon,interactive:false,keyboard:false,zIndexOffset:1000}).addTo(map);
-    }
     mapInstanceRef.current = map;
     const refresh=()=>{
       if (!onFrame) return;
       const frame=atlasFrame(map);
       if (!frame) return;
-      const offset=map.latLngToContainerPoint(overviewCentre).distanceTo(map.getSize().divideBy(2));
-      onFrame({...frame,adjusted:offset>2 || Math.abs(map.getZoom()-map.getMinZoom())>.001});
+      onFrame(frame);
     };
     map.on('move resize',refresh);
     refresh();
@@ -278,9 +293,33 @@ function StreetMap({ coords, taskcomplete, stationsOpen, inside, active, updatin
       map.remove();
       taskGroupRef.current = null;
       mapInstanceRef.current = null;
-      markerRef.current = null;
     };
   }, [mapRef,onFrame]);
+
+  // Never fit on a location update or a map switch. GPS fixes redraw the
+  // route but preserve a pan or zoom the player made while walking.
+  const framedGoal=useRef(null);
+  useLayoutEffect(()=>{
+    const map=mapInstanceRef.current;
+    if (!goal) framedGoal.current=null;
+    if (!map || !route?.points.length) return;
+    const layer=L.layerGroup().addTo(map);
+    const draw=(color,weight)=>L.polyline(route.points,{color,weight,interactive:false,
+      className:'walking-path',smoothFactor:0,pane:'shadowPane'}).addTo(layer);
+    draw('#fff6ce',8);
+    draw('#075e68',4);
+    const icon=L.divIcon({className:'walking-end',iconSize:[24,27],iconAnchor:[2,26],
+      html:'<svg viewBox="0 0 24 27"><path d="M2 26V2H22L16 9L22 16H2" fill="#075e68" stroke="#fff6ce" stroke-width="2"/></svg>'});
+    L.marker(route.points.at(-1),{icon,interactive:false,keyboard:false}).addTo(layer);
+    if (framedGoal.current!==goal) {
+      const size=map.getSize();
+      map.fitBounds([[coords.lat,coords.lon],...route.points],{maxZoom:18,animate:false,
+        paddingTopLeft:[size.x*.16,size.y*.24],paddingBottomRight:[size.x*.16,size.y*.25]});
+      framedGoal.current=goal;
+      manual.current=false;
+    }
+    return ()=>layer.remove();
+  },[route,goal,coords]);
 
   // Only an explicit postcard selection fits a route. The ordinary switch
   // above never recreates the map or changes its centre or zoom.
@@ -297,7 +336,6 @@ function StreetMap({ coords, taskcomplete, stationsOpen, inside, active, updatin
   useLayoutEffect(() => {
     const map=mapInstanceRef.current;
     if (!map || !coords) return;
-    markerRef.current?.setLatLng([coords.lat, coords.lon]);
     align(map);
   }, [coords,inside]);
 
