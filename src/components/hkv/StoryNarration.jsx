@@ -61,11 +61,14 @@ const StoryNarration = forwardRef(function StoryNarration(
   const [imageDone, setImageDone] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [needsScroll, setNeedsScroll] = useState(false);
+  const [hasOverflow, setHasOverflow] = useState(false);
   const readyAtRef = useRef(Infinity);
   const leavingRef = useRef(false);
   const inkRef = useRef(null);
   const imgRef = useRef(null);
   const scrollRef = useRef(null);
+  const trackRef = useRef(null);
+  const thumbRef = useRef(null);
   const evRef = useLatest(onEvent);
   const log = (type, detail) => evRef.current?.(type, { index, ...detail });
 
@@ -77,7 +80,15 @@ const StoryNarration = forwardRef(function StoryNarration(
 
   const updateScrollPrompt = useCallback(() => {
     const el = scrollRef.current;
-    if (el) setNeedsScroll(el.scrollHeight - el.clientHeight - Math.max(0,el.scrollTop) > 1);
+    if (!el) return;
+    const max = el.scrollHeight - el.clientHeight;
+    setHasOverflow(max > 1);
+    setNeedsScroll(max - Math.max(0, el.scrollTop) > 1);
+    if (trackRef.current && thumbRef.current && max > 1) {
+      const ratio = Math.max(0, Math.min(1, el.scrollTop / max));
+      const travel = Math.max(0, trackRef.current.clientHeight - thumbRef.current.offsetHeight);
+      thumbRef.current.style.transform = `translate(-50%, ${ratio * travel}px) rotate(45deg)`;
+    }
   }, []);
 
   // Resolve overflow before the first paint. Ink completion must never
@@ -237,6 +248,18 @@ const StoryNarration = forwardRef(function StoryNarration(
             : part) : seg.text}
         </InkBleedText>
       </div>}
+      {!deferText && (
+        <div
+          className="hkv-story__track"
+          aria-hidden="true"
+          data-visible={hasOverflow && textDone ? 'true' : 'false'}
+          style={stageBox(seg.textBox || textBox)}
+        >
+          <span ref={trackRef} className="hkv-story__track-rail">
+            <span ref={thumbRef} className="hkv-story__track-thumb" />
+          </span>
+        </div>
+      )}
       {prompt && (
         <div
           className="hkv-story__prompt"

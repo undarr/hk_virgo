@@ -75,7 +75,7 @@ function MapMenu({step,teaching,open,controls}) {
           </button>)}
         </div>
         <p>路線只供參考，請依照現場路牌及過路設施行走。</p>
-        <a href={controls.walkwaySource} download="walkways.json">© OpenStreetMap contributors · ODbL</a>
+        <a href={controls.walkwaySource} download="walkways.json">© OpenStreetMap contributors · ODbL（下載路線資料）</a>
       </> : <>
         <button aria-label="回憶集" data-lit={step===1} className="map-pieces" disabled={teaching && step!==1} onClick={()=>launch(2)}>回憶集</button>
         {!teaching && controls.walk && <button onClick={()=>show('walk')}>

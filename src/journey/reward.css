@@ -13,6 +13,12 @@
 .album-progress::before,.album-progress::after {content:"";width:15cqw;height:1px;background:linear-gradient(90deg,transparent,#ffc67b)}
 .album-progress::after {transform:rotate(180deg)}
 .piece-count {color:#ffdf8b;line-height:1;font-size:5.95cqw}
+.album-replay-tip {
+  position:absolute;inset:87.8% 8% auto;margin:0;text-align:center;
+  font-size:3.3cqw;line-height:1.4;letter-spacing:.04em;color:#e9c58d;
+  opacity:0;transition:opacity .35s ease;pointer-events:none;
+}
+.album-replay-tip[data-visible=true] {opacity:.92}
 .piece-sequence .piece-grid { animation:album-in .54s 1.87s both }
 .album-finish {position:absolute;top:6.5%;left:83.8%;width:11.2%;height:6.6%;min-width:44px;min-height:44px;padding:0;background:none;border:none;pointer-events:auto;cursor:pointer}
 .album-finish:active {background:#ffc06155;border-radius:20%}
@@ -36,15 +42,17 @@
 
 .album-read {
   position:absolute;pointer-events:auto;cursor:pointer;touch-action:manipulation;
-  padding:0;border:0;background:none;display:grid;place-items:center;
+  padding:0;border:0;background:none;-webkit-tap-highlight-color:transparent;
 }
-.album-read span {
-  position:absolute;bottom:18%;font-size:3.12cqw;font-weight:bold;letter-spacing:.04em;
+.album-read-label {
+  position:absolute;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
+  font-size:3.12cqw;font-weight:bold;letter-spacing:.04em;
   color:#fff1c9;background:#301505e8;border:1px solid #f6c77d;border-radius:.3em;
-  padding:.24em .5em;line-height:1.18;box-shadow:0 .35cqw .8cqw #30170066;
+  padding:.24em .5em;line-height:1.18;box-shadow:0 .35cqw .8cqw #30170066;transition:transform .12s;
 }
 .album-read:focus-visible,.album-read:active {background:#ffd06b55}
-.album-read:focus-visible span {outline:2px solid #fff}
+.album-read:active + .album-read-label {transform:translate(-50%,-50%) scale(.96)}
+.album-read:focus-visible + .album-read-label {outline:2px solid #fff}
 .memory-reader {z-index:1001; background-color:#2f180c}
 .memory-reader nav {
   position:absolute;z-index:5;top:3%;left:5%;right:5%;display:flex;justify-content:space-between;
@@ -56,11 +64,12 @@
 }
 .memory-reader nav svg {width:4cqw;height:4cqw}
 .memory-paging {
-  position:absolute;z-index:5;left:50%;top:89.5%;transform:translate(-50%,-50%);
+  position:absolute;z-index:5;left:50%;top:93.2%;transform:translate(-50%,-50%);
   display:flex;align-items:center;color:#623714;font-size:3.4cqw;gap:2.6cqw;font-variant-numeric:tabular-nums;
 }
 .memory-paging button {
   min-width:44px;min-height:44px;cursor:pointer;background:none;border:0;
-  font:bold 7cqw/1 Georgia,serif;color:inherit;
+  font:bold 7cqw/1 Georgia,serif;color:inherit;-webkit-tap-highlight-color:transparent;
 }
+.memory-paging button:focus-visible {outline:2px solid #814816;outline-offset:-3px;border-radius:6px}
 .memory-paging button:disabled {opacity:.25;cursor:default}

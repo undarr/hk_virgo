@@ -107,9 +107,9 @@ function MemoryButton({id,read}) {
     </svg>
     <button className="album-read" aria-label={'重溫'+label+'故事'} type="button"
       style={{left:left/942*100+'%',top:top/1669*100+'%',width:width/942*100+'%',height:height/1669*100+'%',
-        clipPath:'url(#'+clip+')'}} onClick={()=>read(id)}>
-      <span>{label}</span>
-    </button>
+        clipPath:'url(#'+clip+')'}} onClick={()=>read(id)}/>
+    <span className="album-read-label" aria-hidden="true"
+      style={{left:(x+w/2)/942*100+'%',top:(y+h*.76)/1669*100+'%'}}>{label}</span>
   </>;
 }
 

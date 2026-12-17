@@ -174,7 +174,7 @@
 .hkv-story__tap { position: absolute; inset: 0; outline: none; -webkit-tap-highlight-color: transparent; }
 .hkv-story__tap:focus-visible ~ .hkv-story__prompt[data-visible='true'] .hkv-story__prompt-text { text-decoration: underline; text-underline-offset: .3em; }
 .hkv-story__scroll {
-  overflow-anchor:none; scrollbar-gutter:stable;
+  overflow-anchor:none;
   overflow-y: auto;
   overflow-x: hidden;
   white-space: pre-wrap;
@@ -183,10 +183,47 @@
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   -webkit-tap-highlight-color: transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
+.hkv-story__scroll::-webkit-scrollbar { display: none; }
 .hkv-story__scroll.is-scrollable {
   -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 88%, transparent 100%);
+}
+.hkv-story__track {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+.hkv-story__track[data-visible='true'] { opacity: 1; }
+.hkv-story__track-rail {
+  position: absolute;
+  right: -2.6cqw;
+  top: 1cqw;
+  bottom: 1.6cqw;
+  width: 2.2cqw;
+  display: flex;
+  justify-content: center;
+}
+.hkv-story__track-rail::before {
+  content: '';
+  width: 1.5px;
+  height: 100%;
+  background: linear-gradient(to bottom, transparent, #7a471b66 12%, #7a471b66 88%, transparent);
+}
+.hkv-story__track-thumb {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: max(6px, 1.65cqw);
+  height: max(6px, 1.65cqw);
+  transform: translate(-50%, 0) rotate(45deg);
+  background: #d89b44;
+  border: 1px solid #592b09;
+  box-shadow: 0 0 6px #ffbe4d88;
 }
 .hkv-story__illustration,
 .archive-still {

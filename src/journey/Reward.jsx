@@ -57,6 +57,7 @@ export default function Reward({ id, previous, onFinish }) {
       <h2>{title}</h2><p>{intro ? '八個回憶地點已開啟' : '新的回憶已解鎖'}</p>
     </div>
     <Collection ids={previous} count={previous.length+Number(landed)}/>
+    <p className="album-replay-tip" data-visible={landed}>可於地圖右上角選單「回憶集」重溫故事</p>
     <div className="piece-flight" style={{'--dx':(50-centerX)+'%','--dy':(29-centerY)+'%',
       '--size':1.65,transformOrigin:centerX+'% '+centerY+'%'}}>
       <Piece id={id}/>
