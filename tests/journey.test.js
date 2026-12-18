@@ -104,6 +104,14 @@ test('The headland tutorial keeps the five coastlines separate from the 1924 map
   assert.equal(district[0].coast,undefined);
 });
 
+test('E03 keeps the sales notice first and opens the street photograph from the second ink plate', () => {
+  const [notice, street] = storyArchive['before-5'][0];
+  assert.match(notice.caption,/1975 年大同新邨開售資料.*角醒/);
+  assert.equal(street.illustration,'/story-ink/e03-2.webp');
+  assert.equal(street.src,'/archive/e03-2.webp');
+  assert.equal(street.caption,'大同新邨街景');
+});
+
 test('F03 pairs the annotated aerial and panorama with the matching sources in that order', () => {
   const [aerial,panorama] = storyArchive['before-3'][0];
   assert.equal(aerial.src,'/archive/f03-1-marked.jpg');

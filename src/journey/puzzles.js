@@ -5,7 +5,7 @@ import { filmComplete } from './filmFrames.js';
 export const puzzles = {
   11: { file:'10_2', box:[29,374,787,606], stars:1, question:'對照眼前的園景，填好圖中的詞語。' },
   21: { file:'20_2', box:[24,493,797,617], stars:4, question:'根據以下圖片，找出八個數字。', placeholder:'輸入八個數字', answer:'76374760' },
-  22: { file:'20_3', box:[30,585,785,436], stars:2, question:'對照壁畫，解讀這八個數字的意思。', placeholder:'輸入你的答案', answer:'彩虹' },
+  22: { file:'20_3', box:[30,585,785,436], stars:2, question:'對照壁畫，解讀這八個數字的意思。', placeholder:'輸入你的答案', answer:'彩虹', aliases:['RAINBOW'] },
   31: { file:'30_2', box:[17,492,811,615], stars:4, question:'對照下圖與現場環境，找出答案。', placeholder:'輸入你的答案', answer:'無間道' },
   41: { file:'40_2', box:[24,538,797,557], stars:5, question:'從圖中找出線索，推敲這個地點的現時名稱。', placeholder:'輸入地點名稱', answer:'好世界洋樓' },
   51: { stars:2, question:'按鏡頭出現的先後次序，\n把四張畫面拖到下方的菲林格。' },
@@ -49,7 +49,9 @@ export function isSolved(id, { tiles, text, choices, time }) {
     return (id !== 71 || time === caseSolution.time) && choices.length === match.length &&
       match.every(key => choices.includes(key));
   }
-  return text.trim().normalize('NFKC').toUpperCase() === puzzles[id].answer;
+  const input = text.trim().normalize('NFKC').toUpperCase();
+  const { answer, aliases = [] } = puzzles[id];
+  return input === answer || aliases.includes(input);
 }
 
 // A letter from the tray is reusable. Moving an existing tile swaps the

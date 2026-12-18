@@ -61,6 +61,16 @@ test('Answer checks retain the original two-step, compass, time and piano rules'
   assert.ok(!isSolved(71,{choices:choices.slice(1),time:'02:00'}));
 });
 
+test('Sycamore Street part two accepts 彩虹 and case-insensitive English only for this answer',()=>{
+  for (const text of ['彩虹','rainbow','RAINBOW','RaInBoW','  Rainbow  ','ｒａｉｎｂｏｗ']) {
+    assert.equal(isSolved(22,{text}),true,text);
+    assert.equal(isSolved(21,{text}),false,text);
+  }
+  for (const text of ['rain','rainbows','76374760','']) {
+    assert.equal(isSolved(22,{text}),false,text);
+  }
+});
+
 test('The tray appears half a second after the final star lands',()=>{
   assert.equal(puzzles[11].stars,1);
   for (const count of [1,2,3,4,5]) {

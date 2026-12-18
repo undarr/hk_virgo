@@ -41,7 +41,7 @@ export const storyArchive = {
   ]).reverse()], // Lead with the panorama while retaining both numbered source pairs.
   'before-5': [collection('e03', [
     ['1975 年大同新邨開售資料', '社區報《角醒》'],
-    ['1975 年大同新邨開售資料', '社區報《角醒》，吳昊／老化鏡'],
+    ['大同新邨街景'],
   ])],
   'after-5': [null, collection('e13', [
     ['1880 年四海船塢內作業情況', '社區報《角醒》，HWD'],

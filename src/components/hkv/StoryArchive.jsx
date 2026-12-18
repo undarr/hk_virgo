@@ -12,6 +12,7 @@ function Arrow({next, turn}) {
 }
 
 const stop = event => event.stopPropagation();
+const photoPrompt = '輕按查看街景/ 歷史圖片';
 
 function HeadlandMap({image,ready,children}) {
   const [loaded,setLoaded] = useState(false);
@@ -95,7 +96,7 @@ export default function StoryArchive({photos, imageRef, play, delay, ready, onCo
     onPointerDown={stop} onPointerUp={stop} onClick={stop} onKeyDown={onKey}>
     <div className="archive-row" data-annotated={image.annotated}>
       {image.coast ? <HeadlandMap key={plate} image={image} ready={ready}>{preview}</HeadlandMap> : preview}
-      {ready && <button type="button" id={zoomId} className="archive-zoom" aria-label="輕按查看真實歷史圖片"
+      {ready && <button type="button" id={zoomId} className="archive-zoom" aria-label={photoPrompt}
         aria-haspopup="dialog" onClick={openOriginal}
         onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={()=>{swipe.current=null;}}/>}
     </div>
@@ -109,7 +110,7 @@ export default function StoryArchive({photos, imageRef, play, delay, ready, onCo
         {many && <span className="archive-dots" aria-hidden="true">
           {photos.map((photo,i)=><span key={photo.src} data-active={i===index}/>)}
         </span>}
-        輕按查看真實歷史圖片
+        {photoPrompt}
       </label>
     </figcaption>
     <dialog className="enlarged archive-detail" aria-label={image.alt} ref={dialog}
