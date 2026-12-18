@@ -34,6 +34,16 @@ test('The illustrated solutions can be played back into each non-text puzzle',()
   assert.ok(isSolved(91,{choices:Array.from(last(9),c=>directions.findIndex(([name])=>name===c)+1)}));
 });
 
+test('Sycamore part one gives the brush tip and four digits before the worked example and spoiler',()=>{
+  const pages=Object.values(stationHints[2]);
+  assert.equal(pages.length,4);
+  assert.equal(pages[0].replaceAll('\n',''),'請觀察圖片，找出缺失的部分。可放大圖片使用畫筆功能。');
+  assert.equal(pages[1],'頭四個數字是 7637');
+  assert.match(pages[2],/補成「日」字/);
+  assert.equal(pages[3],puzzles[21].answer);
+  assert.deepEqual(pages.map((_,i)=>needsWarning(2,i+1,pages.length,0)),[false,false,false,true]);
+});
+
 test('Ka Shan gives four clues before the protected film title',()=>{
   const pages=Object.values(gateHints);
   assert.equal(pages.length,5);
@@ -75,8 +85,9 @@ test('Only explicit reveals unlock the next character. Other stations keep their
     assert.equal(needsWarning(4,page-1,6,page),false);
   }
   for (const task of [1,2,22,5,7,8,9]) {
-    assert.equal(needsWarning(task,2,3,0),false);
-    assert.equal(needsWarning(task,3,3,0),true);
-    assert.equal(needsWarning(task,3,3,3),false);
+    const count=Object.keys(stationHints[task]).length;
+    assert.equal(needsWarning(task,count-1,count,0),false);
+    assert.equal(needsWarning(task,count,count,0),true);
+    assert.equal(needsWarning(task,count,count,count),false);
   }
 });

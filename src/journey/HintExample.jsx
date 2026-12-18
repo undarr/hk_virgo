@@ -4,7 +4,7 @@ import { artwork } from '../web/art';
 // A practice "2" uses the same missing-strokes rule as the street puzzle.
 // The two dark edges are given. The remaining five form the sample digit.
 export default function HintExample({task,page}) {
-  if (task===2 && page===1) return <svg className="hint-example" viewBox="0 0 320 106"
+  if (task===2 && page===3) return <svg className="hint-example" viewBox="0 0 320 106"
     role="img" aria-label="例子：保留深色點線，在空白處補上紅線，可看見數字二">
     <rect x="2" y="2" width="316" height="102" rx="10" fill="#f4d9a3" stroke="#b77b36" strokeWidth="3"/>
     <g fill="none" strokeWidth="5" strokeLinecap="round">
